@@ -162,6 +162,8 @@ Tampermonkey（5.3+）在 Chrome 系浏览器上需要额外允许“用户脚�
 
 - 维护规则：按版本号 **从新到旧** 排列；新增版本插入到本列表最上方；与 `CHANGELOG.md` 保持一致。
 
+- **v1.13.89**：复制快捷键与网盘智能选区快捷键的生命周期句柄迁入模块私有状态对象，继续状态隔离；-2行 (v1.13.88→v1.13.89)
+
 - **v1.13.88**：拆分 host/url 列表重复 regex 编译逻辑为 parseSlashRegexToken；+3行 (v1.13.87→v1.13.88)
 
 - **v1.13.87**：调试性能状态初始化去重，recordPerf 与 DebugLogger.perf 共用 ensureDebugPerfState；+5行 (v1.13.86→v1.13.87)
