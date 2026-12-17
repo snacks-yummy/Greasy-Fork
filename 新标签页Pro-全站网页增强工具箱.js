@@ -3,7 +3,7 @@
 // @namespace    https://github.com/snacks-yummy/Greasy-Fork
 // @supportURL   https://github.com/snacks-yummy/Greasy-Fork/issues
 // @homepageURL  https://github.com/snacks-yummy/Greasy-Fork
-// @version      1.13.103
+// @version      1.13.104
 // @author       零食怎么吃都不胖
 // @description  全站网页增强：新标签页打开/去重定向/短链还原/文本裸链转链接/网盘提取码识别填充/已访问变色统计/自动展开/通用登录遮挡/百度搜索增强（净化+深色+双列）/CSDN增强/广告与弹窗清理/登录辅助自动勾选/果核弹窗关闭/QQ邮箱VIP气泡清理/夸克弹窗关闭+广告引流屏蔽/百度网盘广告屏蔽/423down解锁弹窗屏蔽/置顶置底/设置面板与备份
 // @note         引用与致谢（参考脚本清单）：
@@ -1417,7 +1417,7 @@ const READING_GROUP = {
             let smartRedirectAutoJumpDone = false;
 
             const SCRIPT_LABEL = '新标签页Pro·全站网页增强工具箱';
-            const SCRIPT_VERSION = '1.13.103';
+            const SCRIPT_VERSION = '1.13.104';
             const SCRIPT_INSTALL_URL = 'https://update.greasyfork.org/scripts/563215/%E6%96%B0%E6%A0%87%E7%AD%BE%E9%A1%B5Pro-%E5%85%A8%E7%AB%99%E7%BD%91%E9%A1%B5%E5%A2%9E%E5%BC%BA%E5%B7%A5%E5%85%B7%E7%AE%B1.user.js';
             const SCRIPT_INFO_URL = 'https://greasyfork.org/zh-CN/scripts/563215-%E6%96%B0%E6%A0%87%E7%AD%BE%E9%A1%B5pro-%E5%85%A8%E7%AB%99%E7%BD%91%E9%A1%B5%E5%A2%9E%E5%BC%BA%E5%B7%A5%E5%85%B7%E7%AE%B1';
             const SCRIPT_UPDATE_URL = (function() {
@@ -4842,7 +4842,8 @@ renderDetailsV2('greasyfork-publish', '📝 GreasyFork 发布辅助', renderRows
                     // ---- V2 数据服务：审计 / 数据管理 / 禁用 / 网盘 / 已访问 / 自动展开 ----
                     let currentAuditFilter = 'all';
                     let currentAuditSearch = '';
-                    let currentDensityV2 = density;
+let currentDensityV2 = density;
+let visitedLimitV2 = 12;
                     let lastUserScrollAtV2 = 0;
                     let panAutoTimerV2 = 0;
                     const PANEL_PAN_AUTO_REFRESH_MS = __NPT_TEST_TIMINGS__ && Number(__NPT_TEST_TIMINGS__.panelPanAutoRefreshMs) > 0 ? Number(__NPT_TEST_TIMINGS__.panelPanAutoRefreshMs) : 5000;
@@ -5243,8 +5244,12 @@ renderDetailsV2('greasyfork-publish', '📝 GreasyFork 发布辅助', renderRows
                                 const s = getGreasyForkVisitSummary();
                                 summary.textContent = s && s.totalVisits ? `GreasyFork：已访问脚本 ${s.totalScripts} 个，总访问次数 ${s.totalVisits}${s.last ? `，最近 ${formatDateTimeForDisplay(new Date(s.last))}` : ''}` : '';
                             }
-                            const searchElB = root.querySelector('[data-role="visitedStatsSearch"]');
-                            listEl.innerHTML = renderVisitedListV2(buildVisitedItemsV2(searchElB ? searchElB.value : '', 3000));
+const searchElB = root.querySelector('[data-role="visitedStatsSearch"]');
+const allVisited = buildVisitedItemsV2(searchElB ? searchElB.value : '', 3000);
+const shownVisited = allVisited.slice(0, visitedLimitV2);
+let visitedHtml = renderVisitedListV2(shownVisited);
+if (allVisited.length > shownVisited.length) visitedHtml += `<div class="nsp-muted" style="margin-top:8px;text-align:center;"><button class="nsp-btn nsp-btnTiny" type="button" data-action="visitedShowMore">显示更多（${shownVisited.length}/${allVisited.length}）</button></div>`;
+listEl.innerHTML = visitedHtml;
                         } catch (e) { listEl.innerHTML = `<div class="nsp-empty">加载失败：${escapeText(e && e.message ? e.message : e)}</div>`; }
                     };
                     const refreshAutoUnfoldViewV2 = () => {
@@ -6009,7 +6014,8 @@ if (searchEmptyEl) searchEmptyEl.style.display = q && visibleCount === 0 ? '' : 
                         visitedRemove: makeAttrActionV2({ stopClick: true, getValue: (el) => el.getAttribute('data-key') || '', runner: (key) => { ensureVisitedLinkStateLoaded(); if (VisitedLinkState.map.has(key)) { VisitedLinkState.map.delete(key); VisitedLinkState.sortedDirty = true; VisitedLinkState.sortedEntries = null; scheduleFlushVisitedLinkState(); refreshVisitedViewV2(); refreshDataManagerV2(); } } }),
                         visitedOpen: makeAttrActionV2({ getValue: (el) => el.getAttribute('data-url') || '', runner: (url) => { try { Services.links.openInNewTab(url, { active: true }); } catch (e) {} } }),
                         visitedCopy: makeAttrActionV2({ getValue: (el) => el.getAttribute('data-url') || '', runner: (url) => copyUrlToClipboardV2(url) }),
-                        visitedCopyJson: () => {
+visitedShowMore: () => { visitedLimitV2 += 12; refreshVisitedViewV2(); },
+visitedCopyJson: () => {
                             ensureVisitedLinkStateLoaded();
                             const entries = Array.from(VisitedLinkState.map.entries()).sort((a, b) => (b[1] || 0) - (a[1] || 0));
                             const out = [];
