@@ -3,7 +3,7 @@
 // @namespace    https://github.com/snacks-yummy/Greasy-Fork
 // @supportURL   https://github.com/snacks-yummy/Greasy-Fork/issues
 // @homepageURL  https://github.com/snacks-yummy/Greasy-Fork
-// @version      1.13.91
+// @version      1.13.92
 // @author       零食怎么吃都不胖
 // @description  全站网页增强：新标签页打开/去重定向/短链还原/文本裸链转链接/网盘提取码识别填充/已访问变色统计/自动展开/通用登录遮挡/百度搜索增强（净化+深色+双列）/CSDN增强/广告与弹窗清理/登录辅助自动勾选/果核弹窗关闭/QQ邮箱VIP气泡清理/夸克弹窗关闭+广告引流屏蔽/百度网盘广告屏蔽/423down解锁弹窗屏蔽/置顶置底/设置面板与备份
 // @note         引用与致谢（参考脚本清单）：
@@ -1414,7 +1414,7 @@ const READING_GROUP = {
             let smartRedirectAutoJumpDone = false;
 
             const SCRIPT_LABEL = '新标签页Pro·全站网页增强工具箱';
-            const SCRIPT_VERSION = '1.13.91';
+            const SCRIPT_VERSION = '1.13.92';
             const SCRIPT_INSTALL_URL = 'https://update.greasyfork.org/scripts/563215/%E6%96%B0%E6%A0%87%E7%AD%BE%E9%A1%B5Pro-%E5%85%A8%E7%AB%99%E7%BD%91%E9%A1%B5%E5%A2%9E%E5%BC%BA%E5%B7%A5%E5%85%B7%E7%AE%B1.user.js';
             const SCRIPT_INFO_URL = 'https://greasyfork.org/zh-CN/scripts/563215-%E6%96%B0%E6%A0%87%E7%AD%BE%E9%A1%B5pro-%E5%85%A8%E7%AB%99%E7%BD%91%E9%A1%B5%E5%A2%9E%E5%BC%BA%E5%B7%A5%E5%85%B7%E7%AE%B1';
             const SCRIPT_UPDATE_URL = (function() {
@@ -3629,17 +3629,16 @@ const READING_GROUP = {
                     if (!m || typeof m.apply !== 'function') return false;
                     try {
                         if (!m.scope) m.scope = createLifecycleScope();
-                        const stopSnapshot = new Map();
-                        Object.keys(State).forEach((k) => { if (/(Stop|Cleanup)$/.test(k) && typeof State[k] === 'function') stopSnapshot.set(k, State[k]); });
+                        const stateSnapshot = new Map();
+                        Object.keys(State).forEach((k) => stateSnapshot.set(k, State[k]));
                         m.apply(Object.assign({}, ctx || {}, { state: m.state, lifecycle: m.scope }));
                         Object.keys(State).forEach((k) => {
-                            if (!/(Stop|Cleanup)$/.test(k)) return;
-                            const fn = State[k];
-                            if (typeof fn !== 'function' || fn === stopSnapshot.get(k)) return;
+                            const val = State[k];
+                            if (stateSnapshot.has(k) && stateSnapshot.get(k) === val) return;
                             const owner = handleOwners.get(k);
                             if (owner && owner !== m.id) return;
                             if (!m.state.handles) m.state.handles = {};
-                            m.state.handles[k] = fn;
+                            m.state.handles[k] = val;
                             try {
                                 Object.defineProperty(State, k, {
                                     configurable: true,
@@ -3649,7 +3648,9 @@ const READING_GROUP = {
                                 });
                                 handleOwners.set(k, m.id);
                             } catch (e) { DebugLogger.silentError('moduleHandleProxy:' + k, e); }
-                            m.scope.add(() => { if (m.state.handles[k] === fn) { try { fn(); } catch (e) { DebugLogger.silentError('moduleScopeStop:' + k, e); } m.state.handles[k] = null; } });
+                            if (typeof val === 'function' && /(Stop|Cleanup)$/.test(k)) {
+                                m.scope.add(() => { if (m.state.handles[k] === val) { try { val(); } catch (e) { DebugLogger.silentError('moduleScopeStop:' + k, e); } m.state.handles[k] = null; } });
+                            }
                         });
                         if (ctx && ctx.runtimeShouldActive === false && m.scope) { m.scope.release(); m.scope = null; }
                         return true;
