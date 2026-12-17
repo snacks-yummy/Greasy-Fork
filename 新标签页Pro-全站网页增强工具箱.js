@@ -3,7 +3,7 @@
 // @namespace    https://github.com/snacks-yummy/Greasy-Fork
 // @supportURL   https://github.com/snacks-yummy/Greasy-Fork/issues
 // @homepageURL  https://github.com/snacks-yummy/Greasy-Fork
-// @version      1.13.96
+// @version      1.13.97
 // @author       零食怎么吃都不胖
 // @description  全站网页增强：新标签页打开/去重定向/短链还原/文本裸链转链接/网盘提取码识别填充/已访问变色统计/自动展开/通用登录遮挡/百度搜索增强（净化+深色+双列）/CSDN增强/广告与弹窗清理/登录辅助自动勾选/果核弹窗关闭/QQ邮箱VIP气泡清理/夸克弹窗关闭+广告引流屏蔽/百度网盘广告屏蔽/423down解锁弹窗屏蔽/置顶置底/设置面板与备份
 // @note         引用与致谢（参考脚本清单）：
@@ -1414,7 +1414,7 @@ const READING_GROUP = {
             let smartRedirectAutoJumpDone = false;
 
             const SCRIPT_LABEL = '新标签页Pro·全站网页增强工具箱';
-            const SCRIPT_VERSION = '1.13.96';
+            const SCRIPT_VERSION = '1.13.97';
             const SCRIPT_INSTALL_URL = 'https://update.greasyfork.org/scripts/563215/%E6%96%B0%E6%A0%87%E7%AD%BE%E9%A1%B5Pro-%E5%85%A8%E7%AB%99%E7%BD%91%E9%A1%B5%E5%A2%9E%E5%BC%BA%E5%B7%A5%E5%85%B7%E7%AE%B1.user.js';
             const SCRIPT_INFO_URL = 'https://greasyfork.org/zh-CN/scripts/563215-%E6%96%B0%E6%A0%87%E7%AD%BE%E9%A1%B5pro-%E5%85%A8%E7%AB%99%E7%BD%91%E9%A1%B5%E5%A2%9E%E5%BC%BA%E5%B7%A5%E5%85%B7%E7%AE%B1';
             const SCRIPT_UPDATE_URL = (function() {
@@ -12093,8 +12093,10 @@ const READING_GROUP = {
                         '.latest-file-card{display:none !important;}',
                         '.feedback.mt-10{display:none !important;}',
                         // 推广卡：InsCode 生成项目/一键运行 + 公众号推广卡
-                        '.runner-box.box2{display:none !important;}',
-                        '.blog_extension_card{display:none !important;}',
+    '.runner-box.box2{display:none !important;}',
+    '.blog_extension_card{display:none !important;}',
+    '.blog-post-banner{display:none !important;}',
+    '.inscode-related{display:none !important;}',
                     ].join('\n')
                 );
                 push(
@@ -12116,7 +12118,8 @@ const READING_GROUP = {
                         '.layout-center .file-owner-card .detail{flex:1 1 auto !important;min-width:0 !important;}',
                         '.layout-center .file-owner-card .username{font-size:15px !important;font-weight:600 !important;color:#111827 !important;line-height:1.2 !important;white-space:nowrap !important;overflow:hidden !important;text-overflow:ellipsis !important;}',
                         '.layout-center .file-owner-card .fans-count{font-size:12px !important;color:#6b7280 !important;}',
-                        '.layout-center .file-owner-card .el-button{border-radius:999px !important;padding:6px 12px !important;border-color:#d1d5db !important;}',
+    '.layout-center .file-owner-card .el-button{border-radius:999px !important;padding:6px 12px !important;border-color:#d1d5db !important;}',
+    '#content_views,.article-content,.blog-content-box{width:100% !important;box-sizing:border-box !important;padding-left:16px !important;padding-right:16px !important;}',
                     ].join('\n')
                 );
                 return rules.join('\n').trim();
