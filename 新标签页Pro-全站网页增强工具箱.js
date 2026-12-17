@@ -3,7 +3,7 @@
 // @namespace    https://github.com/snacks-yummy/Greasy-Fork
 // @supportURL   https://github.com/snacks-yummy/Greasy-Fork/issues
 // @homepageURL  https://github.com/snacks-yummy/Greasy-Fork
-// @version      1.13.105
+// @version      1.13.106
 // @author       零食怎么吃都不胖
 // @description  全站网页增强：新标签页打开/去重定向/短链还原/文本裸链转链接/网盘提取码识别填充/已访问变色统计/自动展开/通用登录遮挡/百度搜索增强（净化+深色+双列）/CSDN增强/广告与弹窗清理/登录辅助自动勾选/果核弹窗关闭/QQ邮箱VIP气泡清理/夸克弹窗关闭+广告引流屏蔽/百度网盘广告屏蔽/423down解锁弹窗屏蔽/置顶置底/设置面板与备份
 // @note         引用与致谢（参考脚本清单）：
@@ -1417,7 +1417,7 @@ const READING_GROUP = {
             let smartRedirectAutoJumpDone = false;
 
             const SCRIPT_LABEL = '新标签页Pro·全站网页增强工具箱';
-            const SCRIPT_VERSION = '1.13.105';
+            const SCRIPT_VERSION = '1.13.106';
             const SCRIPT_INSTALL_URL = 'https://update.greasyfork.org/scripts/563215/%E6%96%B0%E6%A0%87%E7%AD%BE%E9%A1%B5Pro-%E5%85%A8%E7%AB%99%E7%BD%91%E9%A1%B5%E5%A2%9E%E5%BC%BA%E5%B7%A5%E5%85%B7%E7%AE%B1.user.js';
             const SCRIPT_INFO_URL = 'https://greasyfork.org/zh-CN/scripts/563215-%E6%96%B0%E6%A0%87%E7%AD%BE%E9%A1%B5pro-%E5%85%A8%E7%AB%99%E7%BD%91%E9%A1%B5%E5%A2%9E%E5%BC%BA%E5%B7%A5%E5%85%B7%E7%AE%B1';
             const SCRIPT_UPDATE_URL = (function() {
@@ -4439,7 +4439,8 @@ GM_registerMenuCommand('🌐 新标签打开URL例外：加入当前页规则（
                 .nsp-table tr:last-child td { border-bottom: 0; }
                 .nsp-table .nsp-urlCell { max-width: 420px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
                 .nsp-table .nsp-opsCell { white-space: nowrap; }
-                .nsp-panList { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 8px; }
+.nsp-panList { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 8px; }
+.nsp-listScroll { max-height: 420px; overflow-y: auto; overscroll-behavior: contain; padding-right: 4px; }
                 .nsp-panCard { border: 1px solid var(--border); background: var(--surface); border-radius: 12px; padding: 10px 12px; min-width: 0; }
                 .nsp-panTop { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 11px; color: var(--muted); }
                 .nsp-badge { display: inline-flex; align-items: center; padding: 1px 7px; border-radius: 999px; font-size: 10.5px; font-weight: 650; background: var(--primary-soft); color: var(--primary); border: 1px solid var(--primary-border); white-space: nowrap; }
@@ -5119,9 +5120,10 @@ let panLimitsV2 = { history: 12, favorites: 12 };
                                 if (!items.length) { listEl.innerHTML = '<div class="nsp-empty">暂无记录。</div>'; return; }
 const showFav = Boolean(current.panCodeFavoritesEnabled);
 const shownItems = items.slice(0, panLimitsV2[mode]);
-if (currentDensityV2 === 'compact') listEl.innerHTML = buildPanTableV2(mode, mode === 'history' ? showFav : false, shownItems);
-else listEl.innerHTML = `<div class="nsp-panList">${shownItems.map((it) => buildPanCardV2(mode, mode === 'history' ? showFav : false, it)).join('')}</div>`;
-if (items.length > shownItems.length) listEl.innerHTML += `<div class="nsp-muted" style="margin-top:8px;text-align:center;"><button class="nsp-btn nsp-btnTiny" type="button" data-action="panShowMore" data-pan-mode="${mode}">显示更多（${shownItems.length}/${items.length}）</button></div>`;
+let panContent = currentDensityV2 === 'compact' ? buildPanTableV2(mode, mode === 'history' ? showFav : false, shownItems) : `<div class="nsp-panList">${shownItems.map((it) => buildPanCardV2(mode, mode === 'history' ? showFav : false, it)).join('')}</div>`;
+let panFooter = '';
+if (items.length > shownItems.length) panFooter = `<div class="nsp-muted" style="margin-top:8px;text-align:center;"><button class="nsp-btn nsp-btnTiny" type="button" data-action="panShowMore" data-pan-mode="${mode}">显示更多（${shownItems.length}/${items.length}）</button></div>`;
+listEl.innerHTML = `<div class="nsp-listScroll">${panContent}</div>${panFooter}`;
                             } catch (e) {
                                 listEl.innerHTML = `<div class="nsp-empty">加载失败：${escapeText(e && e.message ? e.message : e)}</div>`;
                             }
@@ -5251,8 +5253,9 @@ const searchElB = root.querySelector('[data-role="visitedStatsSearch"]');
 const allVisited = buildVisitedItemsV2(searchElB ? searchElB.value : '', 3000);
 const shownVisited = allVisited.slice(0, visitedLimitV2);
 let visitedHtml = renderVisitedListV2(shownVisited);
-if (allVisited.length > shownVisited.length) visitedHtml += `<div class="nsp-muted" style="margin-top:8px;text-align:center;"><button class="nsp-btn nsp-btnTiny" type="button" data-action="visitedShowMore">显示更多（${shownVisited.length}/${allVisited.length}）</button></div>`;
-listEl.innerHTML = visitedHtml;
+let visitedFooter = '';
+if (allVisited.length > shownVisited.length) visitedFooter = `<div class="nsp-muted" style="margin-top:8px;text-align:center;"><button class="nsp-btn nsp-btnTiny" type="button" data-action="visitedShowMore">显示更多（${shownVisited.length}/${allVisited.length}）</button></div>`;
+listEl.innerHTML = `<div class="nsp-listScroll">${visitedHtml}</div>${visitedFooter}`;
                         } catch (e) { listEl.innerHTML = `<div class="nsp-empty">加载失败：${escapeText(e && e.message ? e.message : e)}</div>`; }
                     };
                     const refreshAutoUnfoldViewV2 = () => {
