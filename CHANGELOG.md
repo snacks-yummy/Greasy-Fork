@@ -2,6 +2,11 @@
 
 > 维护规则：按版本号 **从新到旧** 排列；新增版本必须插入到本文件最上方（紧跟在本规则之后）。
 
+## v1.13.91 — 公共服务接口 Services 收口（settings/links/ignore/panel），调试态暴露模块注册表与服务快照
+
+- **更新**：公共服务接口 Services 收口（settings/links/ignore/panel），调试态暴露模块注册表与服务快照
+- 代码行数：主脚本 22,835 → 22,847 行（+12 行）
+
 ## v1.13.90 — ModuleRegistry 将遗留 State.*Stop/Cleanup 句柄托管进模块私有 state（State 保留兼容访问器），完成生命周期状态隔离
 
 - **更新**：ModuleRegistry 将遗留 State.*Stop/Cleanup 句柄托管进模块私有 state（State 保留兼容访问器），完成生命周期状态隔离
