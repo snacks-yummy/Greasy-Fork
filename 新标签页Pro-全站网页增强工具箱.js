@@ -3,7 +3,7 @@
 // @namespace    https://github.com/snacks-yummy/Greasy-Fork
 // @supportURL   https://github.com/snacks-yummy/Greasy-Fork/issues
 // @homepageURL  https://github.com/snacks-yummy/Greasy-Fork
-// @version      1.13.99
+// @version      1.13.100
 // @author       零食怎么吃都不胖
 // @description  全站网页增强：新标签页打开/去重定向/短链还原/文本裸链转链接/网盘提取码识别填充/已访问变色统计/自动展开/通用登录遮挡/百度搜索增强（净化+深色+双列）/CSDN增强/广告与弹窗清理/登录辅助自动勾选/果核弹窗关闭/QQ邮箱VIP气泡清理/夸克弹窗关闭+广告引流屏蔽/百度网盘广告屏蔽/423down解锁弹窗屏蔽/置顶置底/设置面板与备份
 // @note         引用与致谢（参考脚本清单）：
@@ -694,8 +694,9 @@
                 loginAssistAutoCheckEnabled: true,
                 ghxiLoginRememberEnabled: true,
                 ghxiAutoLoginEnabled: true,
-                '423downLoginRememberEnabled': true,
-                '423downSliderAutoCompleteEnabled': true,
+            '423downLoginRememberEnabled': true,
+            '423downSliderAutoCompleteEnabled': true,
+            '423downAutoLoginEnabled': true,
                 greasyForkMarkdownAutoCheckEnabled: true,
                 greasyForkSyntaxHighlightEnabled: true,
                 panCodeAssistEnabled: true,
@@ -1058,7 +1059,8 @@ const READING_GROUP = {
                                                 ['toggle', 'ghxiLoginRememberEnabled', '果核剥壳记住登录状态', '自动勾选 ghxi.com 登录页\u201c记住我的登录状态\u201dcheckbox。', { icon: '🔑' }],
                                                 ['toggle', 'ghxiAutoLoginEnabled', '果核剥壳自动登录', '识别到 ghxi.com 登录页账户密码已填写后自动点击登录按钮。', { icon: '🚀' }],
                                                 ['toggle', '423downLoginRememberEnabled', '423down 记住密码', '自动勾选 423down.com 登录弹窗的记住密码 checkbox。', { icon: '🔑' }],
-                                                ['toggle', '423downSliderAutoCompleteEnabled', '423down 滑块验证', '自动完成 423down.com 登录弹窗的滑块拖拽验证。', { icon: '🔑' }],
+            ['toggle', '423downSliderAutoCompleteEnabled', '423down 滑块验证', '自动完成 423down.com 登录弹窗的滑块拖拽验证。', { icon: '🔑' }],
+            ['toggle', '423downAutoLoginEnabled', '423down 自动登录', '识别到 423down.com 登录弹窗的用户名和密码已填写后自动点击登录按钮。', { icon: '🚀' }],
                                                 ['toggle', 'greasyForkMarkdownAutoCheckEnabled', 'GreasyFork Markdown 自动勾选', '在 GreasyFork 发布新版本页面自动勾选"Markdown"更新日志格式。', { icon: '📝' }],
                                                 ['toggle', 'greasyForkSyntaxHighlightEnabled', 'GreasyFork 语法高亮', '在 GreasyFork 发布新版本页面自动勾选代码编辑器"语法高亮"。', { icon: '💡' }],
                                             ]),
@@ -1365,7 +1367,8 @@ const READING_GROUP = {
                 ghxiLoginRememberStop: null,
                 ghxiAutoLoginStop: null,
                 '423downLoginRememberStop': null,
-                '423downSliderAutoCompleteStop': null,
+            '423downSliderAutoCompleteStop': null,
+            '423downAutoLoginStop': null,
                 hoverTitleEnhancerStop: null,
                 loginPopupBypassStop: null,
                 globalCopyUnlockStop: null,
@@ -1414,7 +1417,7 @@ const READING_GROUP = {
             let smartRedirectAutoJumpDone = false;
 
             const SCRIPT_LABEL = '新标签页Pro·全站网页增强工具箱';
-            const SCRIPT_VERSION = '1.13.99';
+            const SCRIPT_VERSION = '1.13.100';
             const SCRIPT_INSTALL_URL = 'https://update.greasyfork.org/scripts/563215/%E6%96%B0%E6%A0%87%E7%AD%BE%E9%A1%B5Pro-%E5%85%A8%E7%AB%99%E7%BD%91%E9%A1%B5%E5%A2%9E%E5%BC%BA%E5%B7%A5%E5%85%B7%E7%AE%B1.user.js';
             const SCRIPT_INFO_URL = 'https://greasyfork.org/zh-CN/scripts/563215-%E6%96%B0%E6%A0%87%E7%AD%BE%E9%A1%B5pro-%E5%85%A8%E7%AB%99%E7%BD%91%E9%A1%B5%E5%A2%9E%E5%BC%BA%E5%B7%A5%E5%85%B7%E7%AE%B1';
             const SCRIPT_UPDATE_URL = (function() {
@@ -15758,6 +15761,46 @@ GM_registerMenuCommand('🌐 新标签打开URL例外：加入当前页规则（
                 start423downSliderAutoComplete();
             }
 
+            function stop423downAutoLogin() {
+                if (!State['423downAutoLoginStop']) return;
+                try { State['423downAutoLoginStop'](); } catch (e) { DebugLogger.silentError('stop423downAutoLogin', e); }
+                State['423downAutoLoginStop'] = null;
+            }
+
+            function start423downAutoLogin() {
+                if (!isTopWindow()) return;
+                if (getCurrentHost() !== 'www.423down.com') return;
+                if (State['423downAutoLoginStop']) return;
+                const scope = createLifecycleScope();
+                let submitted = false;
+                const tryLogin = () => {
+                    if (submitted) return;
+                    const form = document.getElementById('loginForm');
+                    const user = document.getElementById('uname');
+                    const pass = document.getElementById('upwd');
+                    const btn = form ? form.querySelector('button.login-submit') : null;
+                    if (!form || !user || !pass || !btn) return;
+                    if (!String(user.value || '').trim() || !String(pass.value || '')) return;
+                    if (btn.disabled || btn.offsetParent === null) return;
+                    submitted = true;
+                    showPassiveTip('🚀 已自动点击 423down 登录');
+                    try { btn.click(); } catch (e) { DebugLogger.silentError('423downAutoLogin', e); }
+                };
+                tryLogin();
+                scope.on(document, 'input', tryLogin, true);
+                scope.interval(tryLogin, 500);
+                scope.observe(document.documentElement || document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['class', 'style'] }, tryLogin);
+                State['423downAutoLoginStop'] = () => { submitted = true; scope.release(); };
+            }
+
+            function apply423downAutoLogin(runtimeShouldActive) {
+                const shouldEnable = Boolean(runtimeShouldActive) && Boolean(Services.settings.current()['423downAutoLoginEnabled']);
+                if (!shouldEnable) return stop423downAutoLogin();
+                const host = getCurrentHost();
+                if (host && Services.ignore.isIgnored(IGNORE_SITE_ENHANCE_KEY, host)) return stop423downAutoLogin();
+                start423downAutoLogin();
+            }
+
             function stopCsdnUnfreezeScroll() {
                 if (!State.csdnUnfreezeScrollStop) return;
                 try { State.csdnUnfreezeScrollStop(); } catch (e) { DebugLogger.silentError('stopCsdnUnfreezeScroll', e); }
@@ -19909,7 +19952,8 @@ GM_registerMenuCommand('🌐 新标签打开URL例外：加入当前页规则（
                 ModuleRegistry.define({ id: '423down-login-remember', name: '423down 记住密码', apply: (ctx) => apply423downLoginRemember(Boolean(ctx && ctx.runtimeShouldActive)) });
                 ModuleRegistry.define({ id: 'greasyfork-markdown-autocheck', name: 'GreasyFork Markdown 自动勾选', apply: (ctx) => applyGreasyForkMarkdownAutoCheck(Boolean(ctx && ctx.runtimeShouldActive)) });
                 ModuleRegistry.define({ id: 'greasyfork-syntax-highlight', name: 'GreasyFork 语法高亮', apply: (ctx) => applyGreasyForkSyntaxHighlight(Boolean(ctx && ctx.runtimeShouldActive)) });
-                ModuleRegistry.define({ id: '423down-slider-autocomplete', name: '423down 滑块自动完成', apply: (ctx) => apply423downSliderAutoComplete(Boolean(ctx && ctx.runtimeShouldActive)) });
+ModuleRegistry.define({ id: '423down-slider-autocomplete', name: '423down 滑块自动完成', apply: (ctx) => apply423downSliderAutoComplete(Boolean(ctx && ctx.runtimeShouldActive)) });
+ModuleRegistry.define({ id: '423down-auto-login', name: '423down 自动登录', apply: (ctx) => apply423downAutoLogin(Boolean(ctx && ctx.runtimeShouldActive)) });
                 ModuleRegistry.define({ id: 'quark-login-dialog-close', name: '夸克登录弹窗清理', apply: (ctx) => applyQuarkLoginDialogClose(Boolean(ctx && ctx.runtimeShouldActive)) });
                 ModuleRegistry.define({ id: 'quark-share-adblock', name: '夸克分享页广告屏蔽', apply: (ctx) => applyQuarkShareAdBlock(Boolean(ctx && ctx.runtimeShouldActive)) });
                 ModuleRegistry.define({ id: 'baidupan-adblock', name: '百度网盘广告屏蔽', apply: (ctx) => applyBaiduPanAdBlock(Boolean(ctx && ctx.runtimeShouldActive)) });
@@ -19937,7 +19981,8 @@ GM_registerMenuCommand('🌐 新标签打开URL例外：加入当前页规则（
                     ['apply423downLoginRemember', () => ModuleRegistry.apply('423down-login-remember', { runtimeShouldActive, settings, excluded })],
                     ['applyGreasyForkMarkdownAutoCheck', () => ModuleRegistry.apply('greasyfork-markdown-autocheck', { runtimeShouldActive, settings, excluded })],
                     ['applyGreasyForkSyntaxHighlight', () => ModuleRegistry.apply('greasyfork-syntax-highlight', { runtimeShouldActive, settings, excluded })],
-                    ['apply423downSliderAutoComplete', () => ModuleRegistry.apply('423down-slider-autocomplete', { runtimeShouldActive, settings, excluded })],
+['apply423downSliderAutoComplete', () => ModuleRegistry.apply('423down-slider-autocomplete', { runtimeShouldActive, settings, excluded })],
+['apply423downAutoLogin', () => ModuleRegistry.apply('423down-auto-login', { runtimeShouldActive, settings, excluded })],
                     ['applyPanCodeAssist', () => ModuleRegistry.apply('pan-code', { runtimeShouldActive, settings, excluded })],
                     ['applyHoverTitleEnhancer', () => ModuleRegistry.apply('hover-tips', { runtimeShouldActive, settings, excluded })],
                     ['applyItskCloudQueryAutoJump', () => ModuleRegistry.apply('itsk', { runtimeShouldActive, settings, excluded })],
