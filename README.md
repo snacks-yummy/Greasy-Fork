@@ -162,6 +162,8 @@ Tampermonkey（5.3+）在 Chrome 系浏览器上需要额外允许“用户脚�
 
 - 维护规则：按版本号 **从新到旧** 排列；新增版本插入到本列表最上方；与 `CHANGELOG.md` 保持一致。
 
+- **v1.13.88**：拆分 host/url 列表重复 regex 编译逻辑为 parseSlashRegexToken；+3行 (v1.13.87→v1.13.88)
+
 - **v1.13.87**：调试性能状态初始化去重，recordPerf 与 DebugLogger.perf 共用 ensureDebugPerfState；+5行 (v1.13.86→v1.13.87)
 
 - **v1.13.86**：ModuleRegistry 自动将所有遗留 State.*Stop/Cleanup 回调绑定到模块 LifecycleScope，剩余模块统一纳入生命周期管理；+8行 (v1.13.85→v1.13.86)

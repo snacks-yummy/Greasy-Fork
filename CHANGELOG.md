@@ -2,6 +2,11 @@
 
 > 维护规则：按版本号 **从新到旧** 排列；新增版本必须插入到本文件最上方（紧跟在本规则之后）。
 
+## v1.13.88 — 拆分 host/url 列表重复 regex 编译逻辑为 parseSlashRegexToken
+
+- **更新**：拆分 host/url 列表重复 regex 编译逻辑为 parseSlashRegexToken
+- 代码行数：主脚本 22,820 → 22,823 行（+3 行）
+
 ## v1.13.87 — 调试性能状态初始化去重，recordPerf 与 DebugLogger.perf 共用 ensureDebugPerfState
 
 - **更新**：调试性能状态初始化去重，recordPerf 与 DebugLogger.perf 共用 ensureDebugPerfState
