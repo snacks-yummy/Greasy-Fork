@@ -3,7 +3,7 @@
 // @namespace    https://github.com/snacks-yummy/Greasy-Fork
 // @supportURL   https://github.com/snacks-yummy/Greasy-Fork/issues
 // @homepageURL  https://github.com/snacks-yummy/Greasy-Fork
-// @version      1.13.98
+// @version      1.13.99
 // @author       零食怎么吃都不胖
 // @description  全站网页增强：新标签页打开/去重定向/短链还原/文本裸链转链接/网盘提取码识别填充/已访问变色统计/自动展开/通用登录遮挡/百度搜索增强（净化+深色+双列）/CSDN增强/广告与弹窗清理/登录辅助自动勾选/果核弹窗关闭/QQ邮箱VIP气泡清理/夸克弹窗关闭+广告引流屏蔽/百度网盘广告屏蔽/423down解锁弹窗屏蔽/置顶置底/设置面板与备份
 // @note         引用与致谢（参考脚本清单）：
@@ -1414,7 +1414,7 @@ const READING_GROUP = {
             let smartRedirectAutoJumpDone = false;
 
             const SCRIPT_LABEL = '新标签页Pro·全站网页增强工具箱';
-            const SCRIPT_VERSION = '1.13.98';
+            const SCRIPT_VERSION = '1.13.99';
             const SCRIPT_INSTALL_URL = 'https://update.greasyfork.org/scripts/563215/%E6%96%B0%E6%A0%87%E7%AD%BE%E9%A1%B5Pro-%E5%85%A8%E7%AB%99%E7%BD%91%E9%A1%B5%E5%A2%9E%E5%BC%BA%E5%B7%A5%E5%85%B7%E7%AE%B1.user.js';
             const SCRIPT_INFO_URL = 'https://greasyfork.org/zh-CN/scripts/563215-%E6%96%B0%E6%A0%87%E7%AD%BE%E9%A1%B5pro-%E5%85%A8%E7%AB%99%E7%BD%91%E9%A1%B5%E5%A2%9E%E5%BC%BA%E5%B7%A5%E5%85%B7%E7%AE%B1';
             const SCRIPT_UPDATE_URL = (function() {
@@ -4067,8 +4067,8 @@ const READING_GROUP = {
                 // 2) 完整菜单：补齐高级工具/站点级禁用/维护项
                 // 注：菜单项本质上都是“更方便”的快捷入口，所有功能在设置面板也可配置
 
-                GM_registerMenuCommand('⚙ 打开设置面板', () => openSettingsPanel(defaults));
-                GM_registerMenuCommand(`📋 菜单模式：${menuMode === 'full' ? '完整' : '精简'}（点击切换）`, () => {
+                GM_registerMenuCommand('⚙ 打开设置中心', () => openSettingsPanel(defaults));
+                GM_registerMenuCommand(`🎨 菜单模式：${menuMode === 'full' ? '完整' : '精简'}（点击切换）`, () => {
                     setValue('menuDisplayMode', menuMode === 'full' ? 'simple' : 'full');
                     location.reload();
                 });
@@ -4089,26 +4089,26 @@ GM_registerMenuCommand('📋 复制中文 URL', async () => {
                 });
                 }
 
-GM_registerMenuCommand(`${current.pinScrollEnabled ? '✅' : '❌'} 置顶/置底按钮：${current.pinScrollEnabled ? '开启' : '关闭'}`, () =>
+GM_registerMenuCommand(`📌 置顶/置底按钮：${current.pinScrollEnabled ? '开启' : '关闭'}`, () =>
                     toggleAndReload('pinScrollEnabled')
                 );
-                GM_registerMenuCommand(`${current.autoUnfoldEnabled ? '✅' : '❌'} 自动展开内容：${current.autoUnfoldEnabled ? '开启' : '关闭'}`, () =>
+                GM_registerMenuCommand(`📖 自动展开内容：${current.autoUnfoldEnabled ? '开启' : '关闭'}`, () =>
                     toggleAndReload('autoUnfoldEnabled')
                 );
-                GM_registerMenuCommand(`${current.smartRedirectEnabled ? '✅' : '❌'} 跳转优化：${current.smartRedirectEnabled ? '开启' : '关闭'}`, () =>
+                GM_registerMenuCommand(`🚀 跳转优化：${current.smartRedirectEnabled ? '开启' : '关闭'}`, () =>
                     toggleAndReload('smartRedirectEnabled')
                 );
-                GM_registerMenuCommand(`${current.panCodeAssistEnabled ? '✅' : '❌'} 网盘提取码助手：${current.panCodeAssistEnabled ? '开启' : '关闭'}`, () =>
+                GM_registerMenuCommand(`💾 网盘提取码助手：${current.panCodeAssistEnabled ? '开启' : '关闭'}`, () =>
                     toggleAndReload('panCodeAssistEnabled')
                 );
 
                 // —— 完整菜单：补齐高级/维护/站点级项
 if (isFullMenu) {
 GM_registerMenuCommand(
-`${current.debugOverlay ? '✅' : '❌'} 调试悬浮窗：${current.debugOverlay ? '开启' : '关闭'}（点击切换）`,
+`🐞 调试悬浮窗：${current.debugOverlay ? '开启' : '关闭'}（点击切换）`,
 () => toggleAndReload('debugOverlay')
 );
-GM_registerMenuCommand('🧯 新标签打开URL例外：加入当前页规则（本页/本域名）', () => {
+GM_registerMenuCommand('🌐 新标签打开URL例外：加入当前页规则（本页/本域名）', () => {
                         const info = getSuggestedNewTabExcludeForLocation(location);
                         const token = info && info.token ? String(info.token) : '';
                         const label = info && info.label ? String(info.label) : token;
@@ -4125,7 +4125,7 @@ GM_registerMenuCommand('🧯 新标签打开URL例外：加入当前页规则（
                     });
 
 
-                    GM_registerMenuCommand('⌨ 设置快捷键：复制中文 URL', () => {
+                    GM_registerMenuCommand('⌨️ 设置快捷键：复制中文 URL', () => {
                         const mode = settings && settings.copyCurrentUrlHotkey ? String(settings.copyCurrentUrlHotkey) : 'off';
                         const custom = settings && settings.copyCurrentUrlHotkeyCustom ? String(settings.copyCurrentUrlHotkeyCustom) : '';
                         const curText = getCopyCurrentUrlHotkeyDisplay(mode, custom);
@@ -4165,7 +4165,7 @@ GM_registerMenuCommand('🧯 新标签打开URL例外：加入当前页规则（
                         safeShowMenuTip(`已设置快捷键：${parsed.display}`);
                     });
 
-                    GM_registerMenuCommand(`${current.passiveTipsEnabled ? '✅' : '❌'} 无感提示：${current.passiveTipsEnabled ? '开启' : '关闭'}`, () =>
+                    GM_registerMenuCommand(`💡 无感提示：${current.passiveTipsEnabled ? '开启' : '关闭'}`, () =>
                         toggleAndReload('passiveTipsEnabled')
                     );
                     GM_registerMenuCommand('🧹 清理一次性提示记录（tipOnce）', () => {
@@ -4173,11 +4173,11 @@ GM_registerMenuCommand('🧯 新标签打开URL例外：加入当前页规则（
                         try { location.reload(); } catch (e2) { DebugLogger.silentError('reload', e2); }
                     });
                     GM_registerMenuCommand(
-                        `${current.loginPopupBypassEnabled ? '✅' : '❌'} 隐藏登录遮挡（全局）：${current.loginPopupBypassEnabled ? '开启' : '关闭'}`,
+                        `🔑 隐藏登录遮挡（全局）：${current.loginPopupBypassEnabled ? '开启' : '关闭'}`,
                         () => toggleAndReload('loginPopupBypassEnabled')
                     );
                     GM_registerMenuCommand(
-                        `${current.panCodeAutoFillEnabled ? '✅' : '❌'} 网盘提取码自动填充：${current.panCodeAutoFillEnabled ? '开启' : '关闭'}`,
+                        `💾 网盘提取码自动填充：${current.panCodeAutoFillEnabled ? '开启' : '关闭'}`,
                         () => toggleAndReload('panCodeAutoFillEnabled')
                     );
 
@@ -4212,18 +4212,18 @@ GM_registerMenuCommand('🧯 新标签打开URL例外：加入当前页规则（
                                 try { location.reload(); } catch (e2) { DebugLogger.silentError('addIgnoreMenu', e2); }
                             });
                         };
-                        addIgnoreMenu(IGNORE_AUTOUNFOLD_KEY, '自动展开');
-                        addIgnoreMenu(IGNORE_REDIRECT_KEY, '跳转优化');
-                        addIgnoreMenu(IGNORE_PAN_KEY, '网盘提取码');
-                        addIgnoreMenu(IGNORE_TEXTLINKIFY_KEY, '文本裸链');
-                        addIgnoreMenu(IGNORE_SITE_ENHANCE_KEY, '站点增强');
-                        addIgnoreMenu(IGNORE_GOTB_KEY, '置顶/置底');
+                        addIgnoreMenu(IGNORE_AUTOUNFOLD_KEY, '📖 自动展开');
+                        addIgnoreMenu(IGNORE_REDIRECT_KEY, '🚀 跳转优化');
+                        addIgnoreMenu(IGNORE_PAN_KEY, '💾 网盘提取码');
+                        addIgnoreMenu(IGNORE_TEXTLINKIFY_KEY, '✏️ 文本裸链');
+                        addIgnoreMenu(IGNORE_SITE_ENHANCE_KEY, '🚫 站点增强');
+                        addIgnoreMenu(IGNORE_GOTB_KEY, '📌 置顶/置底');
                     }
-                    GM_registerMenuCommand('🧷 重新注入置顶/置底按钮', () => {
+                    GM_registerMenuCommand('📌 重新注入置顶/置底按钮', () => {
                         try { stopGoTopBottomControls(); } catch (e) { DebugLogger.silentError('addIgnoreMenu', e); }
                         try { startGoTopBottomControls(); } catch (e2) { DebugLogger.silentError('startGoTopBottomControls', e2); }
                     });
-                    GM_registerMenuCommand('🧷 取消忽略当前网站（置顶/置底）', () => {
+                    GM_registerMenuCommand('📌 取消忽略当前网站（置顶/置底）', () => {
                         const host = getCurrentHost();
                         if (!host) return;
                         try { removeIgnoreHost(IGNORE_GOTB_KEY, host); } catch (e) { DebugLogger.silentError('removeIgnoreHost', e); }
@@ -4291,7 +4291,7 @@ GM_registerMenuCommand('🧯 新标签打开URL例外：加入当前页规则（
                         location.reload();
                     });
 
-                    GM_registerMenuCommand('⚙ 恢复默认设置', () => {
+                    GM_registerMenuCommand('♻️ 恢复默认设置', () => {
                         resetValues(defaults);
                         location.reload();
                     });
