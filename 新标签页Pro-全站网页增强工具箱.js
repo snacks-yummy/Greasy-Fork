@@ -3,7 +3,7 @@
 // @namespace    https://github.com/snacks-yummy/Greasy-Fork
 // @supportURL   https://github.com/snacks-yummy/Greasy-Fork/issues
 // @homepageURL  https://github.com/snacks-yummy/Greasy-Fork
-// @version      1.13.92
+// @version      1.13.93
 // @author       零食怎么吃都不胖
 // @description  全站网页增强：新标签页打开/去重定向/短链还原/文本裸链转链接/网盘提取码识别填充/已访问变色统计/自动展开/通用登录遮挡/百度搜索增强（净化+深色+双列）/CSDN增强/广告与弹窗清理/登录辅助自动勾选/果核弹窗关闭/QQ邮箱VIP气泡清理/夸克弹窗关闭+广告引流屏蔽/百度网盘广告屏蔽/423down解锁弹窗屏蔽/置顶置底/设置面板与备份
 // @note         引用与致谢（参考脚本清单）：
@@ -1414,7 +1414,7 @@ const READING_GROUP = {
             let smartRedirectAutoJumpDone = false;
 
             const SCRIPT_LABEL = '新标签页Pro·全站网页增强工具箱';
-            const SCRIPT_VERSION = '1.13.92';
+            const SCRIPT_VERSION = '1.13.93';
             const SCRIPT_INSTALL_URL = 'https://update.greasyfork.org/scripts/563215/%E6%96%B0%E6%A0%87%E7%AD%BE%E9%A1%B5Pro-%E5%85%A8%E7%AB%99%E7%BD%91%E9%A1%B5%E5%A2%9E%E5%BC%BA%E5%B7%A5%E5%85%B7%E7%AE%B1.user.js';
             const SCRIPT_INFO_URL = 'https://greasyfork.org/zh-CN/scripts/563215-%E6%96%B0%E6%A0%87%E7%AD%BE%E9%A1%B5pro-%E5%85%A8%E7%AB%99%E7%BD%91%E9%A1%B5%E5%A2%9E%E5%BC%BA%E5%B7%A5%E5%85%B7%E7%AE%B1';
             const SCRIPT_UPDATE_URL = (function() {
@@ -17510,7 +17510,7 @@ const READING_GROUP = {
                     const u = String(url || '').trim();
                     if (!u) return { ok: false, method: 'none' };
                     // 这里历史上“失败”统一返回 method=none（不暴露 window.open 失败细节）
-                    const out = Core.openInNewTab(u, { active: true });
+                    const out = Services.links.openInNewTab(u, { active: true });
                     if (out && out.ok) return out;
                     return { ok: false, method: 'none' };
                 };
@@ -19269,7 +19269,7 @@ const READING_GROUP = {
                 const openUrlInNewTab = (url) => {
                     const u = String(url || '').trim();
                     if (!u) return false;
-                    const out = Core.openInNewTab(u, { active: true });
+                    const out = Services.links.openInNewTab(u, { active: true });
                     return Boolean(out && out.ok);
                 };
 
@@ -19803,7 +19803,7 @@ const READING_GROUP = {
                     id: 'copy-hotkey',
                     name: '复制当前页链接快捷键',
                     settingKeys: ['copyUrlEnabled', 'copyCurrentUrlHotkey', 'copyCurrentUrlHotkeyCustom'],
-                    apply: (ctx) => applyCopyCurrentUrlHotkey(Boolean(ctx && ctx.runtimeShouldActive), (ctx && ctx.settings) || settings),
+                    apply: (ctx) => applyCopyCurrentUrlHotkey(Boolean(ctx && ctx.runtimeShouldActive), (ctx && ctx.settings) || Services.settings.current()),
                     stop: () => stopCopyCurrentUrlHotkey(),
                 });
                 ModuleRegistry.define({
@@ -19820,7 +19820,7 @@ const READING_GROUP = {
                     settingKeys: ['csdnStrongCopyEnabled', 'csdnCleanPageEnabled', 'csdnCleanHideTopToolbar', 'csdnCleanHideSideToolbar', 'csdnCleanHideLoginPopup', 'csdnCleanHideRecommend', 'csdnCleanHideRightAside', 'csdnCleanHideAds', 'csdnCenterContentEnabled', 'csdnUnfreezeScrollEnabled', 'csdnRedirectFastJumpEnabled', 'csdnCommentEnabled', 'csdnBottomArticleEnabled'],
                     ignoreKey: IGNORE_SITE_ENHANCE_KEY,
                     apply: (ctx) => {
-                        const s = (ctx && ctx.settings) || settings;
+                        const s = (ctx && ctx.settings) || Services.settings.current();
                         const excluded = Boolean(ctx && ctx.excluded);
                         const active = Boolean(ctx && ctx.runtimeShouldActive);
                         const run = (fn) => { try { fn(); } catch (e) { DebugLogger.silentError('module:csdn', e); } };
@@ -19843,7 +19843,7 @@ const READING_GROUP = {
                     settingKeys: ['panCodeAssistEnabled', 'panCodeLinkMergeEnabled', 'panCodeAutoFillEnabled', 'panCodeSmartSelectHotkey', 'panCodeSmartSelectHotkeyCustom', 'panCodeHistoryEnabled', 'panCodeFavoritesEnabled', 'panCodeHistoryLimit'],
                     ignoreKey: IGNORE_PAN_KEY,
                     apply: (ctx) => {
-                        const s = (ctx && ctx.settings) || settings;
+                        const s = (ctx && ctx.settings) || Services.settings.current();
                         const excluded = Boolean(ctx && ctx.excluded);
                         try { applyPanCodeAssist(!excluded && Boolean(s.panCodeAssistEnabled)); } catch (e) { DebugLogger.silentError('module:pan-code', e); }
                         try { applyPanCodeSmartSelectHotkey(!excluded && Boolean(s.panCodeAssistEnabled), s); } catch (e2) { DebugLogger.silentError('module:pan-code', e2); }
@@ -19862,20 +19862,20 @@ const READING_GROUP = {
                     id: 'settings-panel',
                     name: '设置中心',
                     settingKeys: [],
-                    open: (defaults) => openSettingsPanel(defaults),
+                    open: (defaults) => Services.panel.open(defaults),
                 });
                 ModuleRegistry.define({
                     id: 'hover-tips',
                     name: '悬浮提示',
                     settingKeys: ['netdiskHoverRealUrlEnabled', 'textLinkHoverFullUrlEnabled'],
-                    apply: (ctx) => applyHoverTitleEnhancer(!(ctx && ctx.excluded) && Boolean((ctx && ctx.settings || settings).netdiskHoverRealUrlEnabled || (ctx && ctx.settings || settings).textLinkHoverFullUrlEnabled), (ctx && ctx.settings) || settings),
+                    apply: (ctx) => applyHoverTitleEnhancer(!(ctx && ctx.excluded) && Boolean(((ctx && ctx.settings) || Services.settings.current()).netdiskHoverRealUrlEnabled || ((ctx && ctx.settings) || Services.settings.current()).textLinkHoverFullUrlEnabled), (ctx && ctx.settings) || Services.settings.current()),
                     stop: () => stopHoverTitleEnhancer(),
                 });
                 ModuleRegistry.define({
                     id: 'pin-scroll',
                     name: '置顶 / 置底',
                     settingKeys: ['pinScrollEnabled'],
-                    apply: (ctx) => applyGoTopBottomControls(Boolean((ctx && ctx.settings || settings).pinScrollEnabled)),
+                    apply: (ctx) => applyGoTopBottomControls(Boolean(((ctx && ctx.settings) || Services.settings.current()).pinScrollEnabled)),
                     stop: () => stopGoTopBottomControls(),
                 });
                 ModuleRegistry.define({
@@ -19892,9 +19892,9 @@ const READING_GROUP = {
                     apply: (ctx) => applyItskCloudQueryAutoJump(Boolean(ctx && ctx.runtimeShouldActive)),
                     stop: () => stopItskCloudQueryAutoJump(),
                 });
-                ModuleRegistry.define({ id: 'login-popup-bypass', name: '登录弹窗遮挡', settingKeys: ['loginPopupBypassEnabled'], apply: (ctx) => applyLoginPopupBypass(Boolean((ctx && ctx.settings || settings).loginPopupBypassEnabled)), stop: () => stopLoginPopupBypass() });
-                ModuleRegistry.define({ id: 'global-copy-unlock', name: '通用复制解锁', settingKeys: ['globalCopyUnlockEnabled'], apply: (ctx) => applyGlobalCopyUnlock(!(ctx && ctx.excluded) && Boolean((ctx && ctx.settings || settings).globalCopyUnlockEnabled), (ctx && ctx.settings) || settings), stop: () => stopGlobalCopyUnlock() });
-                ModuleRegistry.define({ id: 'overlay-cleaner', name: '遮罩清理助手', settingKeys: ['overlayCleanerEnabled'], apply: (ctx) => applyOverlayCleaner(!(ctx && ctx.excluded) && Boolean((ctx && ctx.settings || settings).overlayCleanerEnabled), (ctx && ctx.settings) || settings), stop: () => stopOverlayCleaner() });
+                ModuleRegistry.define({ id: 'login-popup-bypass', name: '登录弹窗遮挡', settingKeys: ['loginPopupBypassEnabled'], apply: (ctx) => applyLoginPopupBypass(Boolean(((ctx && ctx.settings) || Services.settings.current()).loginPopupBypassEnabled)), stop: () => stopLoginPopupBypass() });
+                ModuleRegistry.define({ id: 'global-copy-unlock', name: '通用复制解锁', settingKeys: ['globalCopyUnlockEnabled'], apply: (ctx) => applyGlobalCopyUnlock(!(ctx && ctx.excluded) && Boolean(((ctx && ctx.settings) || Services.settings.current()).globalCopyUnlockEnabled), (ctx && ctx.settings) || Services.settings.current()), stop: () => stopGlobalCopyUnlock() });
+                ModuleRegistry.define({ id: 'overlay-cleaner', name: '遮罩清理助手', settingKeys: ['overlayCleanerEnabled'], apply: (ctx) => applyOverlayCleaner(!(ctx && ctx.excluded) && Boolean(((ctx && ctx.settings) || Services.settings.current()).overlayCleanerEnabled), (ctx && ctx.settings) || Services.settings.current()), stop: () => stopOverlayCleaner() });
                 ModuleRegistry.define({ id: 'qq-mail-adblock', name: 'QQ 邮箱气泡清理', apply: (ctx) => applyQqMailCleanVipBubble(Boolean(ctx && ctx.runtimeShouldActive)) });
                 ModuleRegistry.define({ id: 'ghxi-dialog-close', name: '果核剥壳弹窗清理', apply: (ctx) => applyGhxiDialogClose(Boolean(ctx && ctx.runtimeShouldActive)) });
                 ModuleRegistry.define({ id: 'baidu-baike-adblock', name: '百度百科广告屏蔽', apply: (ctx) => applyBaiduBaikeAdBlock(Boolean(ctx && ctx.runtimeShouldActive)) });
@@ -19912,7 +19912,7 @@ const READING_GROUP = {
                 ModuleRegistry.define({ id: 'text-linkify', name: '文本链接转换', settingKeys: ['enableTextLinkify'], apply: () => startTextLinkify(), stop: () => stopTextLinkify() });
                 ModuleRegistry.define({ id: 'auto-unfold', name: '自动展开', settingKeys: ['autoUnfoldEnabled'], apply: () => applyAutoUnfold(true), stop: () => stopAutoUnfold() });
                 ModuleRegistry.define({ id: 'debug-overlay', name: '调试悬浮窗', settingKeys: ['debugOverlay'], apply: () => applyDebugOverlay(), stop: () => stopDebugOverlay() });
-                ModuleRegistry.define({ id: 'visited', name: '已访问链接', settingKeys: ['visitedLinkColorEnabled'], apply: (ctx) => applyVisitedLinkColor(true, (ctx && ctx.settings) || settings), stop: () => applyVisitedLinkColor(false, settings) });
+                ModuleRegistry.define({ id: 'visited', name: '已访问链接', settingKeys: ['visitedLinkColorEnabled'], apply: (ctx) => applyVisitedLinkColor(true, (ctx && ctx.settings) || Services.settings.current()), stop: () => applyVisitedLinkColor(false, settings) });
 
                 const ESSENTIAL_ADDON_PIPELINE = [
                     ['applyLoginPopupBypass', () => ModuleRegistry.apply('login-popup-bypass', { runtimeShouldActive, settings, excluded })],
@@ -21302,7 +21302,7 @@ const READING_GROUP = {
                     const u = String(url || '').trim();
                     if (!u) return { ok: false, method: 'none' };
                     // clickInterceptor 历史上失败返回 method=none（避免上层依赖 window.open 失败形态）
-                    const out = Core.openInNewTab(u, { active: true });
+                    const out = Services.links.openInNewTab(u, { active: true });
                     if (out && out.ok) return out;
                     return { ok: false, method: 'none' };
                 };
