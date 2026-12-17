@@ -3,7 +3,7 @@
 // @namespace    https://github.com/snacks-yummy/Greasy-Fork
 // @supportURL   https://github.com/snacks-yummy/Greasy-Fork/issues
 // @homepageURL  https://github.com/snacks-yummy/Greasy-Fork
-// @version      1.13.102
+// @version      1.13.103
 // @author       零食怎么吃都不胖
 // @description  全站网页增强：新标签页打开/去重定向/短链还原/文本裸链转链接/网盘提取码识别填充/已访问变色统计/自动展开/通用登录遮挡/百度搜索增强（净化+深色+双列）/CSDN增强/广告与弹窗清理/登录辅助自动勾选/果核弹窗关闭/QQ邮箱VIP气泡清理/夸克弹窗关闭+广告引流屏蔽/百度网盘广告屏蔽/423down解锁弹窗屏蔽/置顶置底/设置面板与备份
 // @note         引用与致谢（参考脚本清单）：
@@ -1057,10 +1057,10 @@ const READING_GROUP = {
                                             rows: rowsFromTuples([
                                                 ['toggle', 'loginAssistAutoCheckEnabled', 'QQ邮箱登录自动勾选', '自动勾选全选、下次自动登录及 OAuth 授权（wx.mail.qq.com / graph.qq.com）。', { icon: '🔑' }],
                                                 ['toggle', 'ghxiLoginRememberEnabled', '果核剥壳记住登录状态', '自动勾选 ghxi.com 登录页\u201c记住我的登录状态\u201dcheckbox。', { icon: '🔑' }],
-                                                ['toggle', 'ghxiAutoLoginEnabled', '果核剥壳自动登录', '识别到 ghxi.com 登录页账户密码已填写后自动点击登录按钮。', { icon: '🚀' }],
-                                                ['toggle', '423downLoginRememberEnabled', '423down 记住密码', '自动勾选 423down.com 登录弹窗的记住密码 checkbox。', { icon: '🔑' }],
-            ['toggle', '423downSliderAutoCompleteEnabled', '423down 滑块验证', '自动完成 423down.com 登录弹窗的滑块拖拽验证。', { icon: '🔑' }],
-            ['toggle', '423downAutoLoginEnabled', '423down 自动登录', '识别到 423down.com 登录弹窗的用户名和密码已填写后自动点击登录按钮；若出现图形码验证，等待用户输入图形码后自动点击确认（不识别、不绕过图形码）。', { icon: '🚀' }],
+                                                ['toggle', 'ghxiAutoLoginEnabled', '果核剥壳：自动登录', '用户名和密码已填写后自动点击登录按钮。', { icon: '🚀' }],
+                                                ['toggle', '423downLoginRememberEnabled', '423down：记住密码', '自动勾选登录弹窗的“记住密码”。', { icon: '🔑' }],
+            ['toggle', '423downSliderAutoCompleteEnabled', '423down：滑块验证', '自动完成登录弹窗的滑块拖拽验证。', { icon: '🔑' }],
+            ['toggle', '423downAutoLoginEnabled', '423down：自动登录', '账号密码已填写后自动登录；图形码由用户输入后自动确认。', { icon: '🚀' }],
                                                 ['toggle', 'greasyForkMarkdownAutoCheckEnabled', 'GreasyFork Markdown 自动勾选', '在 GreasyFork 发布新版本页面自动勾选"Markdown"更新日志格式。', { icon: '📝' }],
                                                 ['toggle', 'greasyForkSyntaxHighlightEnabled', 'GreasyFork 语法高亮', '在 GreasyFork 发布新版本页面自动勾选代码编辑器"语法高亮"。', { icon: '💡' }],
                                             ]),
@@ -1101,7 +1101,7 @@ const READING_GROUP = {
                 id: 'newtab',
                 title: '🌐 新标签页',
                 rows: rowsFromTuples([
-                    ['toggle', 'enableNewTabStrategy', '启用新标签页策略', '总开关。关闭后停止本分组所有子功能的策略规则：链接 target 管理（强制新标签/强制当前页）、Disucz 新窗勾选等。不影响「跳转优化」分组的去重定向清洗和短链还原功能。', { icon: '🌐' }],
+                    ['toggle', 'enableNewTabStrategy', '启用新标签页策略', '总开关。关闭后停止本分组所有子功能的策略规则：链接 target 管理（强制新标签/强制当前页）、Discuz 新窗勾选等。不影响「跳转优化」分组的去重定向清洗和短链还原功能。', { icon: '🌐' }],
                     ['toggle', 'onlyExternalNewTab', '仅站外链接新标签页', '同域名链接保持当前页打开；不同域名链接新标签页打开。若希望所有链接都新标签打开，请关闭此选项。', { icon: '🌐' }],
                     ['select', 'subdomainAsExternalMode', '子域名站外判定', '控制子域名（如 a.example.com → b.example.com）是否视为站外。配合"仅站外链接新标签页"使用。', SUBDOMAIN_AS_EXTERNAL_MODE_OPTIONS, { icon: '🧭' }],
                     ['toggle', 'newTabExcludeForceSelf', '例外命中强制当前页打开', '当下方"新标签打开 URL 例外"中的规则命中时，若开启此选项，匹配的链接强制在当前页打开（_self）。关闭时仅跳过新标签策略注入。需开启「启用新标签页策略」总开关后生效，单独开启无效。', { icon: '🧷' }],
@@ -1417,7 +1417,7 @@ const READING_GROUP = {
             let smartRedirectAutoJumpDone = false;
 
             const SCRIPT_LABEL = '新标签页Pro·全站网页增强工具箱';
-            const SCRIPT_VERSION = '1.13.102';
+            const SCRIPT_VERSION = '1.13.103';
             const SCRIPT_INSTALL_URL = 'https://update.greasyfork.org/scripts/563215/%E6%96%B0%E6%A0%87%E7%AD%BE%E9%A1%B5Pro-%E5%85%A8%E7%AB%99%E7%BD%91%E9%A1%B5%E5%A2%9E%E5%BC%BA%E5%B7%A5%E5%85%B7%E7%AE%B1.user.js';
             const SCRIPT_INFO_URL = 'https://greasyfork.org/zh-CN/scripts/563215-%E6%96%B0%E6%A0%87%E7%AD%BE%E9%A1%B5pro-%E5%85%A8%E7%AB%99%E7%BD%91%E9%A1%B5%E5%A2%9E%E5%BC%BA%E5%B7%A5%E5%85%B7%E7%AE%B1';
             const SCRIPT_UPDATE_URL = (function() {
@@ -4704,10 +4704,9 @@ GM_registerMenuCommand('🌐 新标签打开URL例外：加入当前页规则（
                                 renderTextareaFieldV2('urlCleanAllowParams', 'URL 净化 allowlist（保留参数，一行一个）', '命中这些参数名时强制保留（优先级最高）；支持通配符 *（如 utm_*）或 /正则/。', '留空表示不额外保留') +
                                 renderTextareaFieldV2('urlCleanDenyParams', 'URL 净化 denylist（额外移除参数，一行一个）', '在内置追踪参数清单基础上额外移除这些参数名；支持通配符 * 或 /正则/。同时命中 allow 与 deny 时 allow 优先。', '留空表示仅使用内置 denylist');
                         case 'newtab':
-                            return renderGroupRowsV2('newtab') +
-                                renderTextareaFieldV2('enableNewTabStrategyExcludeHosts', '例外站点（一行一个）', '在此列表中的域名不会开启新标签页策略，但其他功能正常工作。支持通配符（*.example.com）和正则（/正则/flags）。', 'example.com\ncf-site.org', '<button class="nsp-btn nsp-btnTiny" type="button" data-action="addCurrentExcludeHost">添加当前域名</button><button class="nsp-btn nsp-btnTiny nsp-btnDanger" type="button" data-action="clearExcludeHosts">清空</button>') +
-                                renderTextareaFieldV2('newTabExcludeUrls', '新标签打开 URL 例外（一行一个）', '两层匹配：当前页面 URL 命中时整页停止新标签策略；单个链接 href 命中时该链接强制当前页打开。', '保持默认即可', '<button class="nsp-btn nsp-btnTiny" type="button" data-action="addCurrentNewTabExclude">添加当前地址规则</button><button class="nsp-btn nsp-btnTiny nsp-btnDanger" type="button" data-action="clearNewTabExcludeUrls">清空</button>');
-                        case 'redirect':
+                        return renderRowsV2('enableNewTabStrategy onlyExternalNewTab backgroundOpenNewTab') + renderDetailsV2('newtabAdvanced', '⚙️ 高级与例外规则', renderRowsV2('subdomainAsExternalMode newTabExcludeForceSelf') + renderTextareaFieldV2('enableNewTabStrategyExcludeHosts', '例外站点（一行一个）', '在此列表中的域名不会开启新标签页策略，但其他功能正常工作。支持通配符（*.example.com）和正则（/正则/flags）。', 'example.com\ncf-site.org', '<button class="nsp-btn nsp-btnTiny" type="button" data-action="addCurrentExcludeHost">添加当前域名</button><button class="nsp-btn nsp-btnTiny nsp-btnDanger" type="button" data-action="clearExcludeHosts">清空</button>') +
+                                renderTextareaFieldV2('newTabExcludeUrls', '新标签打开 URL 例外（一行一个）', '两层匹配：当前页面 URL 命中时整页停止新标签策略；单个链接 href 命中时该链接强制当前页打开。', '保持默认即可', '<button class="nsp-btn nsp-btnTiny" type="button" data-action="addCurrentNewTabExclude">添加当前地址规则</button><button class="nsp-btn nsp-btnTiny nsp-btnDanger" type="button" data-action="clearNewTabExcludeUrls">清空</button>'));
+                    case 'redirect':
                             return renderGroupRowsV2('redirect');
                         case 'pin': {
                             const ignored = ignoreSiteHost ? isHostIgnored(IGNORE_GOTB_KEY, ignoreSiteHost) : false;
@@ -4734,8 +4733,11 @@ GM_registerMenuCommand('🌐 新标签打开URL例外：加入当前页规则（
                         case 'cloudGuard':
                             return renderRowsV2('lanzouGuardEnabled') +
                                 renderDetailsV2('lanzouGuardEnabled', '☁️ 蓝奏云下载页增强', renderRowsV2('lanzouGuardAutoExtract lanzouGuardDirectAction lanzouGuardFallbackSniff lanzouGuardBlockRedirect lanzouGuardHighlightSafe'), true);
-                        case 'loginAssist':
-                            return renderGroupRowsV2('loginAssist');
+case 'loginAssist':
+return renderRowsV2('loginAssistAutoCheckEnabled') +
+renderDetailsV2('ghxi-login', '🔑 果核剥壳登录辅助', renderRowsV2('ghxiLoginRememberEnabled ghxiAutoLoginEnabled')) +
+renderDetailsV2('423down-login', '🔑 423down 登录辅助', renderRowsV2('423downLoginRememberEnabled 423downSliderAutoCompleteEnabled 423downAutoLoginEnabled')) +
+renderDetailsV2('greasyfork-publish', '📝 GreasyFork 发布辅助', renderRowsV2('greasyForkMarkdownAutoCheckEnabled greasyForkSyntaxHighlightEnabled'));
                         case 'appearance':
                             return renderGroupRowsV2('appearance');
                         case 'text':
@@ -5217,6 +5219,8 @@ GM_registerMenuCommand('🌐 新标签打开URL例外：加入当前页规则（
                             let site = '', url = k;
                             const sep = k.indexOf('|');
                             if (sep > 0 && k.slice(0, sep).indexOf('://') === -1) { site = k.slice(0, sep); url = k.slice(sep + 1); }
+
+                            if (!site) { try { site = new URL(url).hostname; } catch (e) { DebugLogger.silentError('visitedSite', e); } }
                             if (search && `${site} ${url}`.toLowerCase().indexOf(search) === -1) continue;
                             out.push({ key: k, site, url, t, count: getGreasyForkScriptVisitCountByUrl(url) });
                         }
@@ -5295,9 +5299,16 @@ GM_registerMenuCommand('🌐 新标签打开URL例外：加入当前页规则（
                             const text = String(el.textContent || '').toLowerCase();
                             const show = text.indexOf(q) >= 0;
                             el.style.display = show ? '' : 'none';
-                            if (show) visibleCount++;
-                        }
-                        if (searchEmptyEl) searchEmptyEl.style.display = q && visibleCount === 0 ? '' : 'none';
+if (show) visibleCount++;
+}
+if (q) {
+const detailsList = root.querySelectorAll('.nsp-details');
+for (let di = 0; di < detailsList.length; di++) {
+const dr = detailsList[di];
+if (Array.from(dr.querySelectorAll('.nsp-row, .nsp-field')).some((el) => el.style.display !== 'none')) dr.open = true;
+}
+}
+if (searchEmptyEl) searchEmptyEl.style.display = q && visibleCount === 0 ? '' : 'none';
                     };
 
                     // ---- V2 备份 / 导入导出 / Diff / 审计导出 ----
@@ -10066,7 +10077,7 @@ GM_registerMenuCommand('🌐 新标签打开URL例外：加入当前页规则（
             // ---------------------------------------------------------------------
             // 外部规则源（AutoUnfold 库）：仅用于解析 websites 规则，不直接执行其脚本逻辑
             const AUTO_UNFOLD_RULE_REQUIRE_URL =
-                'https://update.greasyfork.org/scripts/562281/1837225/%E8%87%AA%E5%8A%A8%E5%B1%95%E5%BC%80%EF%BC%88%E5%A4%8D%E5%88%B6%E6%89%A9%E5%B1%95%E8%84%9A%E6%9C%AC%E4%BD%BF%E7%94%A8%EF%BC%89.js';
+                'https://update.greasyfork.org/scripts/438656/%E8%87%AA%E5%8A%A8%E5%B1%95%E5%BC%80.js?npt=1.3.87';
             const AUTO_UNFOLD_RULE_CACHE_KEY = '__npt_autounfold_rule_cache_v1__';
             const AUTO_UNFOLD_RULE_CACHE_META_KEY = '__npt_autounfold_rule_cache_meta_v1__';
             const AUTO_UNFOLD_RULE_CACHE_PREV_KEY = '__npt_autounfold_rule_cache_prev_v1__';
@@ -15097,7 +15108,7 @@ GM_registerMenuCommand('🌐 新标签打开URL例外：加入当前页规则（
 
             const _qqMailCleanVipBubble = createCssStyleModule({
                 styleId: 'newtab-open-links-qqmail-clean-vip-bubble-style',
-                css: '.cmp-vip-float-bubble-body{display:none !important;}',
+                css: '.cmp-vip-float-bubble-body,.xmail-cmp-vip-streamer,.xmail-cmp-vip-streamer-common{display:none !important;}',
                 settingKey: 'qqMailCleanVipBubbleEnabled',
                 ignoreKey: IGNORE_SITE_ENHANCE_KEY,
                 stateKey: 'qqMailCleanVipBubbleStop'
@@ -15144,11 +15155,13 @@ GM_registerMenuCommand('🌐 新标签打开URL例外：加入当前页规则（
                 cleanup();
                 if (closed) return;
                 const adBarCleanup = () => {
-                    const adBar = document.querySelector('div[style*="cc4444"][style*="fixed"][style*="bottom"]');
-                    if (adBar) {
-                        adBar.style.display = 'none';
-                        showPassiveTip('\uD83D\uDED1 \u5df2\u81ea\u52a8\u5173\u95ed\u5e7f\u544a\u6761');
-                    }
+                    const bars = Array.from(document.querySelectorAll('div[style*="position: fixed"][style*="bottom"]')).filter((e) => {
+                        const st = e.getAttribute('style') || '';
+                        const tx = e.innerText || '';
+                        return /204,\s*68,\s*68|cc4444/i.test(st) || /恰饭广告|白名单/.test(tx);
+                    });
+                    for (let i = 0; i < bars.length; i++) bars[i].style.setProperty('display', 'none', 'important');
+                    if (bars.length) showPassiveTip('\uD83D\uDED1 \u5DF2\u81EA\u52A8\u5173\u95ED\u5E7F\u544A\u6761');
                 };
                 adBarCleanup();
                 const sidebarAdCleanup = () => {
@@ -15575,9 +15588,9 @@ GM_registerMenuCommand('🌐 新标签打开URL例外：加入当前页规则（
                 };
             }
 
-            const _ghxiLoginRemember = createAutoCheckModule({
-                host: 'www.ghxi.com',
-                selector: '#remember',
+const _ghxiLoginRemember = createAutoCheckModule({
+host: 'www.ghxi.com',
+selector: '.login-modal__remember input[type="checkbox"]',
                 settingKey: 'ghxiLoginRememberEnabled',
                 stateKey: 'ghxiLoginRememberStop',
                 tipText: '\uD83D\uDD11 \u5df2\u81ea\u52a8\u52fe\u9009\u201c\u8bb0\u4f4f\u767b\u5f55\u72b6\u6001\u201d'
@@ -15590,30 +15603,35 @@ GM_registerMenuCommand('🌐 新标签打开URL例外：加入当前页规则（
                 try { State.ghxiAutoLoginStop(); } catch (e) { DebugLogger.silentError('stopGhxiAutoLogin', e); }
                 State.ghxiAutoLoginStop = null;
             }
-            function startGhxiAutoLogin() {
-                if (!isTopWindow()) return;
-                if (getCurrentHost() !== 'www.ghxi.com') return;
-                let submitted = false;
-                const run = () => {
-                    if (submitted) return;
-                    try {
-                        const login = document.getElementById('user_login');
-                        const pwd = document.getElementById('user_password');
-                        const submitBtn = document.querySelector('#login-form button[type="submit"]');
-                        if (!login || !pwd || !submitBtn) return;
-                        if (login.value.trim() && pwd.value.trim()) {
-                            submitted = true;
-                            try { stopGhxiAutoLogin(); } catch (e) { /* silent */ }
-                            setTimeout(() => { try { submitBtn.click(); } catch (e) { DebugLogger.silentError('ghxiAutoLogin', e); } }, 300);
-                            showPassiveTip('\uD83D\uDE80 \u5DF2\u81EA\u52A8\u767B\u5F55');
-                        }
-                    } catch (e) { DebugLogger.silentError('ghxiAutoLogin', e); }
-                };
-                run();
-                const mo = new MutationObserver(() => run());
-                mo.observe(document.documentElement || document.body, { childList: true, subtree: true });
-                State.ghxiAutoLoginStop = () => { try { mo.disconnect(); } catch (e) { DebugLogger.silentError('ghxiAutoLoginMo', e); } };
-            }
+function startGhxiAutoLogin() {
+if (!isTopWindow()) return;
+if (getCurrentHost() !== 'www.ghxi.com') return;
+if (State.ghxiAutoLoginStop) return;
+const scope = createLifecycleScope();
+let submitted = false;
+const run = () => {
+if (submitted) return;
+try {
+const modal = document.querySelector('.login-modal');
+const login = document.querySelector('.login-modal__input[type="text"]');
+const pwd = document.querySelector('.login-modal__input[type="password"]');
+const submitBtn = document.querySelector('.login-modal__submit');
+if (!modal || !login || !pwd || !submitBtn) return;
+if (modal.offsetParent === null || submitBtn.offsetParent === null) return;
+if (String(login.value || '').trim() && String(pwd.value || '')) {
+submitted = true;
+try { stopGhxiAutoLogin(); } catch (e) { /* silent */ }
+setTimeout(() => { try { submitBtn.click(); } catch (e) { DebugLogger.silentError('ghxiAutoLogin', e); } }, 300);
+showPassiveTip('\uD83D\uDE80 \u5DF2\u81EA\u52A8\u767B\u5F55');
+}
+} catch (e) { DebugLogger.silentError('ghxiAutoLogin', e); }
+};
+run();
+scope.on(document, 'input', run, true);
+scope.interval(run, 500);
+scope.observe(document.documentElement || document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['class', 'style'] }, run);
+State.ghxiAutoLoginStop = () => { submitted = true; scope.release(); };
+}
             function applyGhxiAutoLogin(runtimeShouldActive) {
                 const shouldEnable = Boolean(runtimeShouldActive) && Boolean(settings.ghxiAutoLoginEnabled);
                 if (!shouldEnable) return stopGhxiAutoLogin();
