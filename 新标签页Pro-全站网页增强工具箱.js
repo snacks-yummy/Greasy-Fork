@@ -3,7 +3,7 @@
 // @namespace    https://github.com/snacks-yummy/Greasy-Fork
 // @supportURL   https://github.com/snacks-yummy/Greasy-Fork/issues
 // @homepageURL  https://github.com/snacks-yummy/Greasy-Fork
-// @version      1.13.97
+// @version      1.13.98
 // @author       零食怎么吃都不胖
 // @description  全站网页增强：新标签页打开/去重定向/短链还原/文本裸链转链接/网盘提取码识别填充/已访问变色统计/自动展开/通用登录遮挡/百度搜索增强（净化+深色+双列）/CSDN增强/广告与弹窗清理/登录辅助自动勾选/果核弹窗关闭/QQ邮箱VIP气泡清理/夸克弹窗关闭+广告引流屏蔽/百度网盘广告屏蔽/423down解锁弹窗屏蔽/置顶置底/设置面板与备份
 // @note         引用与致谢（参考脚本清单）：
@@ -1414,7 +1414,7 @@ const READING_GROUP = {
             let smartRedirectAutoJumpDone = false;
 
             const SCRIPT_LABEL = '新标签页Pro·全站网页增强工具箱';
-            const SCRIPT_VERSION = '1.13.97';
+            const SCRIPT_VERSION = '1.13.98';
             const SCRIPT_INSTALL_URL = 'https://update.greasyfork.org/scripts/563215/%E6%96%B0%E6%A0%87%E7%AD%BE%E9%A1%B5Pro-%E5%85%A8%E7%AB%99%E7%BD%91%E9%A1%B5%E5%A2%9E%E5%BC%BA%E5%B7%A5%E5%85%B7%E7%AE%B1.user.js';
             const SCRIPT_INFO_URL = 'https://greasyfork.org/zh-CN/scripts/563215-%E6%96%B0%E6%A0%87%E7%AD%BE%E9%A1%B5pro-%E5%85%A8%E7%AB%99%E7%BD%91%E9%A1%B5%E5%A2%9E%E5%BC%BA%E5%B7%A5%E5%85%B7%E7%AE%B1';
             const SCRIPT_UPDATE_URL = (function() {
@@ -4073,25 +4073,23 @@ const READING_GROUP = {
                     location.reload();
                 });
 
-                // —— 通用：复制入口（simple/full 都显示）
-                if (current.copyUrlEnabled) {
-                GM_registerMenuCommand('📋 复制原始 URL', async () => {
-                    const text = getRawUrlForCopy();
-                    const ok = await copyTextToClipboard(text);
-                    try { showPassiveTip(ok ? '已复制原始 URL' : '复制失败，请检查浏览器权限'); } catch (e) { DebugLogger.silentError('showPassiveTip', e); }
-                });
-                GM_registerMenuCommand('📋 复制中文 URL', async () => {
+// —— 通用：复制入口（simple/full 都显示）
+if (current.copyUrlEnabled) {
+if (isFullMenu) {
+GM_registerMenuCommand('📋 复制原始 URL', async () => {
+const text = getRawUrlForCopy();
+const ok = await copyTextToClipboard(text);
+try { showPassiveTip(ok ? '已复制原始 URL' : '复制失败，请检查浏览器权限'); } catch (e) { DebugLogger.silentError('showPassiveTip', e); }
+});
+}
+GM_registerMenuCommand('📋 复制中文 URL', async () => {
                     const text = getChineseUrlForCopy();
                     const ok = await copyTextToClipboard(text);
                     try { showPassiveTip(ok ? '已复制中文 URL' : '复制失败，请检查浏览器权限'); } catch (e) { DebugLogger.silentError('showPassiveTip', e); }
                 });
                 }
 
-                GM_registerMenuCommand(
-                    `${current.debugOverlay ? '✅' : '❌'} 调试悬浮窗：${current.debugOverlay ? '开启' : '关闭'}（点击切换）`,
-                    () => toggleAndReload('debugOverlay')
-                );
-                GM_registerMenuCommand(`${current.pinScrollEnabled ? '✅' : '❌'} 置顶/置底按钮：${current.pinScrollEnabled ? '开启' : '关闭'}`, () =>
+GM_registerMenuCommand(`${current.pinScrollEnabled ? '✅' : '❌'} 置顶/置底按钮：${current.pinScrollEnabled ? '开启' : '关闭'}`, () =>
                     toggleAndReload('pinScrollEnabled')
                 );
                 GM_registerMenuCommand(`${current.autoUnfoldEnabled ? '✅' : '❌'} 自动展开内容：${current.autoUnfoldEnabled ? '开启' : '关闭'}`, () =>
@@ -4105,8 +4103,12 @@ const READING_GROUP = {
                 );
 
                 // —— 完整菜单：补齐高级/维护/站点级项
-                if (isFullMenu) {
-                    GM_registerMenuCommand('🧯 新标签打开URL例外：加入当前页规则（本页/本域名）', () => {
+if (isFullMenu) {
+GM_registerMenuCommand(
+`${current.debugOverlay ? '✅' : '❌'} 调试悬浮窗：${current.debugOverlay ? '开启' : '关闭'}（点击切换）`,
+() => toggleAndReload('debugOverlay')
+);
+GM_registerMenuCommand('🧯 新标签打开URL例外：加入当前页规则（本页/本域名）', () => {
                         const info = getSuggestedNewTabExcludeForLocation(location);
                         const token = info && info.token ? String(info.token) : '';
                         const label = info && info.label ? String(info.label) : token;
