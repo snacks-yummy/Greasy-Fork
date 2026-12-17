@@ -162,6 +162,8 @@ Tampermonkey（5.3+）在 Chrome 系浏览器上需要额外允许“用户脚�
 
 - 维护规则：按版本号 **从新到旧** 排列；新增版本插入到本列表最上方；与 `CHANGELOG.md` 保持一致。
 
+- **v1.13.96**：设置面板中剩余 Core.openInNewTab 调用迁移到 Services.links 公共接口；±0行 (v1.13.95→v1.13.96)
+
 - **v1.13.95**：快捷键模块状态对象并入 ModuleRegistry 模块私有 state，完成文件级状态对象收口；+2行 (v1.13.94→v1.13.95)
 
 - **v1.13.94**：模块定义改为一次性初始化，避免每次 applyRuntimeSettings 重复 define；扩展模块契约测试；+2行 (v1.13.93→v1.13.94)

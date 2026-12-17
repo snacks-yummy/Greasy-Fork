@@ -2,6 +2,11 @@
 
 > 维护规则：按版本号 **从新到旧** 排列；新增版本必须插入到本文件最上方（紧跟在本规则之后）。
 
+## v1.13.96 — 设置面板中剩余 Core.openInNewTab 调用迁移到 Services.links 公共接口
+
+- **更新**：设置面板中剩余 Core.openInNewTab 调用迁移到 Services.links 公共接口
+- 代码行数：主脚本 22,852 → 22,852 行（±0 行）
+
 ## v1.13.95 — 快捷键模块状态对象并入 ModuleRegistry 模块私有 state，完成文件级状态对象收口
 
 - **更新**：快捷键模块状态对象并入 ModuleRegistry 模块私有 state，完成文件级状态对象收口

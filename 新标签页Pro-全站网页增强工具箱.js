@@ -3,7 +3,7 @@
 // @namespace    https://github.com/snacks-yummy/Greasy-Fork
 // @supportURL   https://github.com/snacks-yummy/Greasy-Fork/issues
 // @homepageURL  https://github.com/snacks-yummy/Greasy-Fork
-// @version      1.13.95
+// @version      1.13.96
 // @author       零食怎么吃都不胖
 // @description  全站网页增强：新标签页打开/去重定向/短链还原/文本裸链转链接/网盘提取码识别填充/已访问变色统计/自动展开/通用登录遮挡/百度搜索增强（净化+深色+双列）/CSDN增强/广告与弹窗清理/登录辅助自动勾选/果核弹窗关闭/QQ邮箱VIP气泡清理/夸克弹窗关闭+广告引流屏蔽/百度网盘广告屏蔽/423down解锁弹窗屏蔽/置顶置底/设置面板与备份
 // @note         引用与致谢（参考脚本清单）：
@@ -1414,7 +1414,7 @@ const READING_GROUP = {
             let smartRedirectAutoJumpDone = false;
 
             const SCRIPT_LABEL = '新标签页Pro·全站网页增强工具箱';
-            const SCRIPT_VERSION = '1.13.95';
+            const SCRIPT_VERSION = '1.13.96';
             const SCRIPT_INSTALL_URL = 'https://update.greasyfork.org/scripts/563215/%E6%96%B0%E6%A0%87%E7%AD%BE%E9%A1%B5Pro-%E5%85%A8%E7%AB%99%E7%BD%91%E9%A1%B5%E5%A2%9E%E5%BC%BA%E5%B7%A5%E5%85%B7%E7%AE%B1.user.js';
             const SCRIPT_INFO_URL = 'https://greasyfork.org/zh-CN/scripts/563215-%E6%96%B0%E6%A0%87%E7%AD%BE%E9%A1%B5pro-%E5%85%A8%E7%AB%99%E7%BD%91%E9%A1%B5%E5%A2%9E%E5%BC%BA%E5%B7%A5%E5%85%B7%E7%AE%B1';
             const SCRIPT_UPDATE_URL = (function() {
@@ -5761,7 +5761,7 @@ const READING_GROUP = {
                     const openUpdatePageV2 = () => {
                         const targetUrl = SCRIPT_INFO_URL || SCRIPT_UPDATE_URL || SCRIPT_INSTALL_URL || '';
                         if (!targetUrl) return;
-                        try { Core.openInNewTab(targetUrl, { active: true }); } catch (e) { DebugLogger.silentError('panelV2OpenUpdate', e); }
+                        try { Services.links.openInNewTab(targetUrl, { active: true }); } catch (e) { DebugLogger.silentError('panelV2OpenUpdate', e); }
                     };
                     const makeConfirmRunnerV2 = (cfg) => {
                         const c = cfg || {};
@@ -5986,12 +5986,12 @@ const READING_GROUP = {
                             refreshPanViewsV2();
                             refreshDataManagerV2();
                         },
-                        panOpen: makeAttrActionV2({ getValue: (el) => getAttrAnyV2(el, ['data-pan-href', 'data-href']), runner: (href) => { try { Core.openInNewTab(href, { active: true }); } catch (e) {} } }),
+                        panOpen: makeAttrActionV2({ getValue: (el) => getAttrAnyV2(el, ['data-pan-href', 'data-href']), runner: (href) => { try { Services.links.openInNewTab(href, { active: true }); } catch (e) {} } }),
                         panCopyLink: makeAttrActionV2({ getValue: (el) => getAttrAnyV2(el, ['data-pan-href', 'data-href']), runner: (href) => copyUrlToClipboardV2(href) }),
                         panCopyCode: makeAttrActionV2({ getValue: (el) => el.getAttribute('data-code') || '', runner: (code) => copyTextToClipboard(code).then((ok) => showToastV2(ok ? '已复制提取码。' : '复制失败，请检查浏览器权限。', ok ? 'info' : 'error')) }),
                         visitedClear: makeConfirmRunnerV2({ confirmText: '确定要清空已访问链接记录吗？', runner: () => { try { ensureVisitedLinkStateLoaded(); VisitedLinkState.map.clear(); VisitedLinkState.loaded = true; VisitedLinkState.sortedDirty = true; VisitedLinkState.sortedEntries = null; if (VisitedLinkState.saveTimer) { clearTimeout(VisitedLinkState.saveTimer); VisitedLinkState.saveTimer = 0; } setValue(VISITED_HISTORY_STORAGE_KEY, { v: 1, t: Date.now(), items: [] }); refreshVisitedViewV2(); refreshDataManagerV2(); } catch (e) {} }, toast: { text: '已清空已访问记录。', type: 'info' }, shouldReload: false }),
                         visitedRemove: makeAttrActionV2({ stopClick: true, getValue: (el) => el.getAttribute('data-key') || '', runner: (key) => { ensureVisitedLinkStateLoaded(); if (VisitedLinkState.map.has(key)) { VisitedLinkState.map.delete(key); VisitedLinkState.sortedDirty = true; VisitedLinkState.sortedEntries = null; scheduleFlushVisitedLinkState(); refreshVisitedViewV2(); refreshDataManagerV2(); } } }),
-                        visitedOpen: makeAttrActionV2({ getValue: (el) => el.getAttribute('data-url') || '', runner: (url) => { try { Core.openInNewTab(url, { active: true }); } catch (e) {} } }),
+                        visitedOpen: makeAttrActionV2({ getValue: (el) => el.getAttribute('data-url') || '', runner: (url) => { try { Services.links.openInNewTab(url, { active: true }); } catch (e) {} } }),
                         visitedCopy: makeAttrActionV2({ getValue: (el) => el.getAttribute('data-url') || '', runner: (url) => copyUrlToClipboardV2(url) }),
                         visitedCopyJson: () => {
                             ensureVisitedLinkStateLoaded();
