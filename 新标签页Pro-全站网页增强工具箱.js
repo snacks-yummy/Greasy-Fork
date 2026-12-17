@@ -3,7 +3,7 @@
 // @namespace    https://github.com/snacks-yummy/Greasy-Fork
 // @supportURL   https://github.com/snacks-yummy/Greasy-Fork/issues
 // @homepageURL  https://github.com/snacks-yummy/Greasy-Fork
-// @version      1.13.100
+// @version      1.13.101
 // @author       零食怎么吃都不胖
 // @description  全站网页增强：新标签页打开/去重定向/短链还原/文本裸链转链接/网盘提取码识别填充/已访问变色统计/自动展开/通用登录遮挡/百度搜索增强（净化+深色+双列）/CSDN增强/广告与弹窗清理/登录辅助自动勾选/果核弹窗关闭/QQ邮箱VIP气泡清理/夸克弹窗关闭+广告引流屏蔽/百度网盘广告屏蔽/423down解锁弹窗屏蔽/置顶置底/设置面板与备份
 // @note         引用与致谢（参考脚本清单）：
@@ -1060,7 +1060,7 @@ const READING_GROUP = {
                                                 ['toggle', 'ghxiAutoLoginEnabled', '果核剥壳自动登录', '识别到 ghxi.com 登录页账户密码已填写后自动点击登录按钮。', { icon: '🚀' }],
                                                 ['toggle', '423downLoginRememberEnabled', '423down 记住密码', '自动勾选 423down.com 登录弹窗的记住密码 checkbox。', { icon: '🔑' }],
             ['toggle', '423downSliderAutoCompleteEnabled', '423down 滑块验证', '自动完成 423down.com 登录弹窗的滑块拖拽验证。', { icon: '🔑' }],
-            ['toggle', '423downAutoLoginEnabled', '423down 自动登录', '识别到 423down.com 登录弹窗的用户名和密码已填写后自动点击登录按钮。', { icon: '🚀' }],
+            ['toggle', '423downAutoLoginEnabled', '423down 自动登录', '识别到 423down.com 登录弹窗的用户名和密码已填写后自动点击登录按钮；若出现图形码验证，等待用户输入图形码后自动点击确认（不识别、不绕过图形码）。', { icon: '🚀' }],
                                                 ['toggle', 'greasyForkMarkdownAutoCheckEnabled', 'GreasyFork Markdown 自动勾选', '在 GreasyFork 发布新版本页面自动勾选"Markdown"更新日志格式。', { icon: '📝' }],
                                                 ['toggle', 'greasyForkSyntaxHighlightEnabled', 'GreasyFork 语法高亮', '在 GreasyFork 发布新版本页面自动勾选代码编辑器"语法高亮"。', { icon: '💡' }],
                                             ]),
@@ -1417,7 +1417,7 @@ const READING_GROUP = {
             let smartRedirectAutoJumpDone = false;
 
             const SCRIPT_LABEL = '新标签页Pro·全站网页增强工具箱';
-            const SCRIPT_VERSION = '1.13.100';
+            const SCRIPT_VERSION = '1.13.101';
             const SCRIPT_INSTALL_URL = 'https://update.greasyfork.org/scripts/563215/%E6%96%B0%E6%A0%87%E7%AD%BE%E9%A1%B5Pro-%E5%85%A8%E7%AB%99%E7%BD%91%E9%A1%B5%E5%A2%9E%E5%BC%BA%E5%B7%A5%E5%85%B7%E7%AE%B1.user.js';
             const SCRIPT_INFO_URL = 'https://greasyfork.org/zh-CN/scripts/563215-%E6%96%B0%E6%A0%87%E7%AD%BE%E9%A1%B5pro-%E5%85%A8%E7%AB%99%E7%BD%91%E9%A1%B5%E5%A2%9E%E5%BC%BA%E5%B7%A5%E5%85%B7%E7%AE%B1';
             const SCRIPT_UPDATE_URL = (function() {
@@ -15773,6 +15773,7 @@ GM_registerMenuCommand('🌐 新标签打开URL例外：加入当前页规则（
                 if (State['423downAutoLoginStop']) return;
                 const scope = createLifecycleScope();
                 let submitted = false;
+                let captchaSubmitted = false;
                 const tryLogin = () => {
                     if (submitted) return;
                     const form = document.getElementById('loginForm');
@@ -15786,10 +15787,21 @@ GM_registerMenuCommand('🌐 新标签打开URL例外：加入当前页规则（
                     showPassiveTip('🚀 已自动点击 423down 登录');
                     try { btn.click(); } catch (e) { DebugLogger.silentError('423downAutoLogin', e); }
                 };
+                const tryCaptcha = () => {
+                    if (captchaSubmitted) return;
+                    const input = document.querySelector('input[placeholder*="图形码"],input[placeholder*="验证码"]');
+                    const ok = document.getElementById('lv52OkBtn');
+                    if (!input || !ok || input.offsetParent === null || ok.offsetParent === null) return;
+                    if (!String(input.value || '').trim() || ok.disabled) return;
+                    captchaSubmitted = true;
+                    showPassiveTip('✅ 已提交图形码验证');
+                    try { ok.click(); } catch (e2) { DebugLogger.silentError('423downCaptchaSubmit', e2); }
+                };
                 tryLogin();
-                scope.on(document, 'input', tryLogin, true);
-                scope.interval(tryLogin, 500);
-                scope.observe(document.documentElement || document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['class', 'style'] }, tryLogin);
+                tryCaptcha();
+                scope.on(document, 'input', () => { tryLogin(); tryCaptcha(); }, true);
+                scope.interval(() => { tryLogin(); tryCaptcha(); }, 500);
+                scope.observe(document.documentElement || document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['class', 'style'] }, () => { tryLogin(); tryCaptcha(); });
                 State['423downAutoLoginStop'] = () => { submitted = true; scope.release(); };
             }
 
