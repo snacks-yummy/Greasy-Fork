@@ -2,6 +2,11 @@
 
 > 维护规则：按版本号 **从新到旧** 排列；新增版本必须插入到本文件最上方（紧跟在本规则之后）。
 
+## v1.13.131 — 已访问链接Phase 3收尾：跨标签flush基于baseCounts+本地delta精确合并并保留删除tombstone；新增visitedLinkColorAutoAdjust颜色冲突自动换色开关与设置UI；新增跨标签计数合并回归测试
+
+- **更新**：已访问链接Phase 3收尾：跨标签flush基于baseCounts+本地delta精确合并并保留删除tombstone；新增visitedLinkColorAutoAdjust颜色冲突自动换色开关与设置UI；新增跨标签计数合并回归测试
+- 代码行数：主脚本 23,088 → 23,130 行（+42 行）
+
 ## v1.13.130 — 已访问链接Phase 3：设置中心已访问统计新增记录总数/累计访问次数/站点数/最多访问站点聚合摘要，并保留GreasyFork访问统计摘要
 
 - **更新**：已访问链接Phase 3：设置中心已访问统计新增记录总数/累计访问次数/站点数/最多访问站点聚合摘要，并保留GreasyFork访问统计摘要

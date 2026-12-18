@@ -3,7 +3,7 @@
 // @namespace    https://github.com/snacks-yummy/Greasy-Fork
 // @supportURL   https://github.com/snacks-yummy/Greasy-Fork/issues
 // @homepageURL  https://github.com/snacks-yummy/Greasy-Fork
-// @version      1.13.130
+// @version      1.13.131
 // @author       零食怎么吃都不胖
 // @description  全站网页增强：新标签页打开/去重定向/短链还原/文本裸链转链接/网盘提取码识别填充/已访问变色统计/自动展开/通用登录遮挡/百度搜索增强（净化+深色+双列）/CSDN增强/广告与弹窗清理/登录辅助自动勾选/果核弹窗关闭/QQ邮箱VIP气泡清理/夸克弹窗关闭+广告引流屏蔽/百度网盘广告屏蔽/423down解锁弹窗屏蔽/置顶置底/设置面板与备份
 // @note         引用与致谢（参考脚本清单）：
@@ -654,6 +654,7 @@
                 copyCurrentUrlHotkeyCustom: '',
                 visitedLinkColorEnabled: true,
                 visitedLinkColor: '#8b5cf6',
+                visitedLinkColorAutoAdjust: true,
                 visitedLinkHistoryScope: 'global',
                 greasyForkVisitStatsEnabled: true,
                 baiduSearchEnhanceEnabled: true,
@@ -935,6 +936,7 @@
                     ['select', 'passiveTipDurationMs', '无感提示显示时长', '控制无感提示的停留时间，时长越长越容易注意，但也更占屏幕。', PASSIVE_TIP_DURATION_OPTIONS, { icon: '⏱' }],
                     ['toggle', 'visitedLinkColorEnabled', '已访问链接变色', '对已访问过的链接标题进行变色处理，仅对脚本管理过的链接生效。', { icon: '🎨' }],
                     ['select', 'visitedLinkColor', '已访问链接颜色', '选择已访问链接的标题颜色。', VISITED_LINK_COLOR_OPTIONS, { icon: '🎨' }],
+                    ['toggle', 'visitedLinkColorAutoAdjust', '颜色冲突时自动换色', '开启后若所选颜色与页面链接颜色过近，会自动改用预设颜色并提示；关闭则强制使用所选颜色。', { icon: '🎨' }],
                     ['select', 'visitedLinkHistoryScope', '已访问记录范围', '控制“已访问”记录是否按站点隔离。按站点更符合直觉且更隐私友好。', VISITED_LINK_HISTORY_SCOPE_OPTIONS, { icon: '🧭' }],
                     ['toggle', 'greasyForkVisitStatsEnabled', 'GreasyFork 脚本访问统计', '记录 GreasyFork 脚本详情页访问次数，并在“已访问链接统计”中展示。', { icon: '📊' }],
                 ]),
@@ -1419,7 +1421,7 @@ let settingsPanelOpeningAt = 0;
             let smartRedirectAutoJumpDone = false;
 
             const SCRIPT_LABEL = '新标签页Pro·全站网页增强工具箱';
-const SCRIPT_VERSION = '1.13.130';
+const SCRIPT_VERSION = '1.13.131';
             const SCRIPT_INSTALL_URL = 'https://update.greasyfork.org/scripts/563215/%E6%96%B0%E6%A0%87%E7%AD%BE%E9%A1%B5Pro-%E5%85%A8%E7%AB%99%E7%BD%91%E9%A1%B5%E5%A2%9E%E5%BC%BA%E5%B7%A5%E5%85%B7%E7%AE%B1.user.js';
             const SCRIPT_INFO_URL = 'https://greasyfork.org/zh-CN/scripts/563215-%E6%96%B0%E6%A0%87%E7%AD%BE%E9%A1%B5pro-%E5%85%A8%E7%AB%99%E7%BD%91%E9%A1%B5%E5%A2%9E%E5%BC%BA%E5%B7%A5%E5%85%B7%E7%AE%B1';
             const SCRIPT_UPDATE_URL = (function() {
@@ -2139,6 +2141,8 @@ const SCRIPT_VERSION = '1.13.130';
                 loaded: false,
                 map: new Map(),
                 counts: new Map(),
+                baseCounts: new Map(),
+                removedKeys: new Set(),
                 saveTimer: 0,
                 dirty: false,
                 sortedDirty: true,
@@ -2348,8 +2352,12 @@ const SCRIPT_VERSION = '1.13.130';
                     const n = typeof it[2] === 'number' && it[2] > 0 ? Math.floor(it[2]) : 1;
                     if (!key || !t) continue;
                     const cur = VisitedLinkState.map.get(key);
-                    if (!cur || t > cur) { VisitedLinkState.map.set(key, t); VisitedLinkState.counts.set(key, Math.max(VisitedLinkState.counts.get(key) || 1, n)); changed = true; }
-                    else if (n > (VisitedLinkState.counts.get(key) || 1)) { VisitedLinkState.counts.set(key, n); changed = true; }
+                    const oldBase = VisitedLinkState.baseCounts.get(key) || 0;
+                    const localCount = VisitedLinkState.counts.get(key) || 0;
+                    const localDelta = Math.max(0, localCount - oldBase);
+                    const nextCount = Math.max(1, n + localDelta);
+                    if (!cur || t > cur) { VisitedLinkState.map.set(key, t); VisitedLinkState.counts.set(key, nextCount); VisitedLinkState.baseCounts.set(key, n); changed = true; }
+                    else if (nextCount !== localCount || n !== oldBase) { VisitedLinkState.counts.set(key, nextCount); VisitedLinkState.baseCounts.set(key, n); changed = true; }
                 }
                 if (!changed) return;
                 VisitedLinkState.sortedDirty = true;
@@ -2444,8 +2452,8 @@ const SCRIPT_VERSION = '1.13.130';
                 let color = String((currentSettings && currentSettings.visitedLinkColor) || '').trim();
                 if (!/^#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})$/.test(color)) color = '#8b5cf6';
                 const originalVisitedColor = color;
-                // v1.5.640: RGB 欧氏距离模糊匹配同色冲突检测
-                try {
+                // v1.5.640: RGB 欧氏距离模糊匹配同色冲突检测（可通过 visitedLinkColorAutoAdjust 关闭）
+                if (!currentSettings || currentSettings.visitedLinkColorAutoAdjust !== false) try {
                     var hexToRgb = function (h) { var c = h.slice(1); if (c.length === 3) c = c[0]+c[0]+c[1]+c[1]+c[2]+c[2]; return [parseInt(c.slice(0,2),16), parseInt(c.slice(2,4),16), parseInt(c.slice(4,6),16)]; };
                     var colorDist = function (a, b) { var dr = a[0]-b[0], dg = a[1]-b[1], db = a[2]-b[2]; return Math.sqrt(dr*dr + dg*dg + db*db); };
                     var userRgb = hexToRgb(color);
@@ -2576,14 +2584,18 @@ const SCRIPT_VERSION = '1.13.130';
                     VisitedLinkState.map.set(key, t);
                     const rawCount = typeof it[2] === 'number' && it[2] > 0 ? Math.floor(it[2]) : 1;
                     VisitedLinkState.counts.set(key, rawCount);
+                    VisitedLinkState.baseCounts.set(key, rawCount);
                 }
                 if (VisitedLinkState.map.size > 3000) {
                     const entries = Array.from(VisitedLinkState.map.entries());
                     entries.sort((a, b) => a[1] - b[1]);
                     const keptCounts = new Map();
-                    for (let i = Math.max(0, entries.length - 3000); i < entries.length; i++) { const k = entries[i][0]; keptCounts.set(k, VisitedLinkState.counts.get(k) || 1); }
+                    const keptBaseCounts = new Map();
+                    for (let i = Math.max(0, entries.length - 3000); i < entries.length; i++) { const k = entries[i][0]; keptCounts.set(k, VisitedLinkState.counts.get(k) || 1); keptBaseCounts.set(k, VisitedLinkState.baseCounts.get(k) || 0); }
                     VisitedLinkState.map.clear();
                     VisitedLinkState.counts = keptCounts;
+                    VisitedLinkState.baseCounts = keptBaseCounts;
+                    VisitedLinkState.baseCounts = new Map(keptCounts);
                     for (let i = Math.max(0, entries.length - 3000); i < entries.length; i++) VisitedLinkState.map.set(entries[i][0], entries[i][1]);
                     VisitedLinkState.sortedDirty = true;
                     VisitedLinkState.sortedEntries = null;
@@ -2606,16 +2618,46 @@ const SCRIPT_VERSION = '1.13.130';
                 try { if (VisitedLinkState.saveTimer) clearTimeout(VisitedLinkState.saveTimer); } catch (e) { DebugLogger.silentError('flushVisitedLinkStateToStorage', e); }
                 VisitedLinkState.saveTimer = 0;
                 VisitedLinkState.dirty = false;
+                ensureVisitedLinkStateLoaded();
                 const now = Date.now();
-                const entries = Array.from(VisitedLinkState.map.entries());
-                entries.sort((a, b) => b[1] - a[1]);
+                // 先读最新存储，再按 baseCounts 计算本地增量，避免多标签 last-write-wins 覆盖计数
+                let storedRaw = null;
+                try { storedRaw = getValue(VISITED_HISTORY_STORAGE_KEY, null); } catch (eRead) { storedRaw = null; }
+                const storedItems = storedRaw && typeof storedRaw === 'object' && Array.isArray(storedRaw.items) ? storedRaw.items : [];
+                const mergedMap = new Map();
+                const mergedCounts = new Map();
+                for (let i = 0; i < storedItems.length; i++) {
+                    const it = storedItems[i];
+                    if (!it || !Array.isArray(it)) continue;
+                    const k = String(it[0] || '').trim();
+                    const t = typeof it[1] === 'number' ? it[1] : 0;
+                    if (!k || !t) continue;
+                    const c = typeof it[2] === 'number' && it[2] > 0 ? Math.floor(it[2]) : 1;
+                    mergedMap.set(k, t); mergedCounts.set(k, c);
+                }
+                VisitedLinkState.map.forEach(function (localT, k) {
+                    const localCount = VisitedLinkState.counts.get(k) || 1;
+                    const baseCount = VisitedLinkState.baseCounts.get(k) || 0;
+                    const delta = Math.max(0, localCount - baseCount);
+                    const storedT = mergedMap.get(k) || 0;
+                    const storedC = mergedCounts.get(k) || 0;
+                    mergedMap.set(k, Math.max(localT || 0, storedT));
+                    mergedCounts.set(k, Math.max(1, storedC + delta));
+                });
+                VisitedLinkState.removedKeys.forEach(function (k) { mergedMap.delete(k); mergedCounts.delete(k); });
+                let entries = Array.from(mergedMap.entries()).sort(function (x, y) { return (y[1] || 0) - (x[1] || 0); });
+                if (entries.length > 3000) entries = entries.slice(0, 3000);
+                const items = [];
+                for (let i = 0; i < entries.length; i++) { const k = entries[i][0]; items.push([k, entries[i][1], mergedCounts.get(k) || 1]); }
+                try { setValue(VISITED_HISTORY_STORAGE_KEY, { v: 1, t: now, items }); } catch (eWrite) { DebugLogger.silentError('flushVisitedLinkStateToStorage', eWrite); }
+                // 同步本地状态为已写入的合并结果
+                VisitedLinkState.map = new Map(entries);
+                VisitedLinkState.counts = new Map();
+                VisitedLinkState.baseCounts = new Map();
+                for (let i = 0; i < items.length; i++) { VisitedLinkState.counts.set(items[i][0], items[i][2]); VisitedLinkState.baseCounts.set(items[i][0], items[i][2]); }
+                VisitedLinkState.removedKeys.clear();
                 VisitedLinkState.sortedEntries = entries;
                 VisitedLinkState.sortedDirty = false;
-                const items = [];
-                for (let i = 0; i < entries.length && i < 3000; i++) items.push([entries[i][0], entries[i][1], VisitedLinkState.counts.get(entries[i][0]) || 1]);
-                try {
-                    setValue(VISITED_HISTORY_STORAGE_KEY, { v: 1, t: now, items });
-                } catch (e) { DebugLogger.silentError('flushVisitedLinkStateToStorage', e); }
             }
 
             function scheduleFlushVisitedLinkState() {
@@ -6116,7 +6158,7 @@ if (searchEmptyEl) searchEmptyEl.style.display = q && visibleCount === 0 ? '' : 
                         dataClearTipOnce: makeConfirmRunnerV2({ confirmText: '确定要清理 tipOnce 一次性提示记录吗？\n此操作不可恢复，建议先导出备份。', runner: () => { try { Core.clearTipOnceMap(); } catch (e) {} }, toast: { text: '已清理 tipOnce 记录，正在刷新…', type: 'info' }, shouldReload: true }),
                         dataClearIgnoreSite: makeConfirmRunnerV2({ precheck: () => Boolean(ignoreSiteHost), confirmText: () => `确定要清理本站（${ignoreSiteHost}）的全部禁用记录吗？\n此操作不可恢复，建议先导出备份。`, runner: () => clearIgnoreHostAllKeys(ignoreSiteHost), toast: (count) => (count ? { text: '已清理本站禁用，正在刷新…', type: 'info' } : { text: '本站没有已禁用项。', type: 'warn' }), shouldReload: (count) => Boolean(count) }),
                         dataClearIgnoreAll: makeConfirmRunnerV2({ confirmText: '确定要清空全部站点的禁用记录（ignore list）吗？\n此操作不可恢复，建议先导出备份。', runner: () => clearIgnoreAllHostsAllKeys(), toast: (count) => (count ? { text: '已清空全部禁用，正在刷新…', type: 'info' } : { text: '未发现禁用记录。', type: 'warn' }), shouldReload: (count) => Boolean(count) }),
-                        dataClearVisited: makeConfirmRunnerV2({ confirmText: '确定要清空已访问链接记录吗？\n此操作不可恢复，建议先导出备份。', runner: () => { try { VisitedLinkState.map.clear(); VisitedLinkState.counts.clear(); VisitedLinkState.loaded = true; VisitedLinkState.sortedDirty = true; VisitedLinkState.sortedEntries = null; if (VisitedLinkState.saveTimer) { clearTimeout(VisitedLinkState.saveTimer); VisitedLinkState.saveTimer = 0; } setValue(VISITED_HISTORY_STORAGE_KEY, { v: 1, t: Date.now(), items: [] }); } catch (e) {} }, toast: { text: '已清空已访问记录，正在刷新…', type: 'info' }, shouldReload: true }),
+                        dataClearVisited: makeConfirmRunnerV2({ confirmText: '确定要清空已访问链接记录吗？\n此操作不可恢复，建议先导出备份。', runner: () => { try { VisitedLinkState.map.clear(); VisitedLinkState.counts.clear(); VisitedLinkState.baseCounts.clear(); VisitedLinkState.removedKeys.clear(); VisitedLinkState.loaded = true; VisitedLinkState.sortedDirty = true; VisitedLinkState.sortedEntries = null; if (VisitedLinkState.saveTimer) { clearTimeout(VisitedLinkState.saveTimer); VisitedLinkState.saveTimer = 0; } setValue(VISITED_HISTORY_STORAGE_KEY, { v: 1, t: Date.now(), items: [] }); } catch (e) {} }, toast: { text: '已清空已访问记录，正在刷新…', type: 'info' }, shouldReload: true }),
                         dataClearPanHistory: makeConfirmRunnerV2({ confirmText: '确定要清空网盘历史记录吗？\n此操作不可恢复，建议先导出备份。', runner: () => writePanCodeHistory({ v: 1, t: Date.now(), items: [] }), toast: { text: '已清空网盘历史，正在刷新…', type: 'info' }, shouldReload: true }),
                         dataClearPanFavorites: makeConfirmRunnerV2({ confirmText: '确定要清空网盘收藏吗？\n此操作不可恢复，建议先导出备份。', runner: () => writePanCodeFavorites({ v: 1, t: Date.now(), items: [] }), toast: { text: '已清空网盘收藏，正在刷新…', type: 'info' }, shouldReload: true }),
                         dataClearConfigAudit: makeConfirmRunnerV2({ confirmText: '确定要清空配置操作日志吗？\n此操作不可恢复，建议先导出备份。', runner: () => writeAuditLogV2([]), toast: { text: '已清空配置操作日志，正在刷新…', type: 'info' }, shouldReload: true }),
@@ -6194,8 +6236,8 @@ if (searchEmptyEl) searchEmptyEl.style.display = q && visibleCount === 0 ? '' : 
                         panOpen: makeAttrActionV2({ getValue: (el) => getAttrAnyV2(el, ['data-pan-href', 'data-href']), runner: (href) => { try { Services.links.openInNewTab(href, { active: true }); } catch (e) {} } }),
                         panCopyLink: makeAttrActionV2({ getValue: (el) => getAttrAnyV2(el, ['data-pan-href', 'data-href']), runner: (href) => copyUrlToClipboardV2(href) }),
                         panCopyCode: makeAttrActionV2({ getValue: (el) => el.getAttribute('data-code') || '', runner: (code) => copyTextToClipboard(code).then((ok) => showToastV2(ok ? '已复制提取码。' : '复制失败，请检查浏览器权限。', ok ? 'info' : 'error')) }),
-                        visitedClear: makeConfirmRunnerV2({ confirmText: '确定要清空已访问链接记录吗？', runner: () => { try { ensureVisitedLinkStateLoaded(); VisitedLinkState.map.clear(); VisitedLinkState.loaded = true; VisitedLinkState.sortedDirty = true; VisitedLinkState.sortedEntries = null; if (VisitedLinkState.saveTimer) { clearTimeout(VisitedLinkState.saveTimer); VisitedLinkState.saveTimer = 0; } setValue(VISITED_HISTORY_STORAGE_KEY, { v: 1, t: Date.now(), items: [] }); refreshVisitedViewV2(); refreshDataManagerV2(); } catch (e) {} }, toast: { text: '已清空已访问记录。', type: 'info' }, shouldReload: false }),
-                        visitedRemove: makeAttrActionV2({ stopClick: true, getValue: (el) => el.getAttribute('data-key') || '', runner: (key) => { ensureVisitedLinkStateLoaded(); if (VisitedLinkState.map.has(key)) { VisitedLinkState.map.delete(key); VisitedLinkState.counts.delete(key); VisitedLinkState.sortedDirty = true; VisitedLinkState.sortedEntries = null; scheduleFlushVisitedLinkState(); refreshVisitedViewV2(); refreshDataManagerV2(); } } }),
+                        visitedClear: makeConfirmRunnerV2({ confirmText: '确定要清空已访问链接记录吗？', runner: () => { try { ensureVisitedLinkStateLoaded(); VisitedLinkState.map.clear(); VisitedLinkState.counts.clear(); VisitedLinkState.baseCounts.clear(); VisitedLinkState.removedKeys.clear(); VisitedLinkState.loaded = true; VisitedLinkState.sortedDirty = true; VisitedLinkState.sortedEntries = null; if (VisitedLinkState.saveTimer) { clearTimeout(VisitedLinkState.saveTimer); VisitedLinkState.saveTimer = 0; } setValue(VISITED_HISTORY_STORAGE_KEY, { v: 1, t: Date.now(), items: [] }); refreshVisitedViewV2(); refreshDataManagerV2(); } catch (e) {} }, toast: { text: '已清空已访问记录。', type: 'info' }, shouldReload: false }),
+                        visitedRemove: makeAttrActionV2({ stopClick: true, getValue: (el) => el.getAttribute('data-key') || '', runner: (key) => { ensureVisitedLinkStateLoaded(); if (VisitedLinkState.map.has(key)) { VisitedLinkState.map.delete(key); VisitedLinkState.counts.delete(key); VisitedLinkState.baseCounts.delete(key); VisitedLinkState.removedKeys.add(key); VisitedLinkState.sortedDirty = true; VisitedLinkState.sortedEntries = null; scheduleFlushVisitedLinkState(); refreshVisitedViewV2(); refreshDataManagerV2(); } } }),
                         visitedOpen: makeAttrActionV2({ getValue: (el) => el.getAttribute('data-url') || '', runner: (url) => { try { Services.links.openInNewTab(url, { active: true }); } catch (e) {} } }),
                         visitedCopy: makeAttrActionV2({ getValue: (el) => el.getAttribute('data-url') || '', runner: (url) => copyUrlToClipboardV2(url) }),
 visitedCopyJson: () => {
@@ -19865,7 +19907,7 @@ ModuleRegistry.define({ id: '423down-auto-login', name: '423down 自动登录', 
                 ModuleRegistry.define({ id: 'text-linkify', name: '文本链接转换', settingKeys: ['enableTextLinkify'], apply: () => startTextLinkify(), stop: () => stopTextLinkify() });
                 ModuleRegistry.define({ id: 'auto-unfold', name: '自动展开', settingKeys: ['autoUnfoldEnabled'], apply: () => applyAutoUnfold(true), stop: () => stopAutoUnfold() });
                 ModuleRegistry.define({ id: 'debug-overlay', name: '调试悬浮窗', settingKeys: ['debugOverlay'], apply: () => applyDebugOverlay(), stop: () => stopDebugOverlay() });
-                ModuleRegistry.define({ id: 'visited', name: '已访问链接', settingKeys: ['visitedLinkColorEnabled', 'visitedLinkColor', 'visitedLinkHistoryScope', 'greasyForkVisitStatsEnabled'], apply: (ctx) => { startVisitedLinkLifecycle(); applyVisitedLinkColor(true, (ctx && ctx.settings) || Services.settings.current()); }, stop: () => { applyVisitedLinkColor(false, settings); stopVisitedLinkLifecycle(); } });
+                ModuleRegistry.define({ id: 'visited', name: '已访问链接', settingKeys: ['visitedLinkColorEnabled', 'visitedLinkColor', 'visitedLinkColorAutoAdjust', 'visitedLinkHistoryScope', 'greasyForkVisitStatsEnabled'], apply: (ctx) => { startVisitedLinkLifecycle(); applyVisitedLinkColor(true, (ctx && ctx.settings) || Services.settings.current()); }, stop: () => { applyVisitedLinkColor(false, settings); stopVisitedLinkLifecycle(); } });
 
                 }
                 if (ModuleRegistry.get('copy-hotkey')) ModuleRegistry.get('copy-hotkey').state = CopyCurrentUrlHotkeyState;
