@@ -3,7 +3,7 @@
 // @namespace    https://github.com/snacks-yummy/Greasy-Fork
 // @supportURL   https://github.com/snacks-yummy/Greasy-Fork/issues
 // @homepageURL  https://github.com/snacks-yummy/Greasy-Fork
-// @version      1.13.106
+// @version      1.13.107
 // @author       零食怎么吃都不胖
 // @description  全站网页增强：新标签页打开/去重定向/短链还原/文本裸链转链接/网盘提取码识别填充/已访问变色统计/自动展开/通用登录遮挡/百度搜索增强（净化+深色+双列）/CSDN增强/广告与弹窗清理/登录辅助自动勾选/果核弹窗关闭/QQ邮箱VIP气泡清理/夸克弹窗关闭+广告引流屏蔽/百度网盘广告屏蔽/423down解锁弹窗屏蔽/置顶置底/设置面板与备份
 // @note         引用与致谢（参考脚本清单）：
@@ -1417,7 +1417,7 @@ const READING_GROUP = {
             let smartRedirectAutoJumpDone = false;
 
             const SCRIPT_LABEL = '新标签页Pro·全站网页增强工具箱';
-            const SCRIPT_VERSION = '1.13.106';
+            const SCRIPT_VERSION = '1.13.107';
             const SCRIPT_INSTALL_URL = 'https://update.greasyfork.org/scripts/563215/%E6%96%B0%E6%A0%87%E7%AD%BE%E9%A1%B5Pro-%E5%85%A8%E7%AB%99%E7%BD%91%E9%A1%B5%E5%A2%9E%E5%BC%BA%E5%B7%A5%E5%85%B7%E7%AE%B1.user.js';
             const SCRIPT_INFO_URL = 'https://greasyfork.org/zh-CN/scripts/563215-%E6%96%B0%E6%A0%87%E7%AD%BE%E9%A1%B5pro-%E5%85%A8%E7%AB%99%E7%BD%91%E9%A1%B5%E5%A2%9E%E5%BC%BA%E5%B7%A5%E5%85%B7%E7%AE%B1';
             const SCRIPT_UPDATE_URL = (function() {
@@ -4844,8 +4844,6 @@ renderDetailsV2('greasyfork-publish', '📝 GreasyFork 发布辅助', renderRows
                     let currentAuditFilter = 'all';
                     let currentAuditSearch = '';
 let currentDensityV2 = density;
-let visitedLimitV2 = 12;
-let panLimitsV2 = { history: 12, favorites: 12 };
                     let lastUserScrollAtV2 = 0;
                     let panAutoTimerV2 = 0;
                     const PANEL_PAN_AUTO_REFRESH_MS = __NPT_TEST_TIMINGS__ && Number(__NPT_TEST_TIMINGS__.panelPanAutoRefreshMs) > 0 ? Number(__NPT_TEST_TIMINGS__.panelPanAutoRefreshMs) : 5000;
@@ -5119,11 +5117,9 @@ let panLimitsV2 = { history: 12, favorites: 12 };
                                 if (countElB) countElB.textContent = rawItems.length ? `${items.length}/${rawItems.length}` : '0';
                                 if (!items.length) { listEl.innerHTML = '<div class="nsp-empty">暂无记录。</div>'; return; }
 const showFav = Boolean(current.panCodeFavoritesEnabled);
-const shownItems = items.slice(0, panLimitsV2[mode]);
+const shownItems = items;
 let panContent = currentDensityV2 === 'compact' ? buildPanTableV2(mode, mode === 'history' ? showFav : false, shownItems) : `<div class="nsp-panList">${shownItems.map((it) => buildPanCardV2(mode, mode === 'history' ? showFav : false, it)).join('')}</div>`;
-let panFooter = '';
-if (items.length > shownItems.length) panFooter = `<div class="nsp-muted" style="margin-top:8px;text-align:center;"><button class="nsp-btn nsp-btnTiny" type="button" data-action="panShowMore" data-pan-mode="${mode}">显示更多（${shownItems.length}/${items.length}）</button></div>`;
-listEl.innerHTML = `<div class="nsp-listScroll">${panContent}</div>${panFooter}`;
+listEl.innerHTML = `<div class="nsp-listScroll">${panContent}</div>`;
                             } catch (e) {
                                 listEl.innerHTML = `<div class="nsp-empty">加载失败：${escapeText(e && e.message ? e.message : e)}</div>`;
                             }
@@ -5251,11 +5247,7 @@ listEl.innerHTML = `<div class="nsp-listScroll">${panContent}</div>${panFooter}`
                             }
 const searchElB = root.querySelector('[data-role="visitedStatsSearch"]');
 const allVisited = buildVisitedItemsV2(searchElB ? searchElB.value : '', 3000);
-const shownVisited = allVisited.slice(0, visitedLimitV2);
-let visitedHtml = renderVisitedListV2(shownVisited);
-let visitedFooter = '';
-if (allVisited.length > shownVisited.length) visitedFooter = `<div class="nsp-muted" style="margin-top:8px;text-align:center;"><button class="nsp-btn nsp-btnTiny" type="button" data-action="visitedShowMore">显示更多（${shownVisited.length}/${allVisited.length}）</button></div>`;
-listEl.innerHTML = `<div class="nsp-listScroll">${visitedHtml}</div>${visitedFooter}`;
+listEl.innerHTML = `<div class="nsp-listScroll">${renderVisitedListV2(allVisited)}</div>`;
                         } catch (e) { listEl.innerHTML = `<div class="nsp-empty">加载失败：${escapeText(e && e.message ? e.message : e)}</div>`; }
                     };
                     const refreshAutoUnfoldViewV2 = () => {
@@ -6020,8 +6012,6 @@ if (searchEmptyEl) searchEmptyEl.style.display = q && visibleCount === 0 ? '' : 
                         visitedRemove: makeAttrActionV2({ stopClick: true, getValue: (el) => el.getAttribute('data-key') || '', runner: (key) => { ensureVisitedLinkStateLoaded(); if (VisitedLinkState.map.has(key)) { VisitedLinkState.map.delete(key); VisitedLinkState.sortedDirty = true; VisitedLinkState.sortedEntries = null; scheduleFlushVisitedLinkState(); refreshVisitedViewV2(); refreshDataManagerV2(); } } }),
                         visitedOpen: makeAttrActionV2({ getValue: (el) => el.getAttribute('data-url') || '', runner: (url) => { try { Services.links.openInNewTab(url, { active: true }); } catch (e) {} } }),
                         visitedCopy: makeAttrActionV2({ getValue: (el) => el.getAttribute('data-url') || '', runner: (url) => copyUrlToClipboardV2(url) }),
-panShowMore: (el) => { const m = el && el.getAttribute && el.getAttribute('data-pan-mode') === 'favorites' ? 'favorites' : 'history'; panLimitsV2[m] += 12; refreshPanViewsV2(); },
-visitedShowMore: () => { visitedLimitV2 += 12; refreshVisitedViewV2(); },
 visitedCopyJson: () => {
                             ensureVisitedLinkStateLoaded();
                             const entries = Array.from(VisitedLinkState.map.entries()).sort((a, b) => (b[1] || 0) - (a[1] || 0));
@@ -12829,18 +12819,26 @@ visitedCopyJson: () => {
                 } catch (e) {}
                 if (!active || !isSearchPage) {
                     // 关闭时：自动收起已展开的 AI 卡片
-                    if (!active) {
-                        try {
-                            var collapseEl = document.querySelector('.cos-icon.cos-icon-up.cos-fold-switch-icon');
-                            if (collapseEl && collapseEl.offsetParent !== null) { collapseEl.click(); }
-                        } catch (e) {}
-                    }
+if (!active) {
+try {
+var collapseEl = document.querySelector('.cos-icon.cos-icon-up.cos-fold-switch-icon');
+if (collapseEl && collapseEl.offsetParent !== null) { collapseEl.click(); }
+} catch (e) {}
+try { document.body.classList.remove('ntp-baidu-ai-expanded'); removeElementById('newtab-pro-baidu-ai-expanded-style'); } catch (e2) {}
+}
                     if (State.baiduAiAutoExpandStop) { try { State.baiduAiAutoExpandStop(); } catch (e) { DebugLogger.silentError('applyBaiduAiAutoExpandRuntime', e); } State.baiduAiAutoExpandStop = null; }
                     return;
                 }
                 if (State.baiduAiAutoExpandStop) { try { State.baiduAiAutoExpandStop(); } catch (e) { DebugLogger.silentError('applyBaiduAiAutoExpandRuntime', e); } State.baiduAiAutoExpandStop = null; }
 
-                var SELECTOR = '.cos-icon.cos-icon-down.cos-fold-switch-icon';
+var SELECTOR = '.cos-icon.cos-icon-down.cos-fold-switch-icon';
+try {
+document.body.classList.add('ntp-baidu-ai-expanded');
+upsertStyleText('newtab-pro-baidu-ai-expanded-style',
+'body.ntp-baidu-ai-expanded #content_left [class*="content-folded_"]{max-height:none !important;overflow:visible !important;}' +
+'body.ntp-baidu-ai-expanded #content_left .cosd-fold-switch{display:none !important;}' +
+'body.ntp-baidu-ai-expanded #content_left [class*="cosd-fold-switch-mask"]{display:none !important;}');
+} catch (e4) { DebugLogger.silentError('baiduAiExpandedCss', e4); }
                 var isExpanding = false;
                 var debounceTimer = null;
                 var lastExpandTime = 0;
@@ -14339,7 +14337,8 @@ visitedCopyJson: () => {
                         `body.${BAIDU_DARK_BODY_CLASS} #content_left .c-container p{color:var(--ntp-dark-text) !important;}`,
                         `body.${BAIDU_DARK_BODY_CLASS} #page .leftArrow_ag-Qe,body.${BAIDU_DARK_BODY_CLASS} #page .rightArrow_2RcSz{filter:invert(1) brightness(1.2) !important;}`,
                         // 标题 em 红色高亮兜底 v3（v1.8.63）：放在暗色 CSS 块最末尾 + h3 a em + -webkit-text-fill-color
-                        `body.${BAIDU_DARK_BODY_CLASS} #content_left em,body.${BAIDU_DARK_BODY_CLASS} #content_left a em,body.${BAIDU_DARK_BODY_CLASS} #content_left h3 a em{font-style:normal !important;color:#F73131 !important;-webkit-text-fill-color:#F73131 !important;}`,
+`body.${BAIDU_DARK_BODY_CLASS} #content_left em,body.${BAIDU_DARK_BODY_CLASS} #content_left a em,body.${BAIDU_DARK_BODY_CLASS} #content_left h3 a em{font-style:normal !important;color:#F73131 !important;-webkit-text-fill-color:#F73131 !important;}`,
+`body.${BAIDU_DARK_BODY_CLASS}.double-column #content_left [tpl="jr_stock_market_san"],body.${BAIDU_DARK_BODY_CLASS}.double-column #content_left [tpl="rel_base_realtime"],body.${BAIDU_DARK_BODY_CLASS}.double-column #content_left [tpl="weather_forecast_new_san"],body.${BAIDU_DARK_BODY_CLASS}.double-column #content_left [tpl="ly_pubtravel_tickets_fs"],body.${BAIDU_DARK_BODY_CLASS}.double-column #content_left [tpl="ms_new_calc_san"],body.${BAIDU_DARK_BODY_CLASS}.double-column #content_left [tpl="fy_sg_translation_san"],body.${BAIDU_DARK_BODY_CLASS}.double-column #content_left [tpl="ms_lottery_general_san"],body.${BAIDU_DARK_BODY_CLASS}.double-column #content_left [tpl="poi_mapdots"],body.${BAIDU_DARK_BODY_CLASS}.double-column #content_left [tpl="image_grid_san"],body.${BAIDU_DARK_BODY_CLASS}.double-column #content_left [tpl="short_video"],body.${BAIDU_DARK_BODY_CLASS}.double-column #content_left [tpl="video_vast"],body.${BAIDU_DARK_BODY_CLASS}.double-column #content_left [tpl="jy_hy_ci_jz_san"],body.${BAIDU_DARK_BODY_CLASS}.double-column #content_left [tpl="jy_wenku_wenshu"],body.${BAIDU_DARK_BODY_CLASS}.double-column #content_left [tpl="tieba_general"],body.${BAIDU_DARK_BODY_CLASS}.double-column #content_left [tpl="dict3"],body.${BAIDU_DARK_BODY_CLASS}.double-column #content_left [tpl="sg_kg_entity_san"],body.${BAIDU_DARK_BODY_CLASS}.double-column #content_left [tpl="bk_polysemy"],body.${BAIDU_DARK_BODY_CLASS}.double-column #content_left [tpl="www_index"]{background-color:var(--ntp-dark-card-bg) !important;color:var(--ntp-dark-text) !important;}`,
                     ].join('\n')
                 );
                 const css = cssRules.join('\n').trim();
