@@ -3,7 +3,7 @@
 // @namespace    https://github.com/snacks-yummy/Greasy-Fork
 // @supportURL   https://github.com/snacks-yummy/Greasy-Fork/issues
 // @homepageURL  https://github.com/snacks-yummy/Greasy-Fork
-// @version      1.13.113
+// @version      1.13.115
 // @author       零食怎么吃都不胖
 // @description  全站网页增强：新标签页打开/去重定向/短链还原/文本裸链转链接/网盘提取码识别填充/已访问变色统计/自动展开/通用登录遮挡/百度搜索增强（净化+深色+双列）/CSDN增强/广告与弹窗清理/登录辅助自动勾选/果核弹窗关闭/QQ邮箱VIP气泡清理/夸克弹窗关闭+广告引流屏蔽/百度网盘广告屏蔽/423down解锁弹窗屏蔽/置顶置底/设置面板与备份
 // @note         引用与致谢（参考脚本清单）：
@@ -1419,7 +1419,7 @@ let settingsPanelOpeningAt = 0;
             let smartRedirectAutoJumpDone = false;
 
             const SCRIPT_LABEL = '新标签页Pro·全站网页增强工具箱';
-            const SCRIPT_VERSION = '1.13.113';
+const SCRIPT_VERSION = '1.13.115';
             const SCRIPT_INSTALL_URL = 'https://update.greasyfork.org/scripts/563215/%E6%96%B0%E6%A0%87%E7%AD%BE%E9%A1%B5Pro-%E5%85%A8%E7%AB%99%E7%BD%91%E9%A1%B5%E5%A2%9E%E5%BC%BA%E5%B7%A5%E5%85%B7%E7%AE%B1.user.js';
             const SCRIPT_INFO_URL = 'https://greasyfork.org/zh-CN/scripts/563215-%E6%96%B0%E6%A0%87%E7%AD%BE%E9%A1%B5pro-%E5%85%A8%E7%AB%99%E7%BD%91%E9%A1%B5%E5%A2%9E%E5%BC%BA%E5%B7%A5%E5%85%B7%E7%AE%B1';
             const SCRIPT_UPDATE_URL = (function() {
@@ -15443,16 +15443,17 @@ const css = cssRules.join('\n').trim();
             }
 
             // graph.qq.com OAuth 全选：递增轮询 click（300ms 起，框架 handler 就绪即停）
-            function runQqOAuthAutoCheck() {
-                const intervals = [300, 200, 200, 200, 100];
-                let idx = 0;
-                const attempt = () => {
-                    const sa = document.querySelector('#select_all');
-                    if (!sa) return;
-                    sa.click();
-                    requestAnimationFrame(() => {
-                        if (sa.checked) {
-                            const c = document.querySelector('ul.accredit_info_op');
+function runQqOAuthAutoCheck() {
+const intervals = [300, 200, 200, 200, 100];
+let idx = 0;
+const attempt = () => {
+const qqDoc = getQqFrameDocument();
+const sa = qqDoc.querySelector('#select_all');
+if (!sa) return;
+sa.click();
+requestAnimationFrame(() => {
+if (sa.checked) {
+const c = qqDoc.querySelector('ul.accredit_info_op');
                             if (c) {
                                 const cbs = c.querySelectorAll('input[type="checkbox"]');
                                 for (let i = 0; i < cbs.length; i++) { cbs[i].click(); }
@@ -15464,19 +15465,85 @@ const css = cssRules.join('\n').trim();
                             setTimeout(attempt, intervals[idx]);
                         }
                     });
-                };
-                const start = () => { setTimeout(attempt, intervals[0]); };
-                if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start, { once: true });
-                else start();
-            }
+};
+const start = () => { setTimeout(attempt, intervals[0]); };
+const startDoc = getQqFrameDocument();
+if (startDoc.readyState === 'loading') startDoc.addEventListener('DOMContentLoaded', start, { once: true });
+else start();
+}
 
-            function stopLoginAssistAutoCheck() {
-                if (!State.loginAssistAutoCheckStop) return;
-                try { State.loginAssistAutoCheckStop(); } catch (e) { DebugLogger.silentError('stopLoginAssistAutoCheck', e); }
-                State.loginAssistAutoCheckStop = null;
-            }
+function stopLoginAssistAutoCheck() {
+    if (!State.loginAssistAutoCheckStop) return;
+    try { State.loginAssistAutoCheckStop(); } catch (e) { DebugLogger.silentError('stopLoginAssistAutoCheck', e); }
+    State.loginAssistAutoCheckStop = null;
+}
 
-            function startLoginAssistAutoCheck() {
+function startQqLoginAgreementAutoCheck() {
+    let done = false;
+    let hintShown = false;
+    let agreementSeenAt = 0;
+    let timer = 0;
+    let obs = null;
+    const cleanup = () => {
+        if (timer) { try { clearInterval(timer); } catch (e) {} timer = 0; }
+        if (obs) { try { obs.disconnect(); } catch (e) {} obs = null; }
+    };
+    const tryCheck = () => {
+        if (done) return;
+        try {
+            try {
+                if (typeof unsafeWindow !== 'undefined' && unsafeWindow && typeof unsafeWindow.eval === 'function') {
+                    const pageState = unsafeWindow.eval('(function(){var label=document.querySelector(".password-login-panel__agreement");if(!label)return 0;var cb=label.querySelector("input.q-checkbox__input");if(!cb)return 0;if(cb.getAttribute("aria-checked")==="true")return 2;return 1;})()');
+                    if (pageState === 2) {
+                        done = true;
+                        cleanup();
+                        return;
+                    }
+                    if (pageState === 1) {
+                        if (!agreementSeenAt) agreementSeenAt = Date.now();
+                        if (Date.now() - agreementSeenAt >= 500) {
+                            unsafeWindow.eval('(function(){var cb=document.querySelector(".password-login-panel__agreement input.q-checkbox__input");if(cb&&cb.getAttribute("aria-checked")!=="true")cb.click();})()');
+                            if (!hintShown) {
+                                hintShown = true;
+                                showPassiveTip('\uD83D\uDD11 \u5df2\u81ea\u52a8\u52fe\u9009\u201c\u5df2\u9605\u8bfb\u5e76\u540c\u610f\u201d\u534f\u8bae');
+                            }
+                        }
+                    }
+                    if (pageState === 0 || pageState === 1) return;
+                }
+            } catch (ePage) { DebugLogger.silentError('qqLoginAgreementPageScope', ePage); }
+            const qqDoc = getQqFrameDocument();
+            const cb = qqDoc.querySelector('.password-login-panel__agreement input[type="checkbox"], .password-login-panel__agreement .q-checkbox__input');
+            if (cb) {
+                const checked = cb.tagName === 'INPUT' ? Boolean(cb.checked) : cb.getAttribute('aria-checked') === 'true';
+                if (!checked) {
+                    cb.click();
+                    showPassiveTip('\uD83D\uDD11 \u5df2\u81ea\u52a8\u52fe\u9009\u201c\u5df2\u9605\u8bfb\u5e76\u540c\u610f\u201d\u534f\u8bae');
+                }
+                done = true;
+                cleanup();
+                return;
+            }
+        } catch (e) { DebugLogger.silentError('qqLoginAgreementCheck', e); }
+    };
+    tryCheck();
+    timer = setInterval(tryCheck, 100);
+    try {
+        obs = new MutationObserver(tryCheck);
+        const qqRoot = getQqFrameDocument().documentElement;
+        if (qqRoot) obs.observe(qqRoot, { childList: true, subtree: true });
+    } catch (e) { DebugLogger.silentError('qqLoginAgreementObserver', e); }
+    State.qqLoginAgreementStop = cleanup;
+}
+
+function getQqFrameDocument() {
+    try {
+        if (typeof unsafeWindow !== 'undefined' && unsafeWindow && unsafeWindow.document) return unsafeWindow.document;
+    } catch (e) {}
+    return document;
+}
+
+function startLoginAssistAutoCheck() {
                 const host = getCurrentHost();
                 if (host !== 'wx.mail.qq.com' && host !== 'mail.qq.com' && host !== 'exmail.qq.com' && host !== 'graph.qq.com') return;
 
@@ -15484,20 +15551,25 @@ const css = cssRules.join('\n').trim();
                 // 必须允许其在非顶层窗口运行；其余邮箱域名仍仅在顶层执行
                 if (host !== 'graph.qq.com' && !isTopWindow()) return;
                 // OAuth 回调页：跳过（避免干扰登录重定向）
-                try { if (location && location.href && String(location.href).indexOf('common_callback') !== -1) return; } catch (e) { /* ignore */ }
+    try { if (host !== 'graph.qq.com' && location && location.href && String(location.href).indexOf('common_callback') !== -1) return; } catch (e) { /* ignore */ }
                 // graph.qq.com 上不存在“下次自动登录”登录卡，直接视为已完成，避免 5s 空转重试
                 let ranLogin = host === 'graph.qq.com';
+                let ranAgree = host === 'graph.qq.com';
                 let ranOAuth = false;
                 let retryTimer = 0;
                 let retryCount = 0;
                 const MAX_RETRIES = host === 'graph.qq.com' ? 150 : 25; // iframe 30s vs
 
                 // ===== graph.qq.com：递增轮询 click（300ms 起，框架 handler 就绪即停） =====
-                if (host === 'graph.qq.com') {
-                    runQqOAuthAutoCheck();
-                    State.loginAssistAutoCheckStop = null; // 单次执行，无需 stop
-                    return;
-                }
+    if (host === 'graph.qq.com') {
+        runQqOAuthAutoCheck();
+        startQqLoginAgreementAutoCheck();
+        State.loginAssistAutoCheckStop = function () {
+            try { if (State.qqLoginAgreementStop) State.qqLoginAgreementStop(); } catch (e) { DebugLogger.silentError('stopQqLoginAgreement', e); }
+            State.loginAssistAutoCheckStop = null;
+        };
+        return;
+    }
 
                 // ===== 邮箱登录页：下次自动登录 =====
                 ranOAuth = true; // 非 graph.qq.com 无需 OAuth
@@ -15505,8 +15577,21 @@ const css = cssRules.join('\n').trim();
                 retryCount = 0;
 
                 const tryLoginCheck = () => {
-                    if (ranLogin) return;
                     try {
+                        if (!ranAgree) {
+                            const node = Array.from(document.querySelectorAll('label,span,div')).find((el) => !el.children.length && /已阅读并同意/.test(el.textContent || ''));
+                            if (node) {
+                                const holder = node.closest('label') || node.parentElement || null;
+                                const cb = holder && holder.querySelector('input[type="checkbox"],[role="checkbox"],[class*="checkbox"]');
+                                if (cb) {
+                                    const checked = cb.tagName === 'INPUT' ? Boolean(cb.checked) : cb.getAttribute('aria-checked') === 'true' || /checked|selected/.test(String(cb.className || ''));
+                                    if (!checked) cb.click();
+                                    ranAgree = true;
+                                    if (!checked) showPassiveTip('\uD83D\uDD11 \u5df2\u81ea\u52a8\u52fe\u9009\u201c\u5df2\u9605\u8bfb\u5e76\u540c\u610f\u201d\u534f\u8bae');
+                                }
+                            }
+                        }
+                        if (ranLogin) return;
                         const autoLogin = document.querySelector('.xmail-cmp-login-footer .cmp-footer-checkbox');
                         if (autoLogin && autoLogin.getAttribute('aria-checked') !== 'true') {
                             autoLogin.click();
@@ -15523,11 +15608,11 @@ const css = cssRules.join('\n').trim();
                 };
 
                 tryLoginCheck();
-                if (!ranLogin) {
+                if (!(ranLogin && ranAgree)) {
                     retryTimer = setInterval(() => {
                         retryCount++;
                         tryLoginCheck();
-                        if (ranLogin || retryCount >= MAX_RETRIES) cleanup();
+                        if ((ranLogin && ranAgree) || retryCount >= MAX_RETRIES) cleanup();
                     }, 200);
                     State.loginAssistAutoCheckStop = () => {
                         try { cleanup(); } catch (e) { DebugLogger.silentError('stopLoginAssist', e); }
@@ -19823,7 +19908,7 @@ State.ghxiAutoLoginStop = () => { submitted = true; scope.release(); };
                 } catch(e) {}
                 // OAuth 回调页：完全跳过 applyRuntimeSettings，保护页面原生重定向不被任何模块干扰
                 try {
-                    if (location && location.href && String(location.href).indexOf('common_callback') !== -1) {
+        if (location && location.href && String(location.href).indexOf('common_callback') !== -1 && location.hostname !== 'graph.qq.com') {
                         DebugLogger.info('applyRuntimeSettings', { skip: 'oauthCallback', url: location.href }, LOG_CATEGORY.LIFE_PHASE);
                         return;
                     }
