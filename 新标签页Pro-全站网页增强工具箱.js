@@ -3,7 +3,7 @@
 // @namespace    https://github.com/snacks-yummy/Greasy-Fork
 // @supportURL   https://github.com/snacks-yummy/Greasy-Fork/issues
 // @homepageURL  https://github.com/snacks-yummy/Greasy-Fork
-// @version      1.13.117
+// @version      1.13.118
 // @author       零食怎么吃都不胖
 // @description  全站网页增强：新标签页打开/去重定向/短链还原/文本裸链转链接/网盘提取码识别填充/已访问变色统计/自动展开/通用登录遮挡/百度搜索增强（净化+深色+双列）/CSDN增强/广告与弹窗清理/登录辅助自动勾选/果核弹窗关闭/QQ邮箱VIP气泡清理/夸克弹窗关闭+广告引流屏蔽/百度网盘广告屏蔽/423down解锁弹窗屏蔽/置顶置底/设置面板与备份
 // @note         引用与致谢（参考脚本清单）：
@@ -1419,7 +1419,7 @@ let settingsPanelOpeningAt = 0;
             let smartRedirectAutoJumpDone = false;
 
             const SCRIPT_LABEL = '新标签页Pro·全站网页增强工具箱';
-const SCRIPT_VERSION = '1.13.117';
+const SCRIPT_VERSION = '1.13.118';
             const SCRIPT_INSTALL_URL = 'https://update.greasyfork.org/scripts/563215/%E6%96%B0%E6%A0%87%E7%AD%BE%E9%A1%B5Pro-%E5%85%A8%E7%AB%99%E7%BD%91%E9%A1%B5%E5%A2%9E%E5%BC%BA%E5%B7%A5%E5%85%B7%E7%AE%B1.user.js';
             const SCRIPT_INFO_URL = 'https://greasyfork.org/zh-CN/scripts/563215-%E6%96%B0%E6%A0%87%E7%AD%BE%E9%A1%B5pro-%E5%85%A8%E7%AB%99%E7%BD%91%E9%A1%B5%E5%A2%9E%E5%BC%BA%E5%B7%A5%E5%85%B7%E7%AE%B1';
             const SCRIPT_UPDATE_URL = (function() {
@@ -6454,7 +6454,7 @@ try { DebugLogger.info('settingsPanelV2Open', { durationMs: Date.now() - __openN
                 var host = null, root = null, timer = 0, escBound = false;
                 var currentView = 'diagnosis';
                 var paused = false;
-                var state = { keyword: '', level: 'all' };
+                var state = { keyword: '', level: 'all', renderLimit: 80 };
                 var lastEventKey = '';
                 function esc(v) { return String(v == null ? '' : v).replace(/[&<>"']/g, function (c) { return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]; }); }
                 function fmtTime(ts) { try { return new Date(ts).toLocaleTimeString('zh-CN', { hour12: false }); } catch (e) { return ''; } }
@@ -6519,6 +6519,9 @@ try { DebugLogger.info('settingsPanelV2Open', { durationMs: Date.now() - __openN
                             else if (act === 'copyEvent') { var eid = el.getAttribute('data-eid'); var c3 = getCore(); if (c3 && eid) { var hit = c3.snapshot(2000).filter(function (x) { return x.id === eid; })[0]; if (hit) { try { copyTextToClipboard(JSON.stringify(c3.redact(hit), null, 2)); } catch (e3) {} } } }
                             else if (act === 'openSetting') { try { var sec = el.getAttribute('data-section') || 'basic'; destroy(); openSettingsPanel(typeof defaults !== 'undefined' ? defaults : undefined); setTimeout(function () { try { var h = document.getElementById('newtab-open-links-settings-panel'); var r = h && (h.shadowRoot || h); var nav = r && r.querySelector('.nsp-navItem[data-section="' + sec + '"]'); if (nav) nav.click(); } catch (e4) {} }, 100); } catch (e5) {} }
                             else if (act === 'download') { try { var c4 = getCore(); if (c4) { var blob = new Blob([JSON.stringify(c4.exportBundle({ view: currentView }), null, 2)], { type: 'application/json' }); var url = URL.createObjectURL(blob); var a = document.createElement('a'); a.href = url; a.download = '新标签页Pro-诊断数据-' + Date.now() + '.json'; document.body.appendChild(a); a.click(); a.remove(); setTimeout(function () { try { URL.revokeObjectURL(url); } catch (e6) {} }, 1000); } } catch (e7) {} }
+                            else if (act === 'copyFp') { try { copyTextToClipboard(el.getAttribute('data-fp') || ''); } catch (eFpCopy) {} }
+                            else if (act === 'filterEvent') { currentView = 'debug'; state.level = 'error'; state.keyword = el.getAttribute('data-event') || ''; render(); }
+                            else if (act === 'moreLogs') { state.renderLimit = Math.min(2000, state.renderLimit + 80); render(); }
                             else if (act === 'pause') { paused = !paused; render(); }
                         } catch (e) {}
                     });
@@ -6551,7 +6554,7 @@ try { DebugLogger.info('settingsPanelV2Open', { durationMs: Date.now() - __openN
                     var title = (errors.length || adapterFail) ? '发现需要处理的问题' : ((warns.length || adapterWarn) ? '发现需要关注的提示' : '当前页面诊断正常');
                     var adapterClass = function (st) { return st === 'fail' ? 'error' : (st === 'warn' ? 'warn' : ''); };
                     var errGroups = (core && typeof core.snapshotErrorGroups === 'function') ? core.snapshotErrorGroups(10) : [];
-                    var errGroupHtml = errGroups.map(function (g) { return `<div class="drow warn"><span class="mod">${esc(g.module || 'core')}</span><span class="ev"><b>${esc(g.event)}</b> × ${esc(String(g.count))}${g.message ? '<br><span style="color:#94a3b8">' + esc(g.message) + '</span>' : ''}</span></div>`; }).join('');
+                    var errGroupHtml = errGroups.map(function (g) { return `<div class="drow warn"><span class="mod">${esc(g.module || 'core')}</span><span class="ev"><b>${esc(g.event)}</b> × ${esc(String(g.count))}${g.message ? '<br><span style="color:#94a3b8">' + esc(g.message) + '</span>' : ''}<br><button class="dbtn" style="margin-top:5px" data-act="filterEvent" data-event="${esc(g.event || '')}">查看相关日志</button><button class="dbtn" style="margin-top:5px;margin-left:6px" data-act="copyFp" data-fp="${esc(g.fingerprint || '')}">复制指纹</button></span></div>`; }).join('');
                     var diagHtml = diag.map(function (x) {
                         var its = (x.items || []).map(function (it) { return esc((it.label || '') + '：' + (it.detail || it.value || '')); }).join('；');
                         var acts = (x.actions || []).map(function (ac) { return esc(ac.label || '打开设置'); });
@@ -6565,17 +6568,25 @@ try { DebugLogger.info('settingsPanelV2Open', { durationMs: Date.now() - __openN
                 function renderDebug(core, events) {
                     var kw = String(state.keyword || '').trim().toLowerCase();
                     var list = events.filter(function (x) { if (state.level !== 'all' && x.level !== state.level) return false; if (!kw) return true; return (String(x.module) + ' ' + String(x.event) + ' ' + String(x.level)).toLowerCase().indexOf(kw) !== -1; });
-                    var rows = list.slice(-200).reverse().map(function (x) {
+                    var shown = list.slice(-state.renderLimit);
+                    var earlier = Math.max(0, list.length - shown.length);
+                    var rows = shown.slice().reverse().map(function (x) {
                         var full = ''; try { full = x.data == null ? '(无附加数据)' : JSON.stringify(x.data, null, 2).slice(0, 6000); } catch (e) { full = '(无法序列化)'; }
                         return `<details class="drow ${esc(x.level)}"><summary><span class="time">${esc(fmtTime(x.ts))}</span><span class="mod">${esc(x.module || 'core')}</span><span class="ev"><b>${esc(x.event)}</b></span></summary><pre>${esc(full)}</pre><button class="dbtn" style="margin-top:6px" data-act="copyEvent" data-eid="${esc(x.id)}">复制此事件</button></details>`;
                     }).join('');
                     var lv = [['all', '全部'], ['info', '信息'], ['warn', '警告'], ['error', '错误'], ['debug', '调试']].map(function (p) { var v = p[0]; return `<button class="dbtn" data-level="${v}" style="${state.level === v ? 'border-color:#818cf8;color:#4f46e5;font-weight:600' : ''}">${p[1]}</button>`; }).join('');
-                    return `<div class="dtools"><input data-role="search" value="${esc(state.keyword)}" placeholder="搜索模块 / 事件 / 级别（/）"><button class="dbtn" data-act="pause">${paused ? '继续' : '暂停'}</button><button class="dbtn" data-act="refresh">刷新</button><button class="dbtn" data-act="clear">清空</button><button class="dbtn" data-act="copy">复制诊断数据</button><button class="dbtn" data-act="download">下载诊断数据</button></div><div class="dtools">${lv}<span style="color:#94a3b8;font-size:12px">显示 ${list.length} / ${events.length}（最多展示 200 条；点击任意日志展开详情）</span></div>${rows || '<div class="dempty">暂无匹配事件</div>'}`;
+                    return `<div class="dtools"><input data-role="search" value="${esc(state.keyword)}" placeholder="搜索模块 / 事件 / 级别（/）"><button class="dbtn" data-act="pause">${paused ? '继续' : '暂停'}</button><button class="dbtn" data-act="refresh">刷新</button><button class="dbtn" data-act="clear">清空</button><button class="dbtn" data-act="copy">复制诊断数据</button><button class="dbtn" data-act="download">下载诊断数据</button></div><div class="dtools">${lv}<span style="color:#94a3b8;font-size:12px">显示 ${list.length} / ${events.length}（当前显示 ${shown.length} / ${list.length} 条；点击任意日志展开详情）</span></div>${earlier > 0 ? '<div style="margin-bottom:8px"><button class="dbtn" data-act="moreLogs">加载更早日志（还有 ' + earlier + ' 条）</button></div>' : ''}${rows || '<div class="dempty">暂无匹配事件</div>'}`;
                 }
                 function renderTraces(core) {
                     var list = core && typeof core.snapshotTraces === 'function' ? core.snapshotTraces(50) : [];
-                    var rows = list.slice().reverse().map(function (x) { var r = ''; try { r = x.result == null ? '' : JSON.stringify(x.result).slice(0, 200); } catch (e) {} return `<div class="drow"><span class="time">${esc(fmtTime(x.startedAt))}</span><span class="ev"><b>${esc(x.label || x.id)}</b> · ${esc(String(x.durationMs || 0))}ms${r ? '<br><span style="color:#94a3b8">' + esc(r) + '</span>' : ''}</span></div>`; }).join('');
-                    return `<div class="dsection">最近操作链路（最多 50 条）</div>${rows || '<div class="dempty">暂无链路数据。链路接入后将显示点击 → 规则 → 结果。</div>'}`;
+                    var allEvents = core && typeof core.snapshot === 'function' ? core.snapshot(2000) : [];
+                    var rows = list.slice().reverse().map(function (x) {
+                        var r = ''; try { r = x.result == null ? '' : JSON.stringify(x.result).slice(0, 200); } catch (e) {}
+                        var evs = allEvents.filter(function (ev) { return ev.traceId && ev.traceId === x.id; });
+                        var evHtml = evs.slice(-30).map(function (ev) { return esc(fmtTime(ev.ts)) + '  ' + esc(ev.level) + '  ' + esc(ev.module || 'core') + '  ' + esc(ev.event); }).join('\n');
+                        return `<details class="drow"><summary><span class="time">${esc(fmtTime(x.startedAt))}</span><span class="ev"><b>${esc(x.label || x.id)}</b> · ${esc(String(x.durationMs || 0))}ms · traceId: ${esc(x.id || '')} · ${evs.length} 个事件</span></summary>${r ? '<pre>' + esc(r) + '</pre>' : ''}<pre>${esc(evHtml || '(没有关联事件)')}</pre></details>`;
+                    }).join('');
+                    return `<div class="dsection">最近操作链路（最多 50 条；展开查看同一链路事件）</div>${rows || '<div class="dempty">暂无链路数据。点击链接并打开新标签后，这里会显示完整链路。</div>'}`;
                 }
                 function render() {
                     ensureHost();
