@@ -3,7 +3,7 @@
 // @namespace    https://github.com/snacks-yummy/Greasy-Fork
 // @supportURL   https://github.com/snacks-yummy/Greasy-Fork/issues
 // @homepageURL  https://github.com/snacks-yummy/Greasy-Fork
-// @version      1.13.126
+// @version      1.13.127
 // @author       零食怎么吃都不胖
 // @description  全站网页增强：新标签页打开/去重定向/短链还原/文本裸链转链接/网盘提取码识别填充/已访问变色统计/自动展开/通用登录遮挡/百度搜索增强（净化+深色+双列）/CSDN增强/广告与弹窗清理/登录辅助自动勾选/果核弹窗关闭/QQ邮箱VIP气泡清理/夸克弹窗关闭+广告引流屏蔽/百度网盘广告屏蔽/423down解锁弹窗屏蔽/置顶置底/设置面板与备份
 // @note         引用与致谢（参考脚本清单）：
@@ -1419,7 +1419,7 @@ let settingsPanelOpeningAt = 0;
             let smartRedirectAutoJumpDone = false;
 
             const SCRIPT_LABEL = '新标签页Pro·全站网页增强工具箱';
-const SCRIPT_VERSION = '1.13.126';
+const SCRIPT_VERSION = '1.13.127';
             const SCRIPT_INSTALL_URL = 'https://update.greasyfork.org/scripts/563215/%E6%96%B0%E6%A0%87%E7%AD%BE%E9%A1%B5Pro-%E5%85%A8%E7%AB%99%E7%BD%91%E9%A1%B5%E5%A2%9E%E5%BC%BA%E5%B7%A5%E5%85%B7%E7%AE%B1.user.js';
             const SCRIPT_INFO_URL = 'https://greasyfork.org/zh-CN/scripts/563215-%E6%96%B0%E6%A0%87%E7%AD%BE%E9%A1%B5pro-%E5%85%A8%E7%AB%99%E7%BD%91%E9%A1%B5%E5%A2%9E%E5%BC%BA%E5%B7%A5%E5%85%B7%E7%AE%B1';
             const SCRIPT_UPDATE_URL = (function() {
@@ -13815,6 +13815,7 @@ upsertStyleText('newtab-pro-baidu-ai-expanded-style',
                     [
                         // hide-ai 选择器加 #content_left 前缀提升特异性至 1,1,2+，防止列布局 display:block 覆盖（v1.8.55）
                         `body.hide-ai #content_left div[tpl="new_baikan_index"], body.hide-ai #content_left .result-op[tpl="new_baikan_index"], body.hide-ai #content_left .c-container[tpl="new_baikan_index"], body.hide-ai #content_left div[m-name*="new_baikan_index"], body.hide-ai #content_left [tpl="wenda_generate"], body.hide-ai #content_left .ai-entry.cos-space-mb-xs, body.hide-ai #content_left .result-op.c-container.new-pmd[tpl="ai_index"], body.hide-ai #content_left .result-op[tpl="ai_index"], body.hide-ai #content_left .result-op[tpl="wenda_generate"], body.hide-ai #content_left div[m-name^="mirror-san/app/wenda_generate"], body.hide-ai #content_left div[tpl="ai_ask"], body.hide-ai #content_left [class*="content-with-fold-switch"], body.hide-ai #content_left .cosc-card.dqa-layout, body.hide-ai #content_left [class*="baikan-card-header"], body.hide-ai #content_left .ai-entry, body.hide-ai #content_left .cosd-markdown-content, body.hide-ai #content_left .marklang, body.hide-ai #content_left .cos-accordion-panel-content, body.hide-ai #content_left [data-show="summary"], body.hide-ai #content_left [data-module="content"], body.hide-ai #content_left [data-module="header"]{display:none !important;}`,
+                        '#content_left [tpl="new_baikan_index"] [class*="follow-up_"],#content_left [tpl="new_baikan_index"] [class*="chat-input_"],#content_left [tpl="ai_index"] [class*="follow-up_"],#content_left [tpl="ai_index"] [class*="chat-input_"]{display:none !important;}',
                         '#page + #help,#page ~ #help{display:none !important;}',
                         '#rs_new,[tpl="app/rs"],div[tpl="app/rs"],div[m-name^="molecules/app/rs/"]{display:none !important;}',
                         `#${BAIDU_FLOAT_ROOT_ID}{position:fixed;right:20px;bottom:24px;z-index:2147483647;width:44px;height:44px;font-family:-apple-system,BlinkMacSystemFont,system-ui,Segoe UI,Roboto,Helvetica,Arial,sans-serif;transition:transform .18s ease,opacity .18s ease;will-change:transform,opacity;touch-action:none;user-select:none;-webkit-user-select:none;}`,
