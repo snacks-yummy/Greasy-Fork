@@ -2,6 +2,11 @@
 
 > 维护规则：按版本号 **从新到旧** 排列；新增版本必须插入到本文件最上方（紧跟在本规则之后）。
 
+## v1.13.120 — 诊断方案补全：点击trace细分clickDecision/ruleMatched/urlCleaned；诊断视图健康分；复制Markdown诊断报告；日志分段加载与错误指纹增强
+
+- **更新**：诊断方案补全：点击trace细分clickDecision/ruleMatched/urlCleaned；诊断视图健康分；复制Markdown诊断报告；日志分段加载与错误指纹增强
+- 代码行数：主脚本 23,344 → 23,348 行（+4 行）
+
 ## v1.13.119 — 修复AutoUnfold 1.3.87规则解析parseEmpty：安全解析器跳过fun:function自定义样式函数不执行，正常提取68个站点规则
 
 - **更新**：修复AutoUnfold 1.3.87规则解析parseEmpty：安全解析器跳过fun:function自定义样式函数不执行，正常提取68个站点规则

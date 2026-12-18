@@ -3,7 +3,7 @@
 // @namespace    https://github.com/snacks-yummy/Greasy-Fork
 // @supportURL   https://github.com/snacks-yummy/Greasy-Fork/issues
 // @homepageURL  https://github.com/snacks-yummy/Greasy-Fork
-// @version      1.13.119
+// @version      1.13.120
 // @author       零食怎么吃都不胖
 // @description  全站网页增强：新标签页打开/去重定向/短链还原/文本裸链转链接/网盘提取码识别填充/已访问变色统计/自动展开/通用登录遮挡/百度搜索增强（净化+深色+双列）/CSDN增强/广告与弹窗清理/登录辅助自动勾选/果核弹窗关闭/QQ邮箱VIP气泡清理/夸克弹窗关闭+广告引流屏蔽/百度网盘广告屏蔽/423down解锁弹窗屏蔽/置顶置底/设置面板与备份
 // @note         引用与致谢（参考脚本清单）：
@@ -1419,7 +1419,7 @@ let settingsPanelOpeningAt = 0;
             let smartRedirectAutoJumpDone = false;
 
             const SCRIPT_LABEL = '新标签页Pro·全站网页增强工具箱';
-const SCRIPT_VERSION = '1.13.119';
+const SCRIPT_VERSION = '1.13.120';
             const SCRIPT_INSTALL_URL = 'https://update.greasyfork.org/scripts/563215/%E6%96%B0%E6%A0%87%E7%AD%BE%E9%A1%B5Pro-%E5%85%A8%E7%AB%99%E7%BD%91%E9%A1%B5%E5%A2%9E%E5%BC%BA%E5%B7%A5%E5%85%B7%E7%AE%B1.user.js';
             const SCRIPT_INFO_URL = 'https://greasyfork.org/zh-CN/scripts/563215-%E6%96%B0%E6%A0%87%E7%AD%BE%E9%A1%B5pro-%E5%85%A8%E7%AB%99%E7%BD%91%E9%A1%B5%E5%A2%9E%E5%BC%BA%E5%B7%A5%E5%85%B7%E7%AE%B1';
             const SCRIPT_UPDATE_URL = (function() {
@@ -6522,6 +6522,7 @@ try { DebugLogger.info('settingsPanelV2Open', { durationMs: Date.now() - __openN
                             else if (act === 'copyFp') { try { copyTextToClipboard(el.getAttribute('data-fp') || ''); } catch (eFpCopy) {} }
                             else if (act === 'filterEvent') { currentView = 'debug'; state.level = 'error'; state.keyword = el.getAttribute('data-event') || ''; render(); }
                             else if (act === 'moreLogs') { state.renderLimit = Math.min(2000, state.renderLimit + 80); render(); }
+                            else if (act === 'copyMd') { try { var c5 = getCore(); if (c5) { var b5 = c5.exportBundle({ view: currentView }); var dg = []; try { dg = DiagnosticRegistry.run({ events: c5.snapshot(2000), core: c5 }); } catch (eDg) {} var ls = ['# 新标签页Pro 诊断报告', '', '- 版本：' + ((b5.env && b5.env.version) || ''), '- 页面：' + ((b5.env && b5.env.url) || ''), '- 生成时间：' + ((b5.env && b5.env.generatedAt) || ''), '', '## 模块诊断']; for (var i5 = 0; i5 < dg.length; i5++) ls.push('- ' + dg[i5].title + '：' + dg[i5].status + ' — ' + dg[i5].summary); ls.push('', '## 错误分组'); var eg5 = c5.snapshotErrorGroups(10); for (var j5 = 0; j5 < eg5.length; j5++) ls.push('- ' + eg5[j5].module + ' / ' + eg5[j5].event + ' × ' + eg5[j5].count); ls.push('', '## 最近事件'); var ev5 = c5.snapshot(20); for (var k5 = 0; k5 < ev5.length; k5++) ls.push('- ' + ev5[k5].level + ' ' + (ev5[k5].module || 'core') + ' ' + ev5[k5].event); copyTextToClipboard(ls.join('\n')); } } catch (eMd) {} }
                             else if (act === 'pause') { paused = !paused; render(); }
                         } catch (e) {}
                     });
@@ -6553,6 +6554,7 @@ try { DebugLogger.info('settingsPanelV2Open', { durationMs: Date.now() - __openN
                     var cls = (errors.length || adapterFail) ? 'err' : ((warns.length || adapterWarn) ? 'warn' : '');
                     var title = (errors.length || adapterFail) ? '发现需要处理的问题' : ((warns.length || adapterWarn) ? '发现需要关注的提示' : '当前页面诊断正常');
                     var adapterClass = function (st) { return st === 'fail' ? 'error' : (st === 'warn' ? 'warn' : ''); };
+                    var healthScore = Math.max(0, Math.min(100, 100 - adapterFail * 25 - adapterWarn * 10 - errors.length * 5));
                     var errGroups = (core && typeof core.snapshotErrorGroups === 'function') ? core.snapshotErrorGroups(10) : [];
                     var errGroupHtml = errGroups.map(function (g) { return `<div class="drow warn"><span class="mod">${esc(g.module || 'core')}</span><span class="ev"><b>${esc(g.event)}</b> × ${esc(String(g.count))}${g.message ? '<br><span style="color:#94a3b8">' + esc(g.message) + '</span>' : ''}<br><button class="dbtn" style="margin-top:5px" data-act="filterEvent" data-event="${esc(g.event || '')}">查看相关日志</button><button class="dbtn" style="margin-top:5px;margin-left:6px" data-act="copyFp" data-fp="${esc(g.fingerprint || '')}">复制指纹</button></span></div>`; }).join('');
                     var diagHtml = diag.map(function (x) {
@@ -6563,7 +6565,7 @@ try { DebugLogger.info('settingsPanelV2Open', { durationMs: Date.now() - __openN
 
                     }).join('');
                     var rows = events.slice(-6).reverse().map(function (x) { return `<div class="drow ${esc(x.level)}"><span class="time">${esc(fmtTime(x.ts))}</span><span class="mod">${esc(x.module || 'core')}</span><span class="ev">${esc(x.event)}</span></div>`; }).join('');
-                    return `<div class="dhero ${cls}"><div>${cls === 'err' ? '⛔' : (cls ? '⚠️' : '✅')}</div><div><b>${esc(title)}</b><small>${esc(location.hostname || '(空)')} · 版本 ${esc(typeof SCRIPT_VERSION !== 'undefined' ? SCRIPT_VERSION : '')} · 诊断内核 + 模块适配器</small></div></div><div class="dkpis"><div class="dkpi"><span>页面</span><b>${esc(location.hostname || '(空)')}</b></div><div class="dkpi"><span>结构化事件</span><b>${events.length}</b></div><div class="dkpi"><span>诊断模块 / 错误</span><b>${diag.length} / ${errors.length + adapterFail}</b></div></div><div class="dsection">模块诊断</div>${diagHtml || '<div class="dempty">暂无诊断适配器</div>'}<div class="dsection">错误分组</div>${errGroupHtml || '<div class="dempty">暂无错误记录</div>'}<div class="dsection">最近操作</div>${rows || '<div class="dempty">暂无诊断事件</div>'}<div style="margin-top:12px;display:flex;gap:8px;flex-wrap:wrap"><button class="dbtn" data-act="refresh">重新检查</button><button class="dbtn" data-act="copy">复制诊断报告</button></div><div class="dsection">说明</div><div style="color:#64748b;font-size:12px">当前为 第三阶段首批适配器：已接入新标签页策略、百度搜索增强、登录辅助、AutoUnfold；更多模块适配器将按计划接入。</div>`;
+                    return `<div class="dhero ${cls}"><div>${cls === 'err' ? '⛔' : (cls ? '⚠️' : '✅')}</div><div><b>${esc(title)}</b><small>${esc(location.hostname || '(空)')} · 版本 ${esc(typeof SCRIPT_VERSION !== 'undefined' ? SCRIPT_VERSION : '')} · 诊断内核 + 模块适配器</small></div></div><div class="dkpis"><div class="dkpi"><span>页面</span><b>${esc(location.hostname || '(空)')}</b></div><div class="dkpi"><span>结构化事件</span><b>${events.length}</b></div><div class="dkpi"><span>诊断模块 / 错误</span><b>${diag.length} / ${errors.length + adapterFail}</b></div></div><div class="dsection">健康分：${healthScore}</div><div class="dsection">模块诊断</div>${diagHtml || '<div class="dempty">暂无诊断适配器</div>'}<div class="dsection">错误分组</div>${errGroupHtml || '<div class="dempty">暂无错误记录</div>'}<div class="dsection">最近操作</div>${rows || '<div class="dempty">暂无诊断事件</div>'}<div style="margin-top:12px;display:flex;gap:8px;flex-wrap:wrap"><button class="dbtn" data-act="refresh">重新检查</button><button class="dbtn" data-act="copy">复制诊断报告</button><button class="dbtn" data-act="copyMd">复制 Markdown 报告</button></div><div class="dsection">说明</div><div style="color:#64748b;font-size:12px">当前为 第三阶段首批适配器：已接入新标签页策略、百度搜索增强、登录辅助、AutoUnfold；更多模块适配器将按计划接入。</div>`;
                 }
                 function renderDebug(core, events) {
                     var kw = String(state.keyword || '').trim().toLowerCase();
@@ -21969,6 +21971,7 @@ ModuleRegistry.define({ id: '423down-auto-login', name: '423down 自动登录', 
                     }
 
                     try { if (typeof DiagnosticCore !== 'undefined') DiagnosticCore.beginTrace('click', { href: String(href || '').slice(0, 200) }); } catch (eTrClick) {}
+                    try { if (typeof DiagnosticCore !== 'undefined') DiagnosticCore.emit({ tsNum: Date.now(), level: 'info', type: 'clickDecision', cat: 'newtab', data: { href: String(href || '').slice(0, 300), host: pageHost, target: a.getAttribute('target') } }); } catch (eTrEmit) {}
                     DebugLogger.info('click', () => ({
                         type: e.type,
                         href,
@@ -21994,6 +21997,7 @@ ModuleRegistry.define({ id: '423down-auto-login', name: '423down 自动登录', 
                         const repairedCleaned = repairDoubleSchemeUrl(cleaned);
                         if (repairedCleaned && repairedCleaned !== cleaned) cleaned = repairedCleaned;
                     }
+                    try { if (typeof DiagnosticCore !== 'undefined') { DiagnosticCore.emit({ tsNum: Date.now(), level: 'info', type: 'ruleMatched', cat: 'newtab', data: { provider: redirectMatch && redirectMatch.provider ? redirectMatch.provider : 'none', redirect: !!(redirectMatch && redirectMatch.target) } }); if (cleaned && cleaned !== href) DiagnosticCore.emit({ tsNum: Date.now(), level: 'info', type: 'urlCleaned', cat: 'newtab', data: { before: String(href || '').slice(0, 200), after: String(cleaned || '').slice(0, 200) } }); } } catch (eTrSteps) {}
                     if (!isManaged) {
                         if (!cleaned || cleaned === href) {
                             // 未管理链接且无重定向可清洗 → 标记为已管理，走新标签打开流程
