@@ -3,7 +3,7 @@
 // @namespace    https://github.com/snacks-yummy/Greasy-Fork
 // @supportURL   https://github.com/snacks-yummy/Greasy-Fork/issues
 // @homepageURL  https://github.com/snacks-yummy/Greasy-Fork
-// @version      1.13.125
+// @version      1.13.126
 // @author       零食怎么吃都不胖
 // @description  全站网页增强：新标签页打开/去重定向/短链还原/文本裸链转链接/网盘提取码识别填充/已访问变色统计/自动展开/通用登录遮挡/百度搜索增强（净化+深色+双列）/CSDN增强/广告与弹窗清理/登录辅助自动勾选/果核弹窗关闭/QQ邮箱VIP气泡清理/夸克弹窗关闭+广告引流屏蔽/百度网盘广告屏蔽/423down解锁弹窗屏蔽/置顶置底/设置面板与备份
 // @note         引用与致谢（参考脚本清单）：
@@ -1419,7 +1419,7 @@ let settingsPanelOpeningAt = 0;
             let smartRedirectAutoJumpDone = false;
 
             const SCRIPT_LABEL = '新标签页Pro·全站网页增强工具箱';
-const SCRIPT_VERSION = '1.13.125';
+const SCRIPT_VERSION = '1.13.126';
             const SCRIPT_INSTALL_URL = 'https://update.greasyfork.org/scripts/563215/%E6%96%B0%E6%A0%87%E7%AD%BE%E9%A1%B5Pro-%E5%85%A8%E7%AB%99%E7%BD%91%E9%A1%B5%E5%A2%9E%E5%BC%BA%E5%B7%A5%E5%85%B7%E7%AE%B1.user.js';
             const SCRIPT_INFO_URL = 'https://greasyfork.org/zh-CN/scripts/563215-%E6%96%B0%E6%A0%87%E7%AD%BE%E9%A1%B5pro-%E5%85%A8%E7%AB%99%E7%BD%91%E9%A1%B5%E5%A2%9E%E5%BC%BA%E5%B7%A5%E5%85%B7%E7%AE%B1';
             const SCRIPT_UPDATE_URL = (function() {
@@ -13922,7 +13922,22 @@ upsertStyleText('newtab-pro-baidu-ai-expanded-style',
                         `body.${BAIDU_DARK_BODY_CLASS} #content_left .result-op[tpl="search_topic_video"] .content_3LO1E,body.${BAIDU_DARK_BODY_CLASS} #content_left .result-op[tpl="search_topic_video"] .content_3LO1E *{color:var(--ntp-dark-text) !important;}`,
                         `body.${BAIDU_DARK_BODY_CLASS} #content_left .result-op[tpl="search_topic_video"] .footer_1R38X,body.${BAIDU_DARK_BODY_CLASS} #content_left .result-op[tpl="search_topic_video"] .footer_1R38X *,body.${BAIDU_DARK_BODY_CLASS} #content_left .result-op[tpl="search_topic_video"] .interact__skny,body.${BAIDU_DARK_BODY_CLASS} #content_left .result-op[tpl="search_topic_video"] .interact__skny *{color:var(--ntp-dark-text-secondary) !important;text-shadow:none !important;}`,
                         `body.${BAIDU_DARK_BODY_CLASS} #content_left .result-op[tpl="search_topic_video"] .icon_2g_xA{color:var(--ntp-dark-text-secondary) !important;opacity:1 !important;filter:drop-shadow(0 0 1px rgba(0,0,0,0.6)) !important;}`,
-                        `body.${BAIDU_DARK_BODY_CLASS} #content_left .c-container{color:var(--ntp-dark-text) !important;}`,
+                                                // 同步自参考脚本 1.72：通用下拉选项/电视节目表/日历深色样式
+                        `body.${BAIDU_DARK_BODY_CLASS} .cos-cascader-option { color: #e8e6e3 !important; background-color: #2c2c2c !important; }`,
+                        `body.${BAIDU_DARK_BODY_CLASS} .cos-cascader-option:hover, body.${BAIDU_DARK_BODY_CLASS} .cos-cascader-option-mark:hover { background-color: #4d5154 !important; color: #fff !important; }`,
+                        `body.${BAIDU_DARK_BODY_CLASS} .cos-cascader-option-text { color: #e8e6e3 !important; }`,
+                        `body.${BAIDU_DARK_BODY_CLASS} .cos-select-option { color: #e8e6e3 !important; background-color: #2c2c2c !important; }`,
+                        `body.${BAIDU_DARK_BODY_CLASS} .cos-select-option:hover { background-color: #4d5154 !important; color: #fff !important; }`,
+                        `body.${BAIDU_DARK_BODY_CLASS} .cos-select-option-selected { background-color: #4e6ef2 !important; color: #fff !important; }`,
+                        `body.${BAIDU_DARK_BODY_CLASS} .cos-select-entry-placeholder, body.${BAIDU_DARK_BODY_CLASS} .cos-select-entry-text { color: #e8e6e3 !important; }`,
+                        `body.${BAIDU_DARK_BODY_CLASS} #content_left [tpl="yl_vd_playbill"] .cos-table-main { background-color: #252525 !important; color: #e8e6e3 !important; }`,
+                        `body.${BAIDU_DARK_BODY_CLASS} #content_left [tpl="yl_vd_playbill"] .cos-table-td { background: #252525 !important; color: #e8e6e3 !important; border-color: #444 !important; }`,
+                        `body.${BAIDU_DARK_BODY_CLASS} #content_left [tpl="yl_vd_playbill"] .cos-table-striped .cos-table-body-tr:nth-child(odd) .cos-table-td { background: #2c2c2c !important; }`,
+                        `body.${BAIDU_DARK_BODY_CLASS} #content_left [tpl="yl_vd_playbill"] .cos-table-td-content { color: #e8e6e3 !important; text-shadow: none !important; }`,
+                        `body.${BAIDU_DARK_BODY_CLASS} .calendar-prev-month_mlSD9, body.${BAIDU_DARK_BODY_CLASS} .calendar-next-month_67Qbg { color: #e8e6e3 !important; }`,
+                        `body.${BAIDU_DARK_BODY_CLASS} .calender-box_3bBIx .calendar-tab_YVB65 .calendar-tab-box_3pHF1 .calendar-tab-content_3SYFq, body.${BAIDU_DARK_BODY_CLASS} .calender-box_3bBIx .calendar-tab_YVB65 .calendar-tab-box_3pHF1 .calendar-tab-content_3SYFq * { color: #e8e6e3 !important; }`,
+                        `body.${BAIDU_DARK_BODY_CLASS} .calendar_1ggIJ .wrap_4tS72 .month-item_4SUiq .month-day_3eicC .month-day-text_2WHEx { color: #e8e6e3 !important; }`,
+`body.${BAIDU_DARK_BODY_CLASS} #content_left .c-container{color:var(--ntp-dark-text) !important;}`,
                         `body.${BAIDU_DARK_BODY_CLASS} #content_left .c-container span{color:var(--ntp-dark-text) !important;}`,
                         `body.${BAIDU_DARK_BODY_CLASS} #content_left .c-container p{color:var(--ntp-dark-text) !important;}`,
                         `body.${BAIDU_DARK_BODY_CLASS} #page .leftArrow_ag-Qe,body.${BAIDU_DARK_BODY_CLASS} #page .rightArrow_2RcSz{filter:invert(1) brightness(1.2) !important;}`,
