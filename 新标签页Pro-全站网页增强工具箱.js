@@ -3,7 +3,7 @@
 // @namespace    https://github.com/snacks-yummy/Greasy-Fork
 // @supportURL   https://github.com/snacks-yummy/Greasy-Fork/issues
 // @homepageURL  https://github.com/snacks-yummy/Greasy-Fork
-// @version      1.13.129
+// @version      1.13.130
 // @author       零食怎么吃都不胖
 // @description  全站网页增强：新标签页打开/去重定向/短链还原/文本裸链转链接/网盘提取码识别填充/已访问变色统计/自动展开/通用登录遮挡/百度搜索增强（净化+深色+双列）/CSDN增强/广告与弹窗清理/登录辅助自动勾选/果核弹窗关闭/QQ邮箱VIP气泡清理/夸克弹窗关闭+广告引流屏蔽/百度网盘广告屏蔽/423down解锁弹窗屏蔽/置顶置底/设置面板与备份
 // @note         引用与致谢（参考脚本清单）：
@@ -1419,7 +1419,7 @@ let settingsPanelOpeningAt = 0;
             let smartRedirectAutoJumpDone = false;
 
             const SCRIPT_LABEL = '新标签页Pro·全站网页增强工具箱';
-const SCRIPT_VERSION = '1.13.129';
+const SCRIPT_VERSION = '1.13.130';
             const SCRIPT_INSTALL_URL = 'https://update.greasyfork.org/scripts/563215/%E6%96%B0%E6%A0%87%E7%AD%BE%E9%A1%B5Pro-%E5%85%A8%E7%AB%99%E7%BD%91%E9%A1%B5%E5%A2%9E%E5%BC%BA%E5%B7%A5%E5%85%B7%E7%AE%B1.user.js';
             const SCRIPT_INFO_URL = 'https://greasyfork.org/zh-CN/scripts/563215-%E6%96%B0%E6%A0%87%E7%AD%BE%E9%A1%B5pro-%E5%85%A8%E7%AB%99%E7%BD%91%E9%A1%B5%E5%A2%9E%E5%BC%BA%E5%B7%A5%E5%85%B7%E7%AE%B1';
             const SCRIPT_UPDATE_URL = (function() {
@@ -5406,8 +5406,29 @@ listEl.innerHTML = `<div class="nsp-listScroll">${panContent}</div>`;
                         if (!listEl) return;
                         try {
                             if (summary) {
+                                let totalEntries = 0, totalVisits = 0;
+                                const siteCountMap = new Map();
+                                try {
+                                    ensureVisitedLinkStateLoaded();
+                                    const allEntries = getVisitedEntriesSorted();
+                                    totalEntries = allEntries.length;
+                                    for (let i = 0; i < allEntries.length; i++) {
+                                        totalVisits += VisitedLinkState.counts.get(allEntries[i][0]) || 1;
+                                        let host = '';
+                                        const k = String(allEntries[i][0] || '');
+                                        const sep = k.indexOf('|');
+                                        if (sep > 0 && k.slice(0, sep).indexOf('://') === -1) host = k.slice(0, sep);
+                                        else { try { host = new URL(k).hostname; } catch (eHost) { host = ''; } }
+                                        if (host) siteCountMap.set(host, (siteCountMap.get(host) || 0) + 1);
+                                    }
+                                } catch (eAgg) {}
+                                let topSite = '';
+                                siteCountMap.forEach(function (cnt, host) { if (!topSite || cnt > siteCountMap.get(topSite)) topSite = host; });
+                                let summaryText = `已访问记录 ${totalEntries} 条，累计访问 ${totalVisits} 次`;
+                                if (siteCountMap.size) summaryText += `，站点 ${siteCountMap.size} 个` + (topSite ? `（最多：${topSite}）` : '');
                                 const s = getGreasyForkVisitSummary();
-                                summary.textContent = s && s.totalVisits ? `GreasyFork：已访问脚本 ${s.totalScripts} 个，总访问次数 ${s.totalVisits}${s.last ? `，最近 ${formatDateTimeForDisplay(new Date(s.last))}` : ''}` : '';
+                                if (s && s.totalVisits) summaryText += `；GreasyFork：已访问脚本 ${s.totalScripts} 个，总访问次数 ${s.totalVisits}${s.last ? `，最近 ${formatDateTimeForDisplay(new Date(s.last))}` : ''}`;
+                                summary.textContent = summaryText;
                             }
 const searchElB = root.querySelector('[data-role="visitedStatsSearch"]');
 const allVisited = buildVisitedItemsV2(searchElB ? searchElB.value : '', 3000);
