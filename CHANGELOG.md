@@ -2,6 +2,11 @@
 
 > 维护规则：按版本号 **从新到旧** 排列；新增版本必须插入到本文件最上方（紧跟在本规则之后）。
 
+## v1.13.132 — 已访问链接显示与一致性最终批：跨标签清空同步、tombstone时间戳判断、GreasyFork stats base+delta并发合并；显示样式模式color/underline/muted、颜色与样式预览、站点Top5条形排行、单条记录显示GreasyFork次数；新增显示模式回归测试
+
+- **更新**：已访问链接显示与一致性最终批：跨标签清空同步、tombstone时间戳判断、GreasyFork stats base+delta并发合并；显示样式模式color/underline/muted、颜色与样式预览、站点Top5条形排行、单条记录显示GreasyFork次数；新增显示模式回归测试
+- 代码行数：主脚本 23,130 → 23,228 行（+98 行）
+
 ## v1.13.131 — 已访问链接Phase 3收尾：跨标签flush基于baseCounts+本地delta精确合并并保留删除tombstone；新增visitedLinkColorAutoAdjust颜色冲突自动换色开关与设置UI；新增跨标签计数合并回归测试
 
 - **更新**：已访问链接Phase 3收尾：跨标签flush基于baseCounts+本地delta精确合并并保留删除tombstone；新增visitedLinkColorAutoAdjust颜色冲突自动换色开关与设置UI；新增跨标签计数合并回归测试

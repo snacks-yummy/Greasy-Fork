@@ -3,7 +3,7 @@
 // @namespace    https://github.com/snacks-yummy/Greasy-Fork
 // @supportURL   https://github.com/snacks-yummy/Greasy-Fork/issues
 // @homepageURL  https://github.com/snacks-yummy/Greasy-Fork
-// @version      1.13.131
+// @version      1.13.132
 // @author       零食怎么吃都不胖
 // @description  全站网页增强：新标签页打开/去重定向/短链还原/文本裸链转链接/网盘提取码识别填充/已访问变色统计/自动展开/通用登录遮挡/百度搜索增强（净化+深色+双列）/CSDN增强/广告与弹窗清理/登录辅助自动勾选/果核弹窗关闭/QQ邮箱VIP气泡清理/夸克弹窗关闭+广告引流屏蔽/百度网盘广告屏蔽/423down解锁弹窗屏蔽/置顶置底/设置面板与备份
 // @note         引用与致谢（参考脚本清单）：
@@ -654,6 +654,7 @@
                 copyCurrentUrlHotkeyCustom: '',
                 visitedLinkColorEnabled: true,
                 visitedLinkColor: '#8b5cf6',
+                visitedLinkDisplayMode: 'color',
                 visitedLinkColorAutoAdjust: true,
                 visitedLinkHistoryScope: 'global',
                 greasyForkVisitStatsEnabled: true,
@@ -808,6 +809,12 @@
                 ['site', '当前站点（推荐）'],
             ];
 
+            const VISITED_LINK_DISPLAY_MODE_OPTIONS = [
+                ['color', '仅变色（默认）'],
+                ['underline', '变色 + 下划线'],
+                ['muted', '变色 + 弱化透明度'],
+            ];
+
             const SUBDOMAIN_AS_EXTERNAL_MODE_OPTIONS = [
                 ['off', '子域名视为站内（默认）'],
                 ['on', '子域名视为站外'],
@@ -936,6 +943,7 @@
                     ['select', 'passiveTipDurationMs', '无感提示显示时长', '控制无感提示的停留时间，时长越长越容易注意，但也更占屏幕。', PASSIVE_TIP_DURATION_OPTIONS, { icon: '⏱' }],
                     ['toggle', 'visitedLinkColorEnabled', '已访问链接变色', '对已访问过的链接标题进行变色处理，仅对脚本管理过的链接生效。', { icon: '🎨' }],
                     ['select', 'visitedLinkColor', '已访问链接颜色', '选择已访问链接的标题颜色。', VISITED_LINK_COLOR_OPTIONS, { icon: '🎨' }],
+                    ['select', 'visitedLinkDisplayMode', '已访问链接显示样式', '选择已访问链接的展示方式；下划线/弱化透明度仅作用于脚本记录过的链接。', VISITED_LINK_DISPLAY_MODE_OPTIONS, { icon: '🎨' }],
                     ['toggle', 'visitedLinkColorAutoAdjust', '颜色冲突时自动换色', '开启后若所选颜色与页面链接颜色过近，会自动改用预设颜色并提示；关闭则强制使用所选颜色。', { icon: '🎨' }],
                     ['select', 'visitedLinkHistoryScope', '已访问记录范围', '控制“已访问”记录是否按站点隔离。按站点更符合直觉且更隐私友好。', VISITED_LINK_HISTORY_SCOPE_OPTIONS, { icon: '🧭' }],
                     ['toggle', 'greasyForkVisitStatsEnabled', 'GreasyFork 脚本访问统计', '记录 GreasyFork 脚本详情页访问次数，并在“已访问链接统计”中展示。', { icon: '📊' }],
@@ -1421,7 +1429,7 @@ let settingsPanelOpeningAt = 0;
             let smartRedirectAutoJumpDone = false;
 
             const SCRIPT_LABEL = '新标签页Pro·全站网页增强工具箱';
-const SCRIPT_VERSION = '1.13.131';
+const SCRIPT_VERSION = '1.13.132';
             const SCRIPT_INSTALL_URL = 'https://update.greasyfork.org/scripts/563215/%E6%96%B0%E6%A0%87%E7%AD%BE%E9%A1%B5Pro-%E5%85%A8%E7%AB%99%E7%BD%91%E9%A1%B5%E5%A2%9E%E5%BC%BA%E5%B7%A5%E5%85%B7%E7%AE%B1.user.js';
             const SCRIPT_INFO_URL = 'https://greasyfork.org/zh-CN/scripts/563215-%E6%96%B0%E6%A0%87%E7%AD%BE%E9%A1%B5pro-%E5%85%A8%E7%AB%99%E7%BD%91%E9%A1%B5%E5%A2%9E%E5%BC%BA%E5%B7%A5%E5%85%B7%E7%AE%B1';
             const SCRIPT_UPDATE_URL = (function() {
@@ -2142,7 +2150,7 @@ const SCRIPT_VERSION = '1.13.131';
                 map: new Map(),
                 counts: new Map(),
                 baseCounts: new Map(),
-                removedKeys: new Set(),
+                removedKeys: new Map(),
                 saveTimer: 0,
                 dirty: false,
                 sortedDirty: true,
@@ -2151,6 +2159,7 @@ const SCRIPT_VERSION = '1.13.131';
             const GreasyForkVisitStatsState = {
                 loaded: false,
                 data: null,
+                baseCounts: new Map(),
                 saveTimer: 0,
                 dirty: false,
             };
@@ -2195,6 +2204,8 @@ const SCRIPT_VERSION = '1.13.131';
                 const next = GreasyForkVisitStatsState.data;
                 next.t = typeof data.t === 'number' ? data.t : 0;
                 next.scripts = nextScripts;
+                GreasyForkVisitStatsState.baseCounts = new Map();
+                Object.keys(nextScripts).forEach(function (sid) { GreasyForkVisitStatsState.baseCounts.set(sid, nextScripts[sid][0] || 0); });
                 if (summaryRaw) {
                     next.summary = {
                         totalScripts: typeof summaryRaw.totalScripts === 'number' ? summaryRaw.totalScripts : 0,
@@ -2237,8 +2248,42 @@ const SCRIPT_VERSION = '1.13.131';
                 ensureGreasyForkVisitStatsLoaded();
                 const data = GreasyForkVisitStatsState.data;
                 if (!data) return;
-                data.t = Date.now();
-                try { setValue(GREASYFORK_VISIT_STATS_STORAGE_KEY, data); } catch (e) { DebugLogger.silentError('flushGreasyForkVisitStatsToSto', e); }
+                let storedRaw = null;
+                try { storedRaw = getValue(GREASYFORK_VISIT_STATS_STORAGE_KEY, null); } catch (eRead) { storedRaw = null; }
+                const storedScripts = storedRaw && storedRaw.scripts && typeof storedRaw.scripts === 'object' ? storedRaw.scripts : {};
+                const merged = {};
+                Object.keys(storedScripts).forEach(function (id) {
+                    if (!/^\d+$/.test(id)) return;
+                    const it = storedScripts[id];
+                    let c = 0, first = 0, last = 0;
+                    if (Array.isArray(it)) { c = typeof it[0] === 'number' ? it[0] : 0; first = typeof it[1] === 'number' ? it[1] : 0; last = typeof it[2] === 'number' ? it[2] : 0; }
+                    else if (it && typeof it === 'object') { c = typeof it.c === 'number' ? it.c : 0; first = typeof it.first === 'number' ? it.first : 0; last = typeof it.last === 'number' ? it.last : 0; }
+                    if (c && last) merged[id] = [c, first || last, last];
+                });
+                Object.keys(data.scripts || {}).forEach(function (id) {
+                    const local = data.scripts[id];
+                    if (!Array.isArray(local)) return;
+                    const localCount = local[0] || 0;
+                    const base = GreasyForkVisitStatsState.baseCounts.get(id) || 0;
+                    const delta = Math.max(0, localCount - base);
+                    const stored = merged[id];
+                    const storedCount = stored ? stored[0] : 0;
+                    const first = stored && stored[1] && local[1] ? Math.min(stored[1], local[1]) : (stored ? stored[1] : local[1] || local[2] || 0);
+                    const last = Math.max(stored ? stored[2] || 0 : 0, local[2] || 0);
+                    merged[id] = [storedCount + delta, first, last];
+                });
+                let ids = Object.keys(merged);
+                if (ids.length > 3000) {
+                    ids.sort(function (a, b) { return (merged[a][2] || 0) - (merged[b][2] || 0); });
+                    for (let i = 0; i < ids.length - 3000; i++) delete merged[ids[i]];
+                    ids = Object.keys(merged);
+                }
+                const nextData = { v: 1, t: Date.now(), scripts: merged, summary: { totalScripts: 0, totalVisits: 0, first: 0, last: 0 } };
+                recomputeGreasyForkSummary(nextData);
+                try { setValue(GREASYFORK_VISIT_STATS_STORAGE_KEY, nextData); } catch (eWrite) { DebugLogger.silentError('flushGreasyForkVisitStatsToSto', eWrite); }
+                GreasyForkVisitStatsState.data = nextData;
+                GreasyForkVisitStatsState.baseCounts = new Map();
+                ids.forEach(function (id) { GreasyForkVisitStatsState.baseCounts.set(id, merged[id][0] || 0); });
             }
 
             function scheduleFlushGreasyForkVisitStats() {
@@ -2344,20 +2389,36 @@ const SCRIPT_VERSION = '1.13.131';
                 const items = raw && typeof raw === 'object' && Array.isArray(raw.items) ? raw.items : [];
                 ensureVisitedLinkStateLoaded();
                 let changed = false;
-                for (let i = 0; i < items.length; i++) {
-                    const it = items[i];
-                    if (!it || !Array.isArray(it)) continue;
-                    const key = String(it[0] || '').trim();
-                    const t = typeof it[1] === 'number' ? it[1] : 0;
-                    const n = typeof it[2] === 'number' && it[2] > 0 ? Math.floor(it[2]) : 1;
-                    if (!key || !t) continue;
-                    const cur = VisitedLinkState.map.get(key);
-                    const oldBase = VisitedLinkState.baseCounts.get(key) || 0;
-                    const localCount = VisitedLinkState.counts.get(key) || 0;
-                    const localDelta = Math.max(0, localCount - oldBase);
-                    const nextCount = Math.max(1, n + localDelta);
-                    if (!cur || t > cur) { VisitedLinkState.map.set(key, t); VisitedLinkState.counts.set(key, nextCount); VisitedLinkState.baseCounts.set(key, n); changed = true; }
-                    else if (nextCount !== localCount || n !== oldBase) { VisitedLinkState.counts.set(key, nextCount); VisitedLinkState.baseCounts.set(key, n); changed = true; }
+                if (items.length === 0) {
+                    // 远端清空记录：本地同步清空，避免之后 flush 复活旧记录
+                    if (VisitedLinkState.map.size || VisitedLinkState.counts.size || VisitedLinkState.removedKeys.size) {
+                        VisitedLinkState.map.clear();
+                        VisitedLinkState.counts.clear();
+                        VisitedLinkState.baseCounts.clear();
+                        VisitedLinkState.removedKeys.clear();
+                        changed = true;
+                    }
+                } else {
+                    for (let i = 0; i < items.length; i++) {
+                        const it = items[i];
+                        if (!it || !Array.isArray(it)) continue;
+                        const key = String(it[0] || '').trim();
+                        const t = typeof it[1] === 'number' ? it[1] : 0;
+                        const n = typeof it[2] === 'number' && it[2] > 0 ? Math.floor(it[2]) : 1;
+                        if (!key || !t) continue;
+                        if (VisitedLinkState.removedKeys.has(key)) {
+                            const delAt = VisitedLinkState.removedKeys.get(key) || 0;
+                            if (t > delAt) VisitedLinkState.removedKeys.delete(key);
+                            else continue;
+                        }
+                        const cur = VisitedLinkState.map.get(key);
+                        const oldBase = VisitedLinkState.baseCounts.get(key) || 0;
+                        const localCount = VisitedLinkState.counts.get(key) || 0;
+                        const localDelta = Math.max(0, localCount - oldBase);
+                        const nextCount = Math.max(1, n + localDelta);
+                        if (!cur || t > cur) { VisitedLinkState.map.set(key, t); VisitedLinkState.counts.set(key, nextCount); VisitedLinkState.baseCounts.set(key, n); changed = true; }
+                        else if (nextCount !== localCount || n !== oldBase) { VisitedLinkState.counts.set(key, nextCount); VisitedLinkState.baseCounts.set(key, n); changed = true; }
+                    }
                 }
                 if (!changed) return;
                 VisitedLinkState.sortedDirty = true;
@@ -2378,29 +2439,31 @@ const SCRIPT_VERSION = '1.13.131';
                 ensureGreasyForkVisitStatsLoaded();
                 const cur = GreasyForkVisitStatsState.data;
                 if (!cur) return;
-                const scripts = incoming.scripts && typeof incoming.scripts === 'object' ? incoming.scripts : {};
+                const incomingScripts = incoming.scripts && typeof incoming.scripts === 'object' ? incoming.scripts : {};
+                if (Object.keys(incomingScripts).length === 0) {
+                    cur.scripts = {};
+                    cur.summary = { totalScripts: 0, totalVisits: 0, first: 0, last: 0 };
+                    GreasyForkVisitStatsState.baseCounts = new Map();
+                    return;
+                }
                 let changed = false;
-                Object.keys(scripts).forEach(function (id) {
+                Object.keys(incomingScripts).forEach(function (id) {
                     if (!/^\d+$/.test(id)) return;
-                    const it = scripts[id];
+                    const it = incomingScripts[id];
                     let c = 0, first = 0, last = 0;
-                    if (Array.isArray(it)) {
-                        c = typeof it[0] === 'number' ? it[0] : 0;
-                        first = typeof it[1] === 'number' ? it[1] : 0;
-                        last = typeof it[2] === 'number' ? it[2] : 0;
-                    } else if (it && typeof it === 'object') {
-                        c = typeof it.c === 'number' ? it.c : 0;
-                        first = typeof it.first === 'number' ? it.first : 0;
-                        last = typeof it.last === 'number' ? it.last : 0;
-                    }
+                    if (Array.isArray(it)) { c = typeof it[0] === 'number' ? it[0] : 0; first = typeof it[1] === 'number' ? it[1] : 0; last = typeof it[2] === 'number' ? it[2] : 0; }
+                    else if (it && typeof it === 'object') { c = typeof it.c === 'number' ? it.c : 0; first = typeof it.first === 'number' ? it.first : 0; last = typeof it.last === 'number' ? it.last : 0; }
                     if (!c || !last) return;
                     if (!first) first = last;
+                    const oldBase = GreasyForkVisitStatsState.baseCounts.get(id) || 0;
                     const old = cur.scripts[id];
-                    if (!old) { cur.scripts[id] = [c, first, last]; changed = true; return; }
-                    const nc = Math.max(old[0] || 0, c);
-                    const nf = old[1] && first ? Math.min(old[1], first) : (old[1] || first);
-                    const nl = Math.max(old[2] || 0, last);
-                    if (nc !== old[0] || nf !== old[1] || nl !== old[2]) { cur.scripts[id] = [nc, nf, nl]; changed = true; }
+                    const localCount = old ? (old[0] || 0) : 0;
+                    const localDelta = Math.max(0, localCount - oldBase);
+                    const nc = c + localDelta;
+                    const nf = old && old[1] && first ? Math.min(old[1], first) : (old && old[1] ? old[1] : first);
+                    const nl = Math.max(old && old[2] ? old[2] : 0, last);
+                    GreasyForkVisitStatsState.baseCounts.set(id, c);
+                    if (!old || nc !== old[0] || nf !== old[1] || nl !== old[2]) { cur.scripts[id] = [nc, nf, nl]; changed = true; }
                 });
                 if (changed) recomputeGreasyForkSummary(cur);
             }
@@ -2490,7 +2553,11 @@ const SCRIPT_VERSION = '1.13.131';
                     VisitedLinkState.colorTipShown = true;
                     try { showPassiveTip('已访问链接颜色与页面链接颜色过近，已自动改用 ' + color, 'warn'); } catch (eTip) {}
                 }
-                const css = `a[${managedAttr}][${VISITED_ELIGIBLE_ATTR}="1"]:visited{color:${color} !important;}a[${VISITED_ATTR}="1"][${VISITED_ELIGIBLE_ATTR}="1"],a[${VISITED_ATTR}="1"][${VISITED_ELIGIBLE_ATTR}="1"] *{color:${color} !important;}`;
+                const displayMode = String((currentSettings && currentSettings.visitedLinkDisplayMode) || 'color').toLowerCase();
+                let visitedExtraCss = '';
+                if (displayMode === 'underline') visitedExtraCss = `a[${VISITED_ATTR}="1"][${VISITED_ELIGIBLE_ATTR}="1"]{text-decoration-line:underline !important;text-decoration-style:solid !important;text-underline-offset:2px !important;text-decoration-color:${color} !important;}`;
+                else if (displayMode === 'muted') visitedExtraCss = `a[${VISITED_ATTR}="1"][${VISITED_ELIGIBLE_ATTR}="1"]{opacity:0.62 !important;}a[${VISITED_ATTR}="1"][${VISITED_ELIGIBLE_ATTR}="1"]:hover{opacity:1 !important;}`;
+                const css = `a[${managedAttr}][${VISITED_ELIGIBLE_ATTR}="1"]:visited{color:${color} !important;}a[${VISITED_ATTR}="1"][${VISITED_ELIGIBLE_ATTR}="1"],a[${VISITED_ATTR}="1"][${VISITED_ELIGIBLE_ATTR}="1"] *{color:${color} !important;}` + visitedExtraCss;
                 if (existing && existing.textContent === css) return;
                 const style = existing || document.createElement('style');
                 style.id = styleId;
@@ -2595,7 +2662,6 @@ const SCRIPT_VERSION = '1.13.131';
                     VisitedLinkState.map.clear();
                     VisitedLinkState.counts = keptCounts;
                     VisitedLinkState.baseCounts = keptBaseCounts;
-                    VisitedLinkState.baseCounts = new Map(keptCounts);
                     for (let i = Math.max(0, entries.length - 3000); i < entries.length; i++) VisitedLinkState.map.set(entries[i][0], entries[i][1]);
                     VisitedLinkState.sortedDirty = true;
                     VisitedLinkState.sortedEntries = null;
@@ -4859,7 +4925,7 @@ settingsPanelOpeningAt = Date.now();
                     return rows;
                 };
                 const renderVisitedSectionV2 = () =>
-                    `<div class="nsp-subCard" data-role="visitedSection"><div class="nsp-subHead"><div><div class="nsp-subTitle">📊 已访问链接统计（用于“已访问变色”）</div><div class="nsp-subDesc" data-role="visitedStatsSummary"></div></div><div class="nsp-toolbar" style="margin-top:0;"><div class="nsp-search nsp-searchSm"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.2-3.2"/></svg><input data-role="visitedStatsSearch" placeholder="搜索链接或站点" spellcheck="false"></div><button class="nsp-btn nsp-btnTiny" type="button" data-action="visitedClear">清空记录</button><button class="nsp-btn nsp-btnTiny" type="button" data-action="visitedCopyJson">复制为 JSON</button></div></div><div data-role="visitedList"><div class="nsp-empty">正在加载…</div></div><div class="nsp-muted" style="margin-top:8px;">提示：记录会自动去除 #hash 与常见追踪参数，并最多保留约 180 天。</div></div>`;
+                    `<div class="nsp-subCard" data-role="visitedSection"><div class="nsp-subHead"><div><div class="nsp-subTitle">📊 已访问链接统计（用于“已访问变色”）</div><div class="nsp-subDesc" data-role="visitedStatsSummary"></div></div><div class="nsp-toolbar" style="margin-top:0;"><div class="nsp-search nsp-searchSm"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.2-3.2"/></svg><input data-role="visitedStatsSearch" placeholder="搜索链接或站点" spellcheck="false"></div><button class="nsp-btn nsp-btnTiny" type="button" data-action="visitedClear">清空记录</button><button class="nsp-btn nsp-btnTiny" type="button" data-action="visitedCopyJson">复制为 JSON</button></div></div><div data-role="visitedDisplayPreview" class="nsp-muted" style="margin:4px 0 8px;"></div><div data-role="visitedSiteTop" style="margin:0 0 8px;"></div><div data-role="visitedList"><div class="nsp-empty">正在加载…</div></div><div class="nsp-muted" style="margin-top:8px;">提示：记录会自动去除 #hash 与常见追踪参数，并最多保留约 180 天。</div></div>`;
                 const renderPanSectionV2 = () => {
                     const makeBlock = (mode, label, searchRole, countRole, exportAction, copyAction, clearAction) =>
                         `<div class="nsp-subCard" data-pan-block="${mode}"><div class="nsp-subHead"><div class="nsp-subTitle">${label}<span class="nsp-countBadge" data-role="${countRole}">0</span></div><div class="nsp-toolbar" style="margin-top:0;"><div class="nsp-search nsp-searchSm"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.2-3.2"/></svg><input data-role="${searchRole}" placeholder="搜索网盘/链接/提取码" spellcheck="false"></div><select class="nsp-select nsp-selectSm" data-role="panExportFormat"><option value="text">TXT</option><option value="md">MD</option><option value="csv">CSV</option><option value="json">JSON</option></select><label class="nsp-check"><input type="checkbox" data-role="panBatchDedup" checked>去重</label><label class="nsp-check"><input type="checkbox" data-role="panBatchWithCode" checked>含码</label><button class="nsp-btn nsp-btnTiny" type="button" data-action="${copyAction}">批量复制</button><button class="nsp-btn nsp-btnTiny" type="button" data-action="${exportAction}">导出</button><button class="nsp-btn nsp-btnTiny nsp-btnDanger" type="button" data-action="${clearAction}">清空</button></div></div><div data-role="${mode === 'history' ? 'panHistoryList' : 'panFavoritesList'}"><div class="nsp-empty">正在加载…</div></div></div>`;
@@ -5437,44 +5503,76 @@ listEl.innerHTML = `<div class="nsp-listScroll">${panContent}</div>`;
                     const renderVisitedListV2 = (items) => {
                         if (!items.length) return '<div class="nsp-empty">暂无已访问记录。</div>';
                         if (currentDensityV2 === 'compact') {
-                            const rows = items.map((it) => `<tr><td>${escapeText(formatDateTimeForDisplay(new Date(it.t)))}</td><td>${escapeText(it.site || '-')}</td><td title="${escapeText(it.url)}">${escapeText(shortenV2(it.url, 70))}</td><td>${it.count == null ? '-' : escapeText(it.count)}</td><td class="nsp-opsCell"><button class="nsp-btn nsp-btnTiny" type="button" data-action="visitedOpen" data-url="${escapeText(it.url)}">打开</button><button class="nsp-btn nsp-btnTiny" type="button" data-action="visitedCopy" data-url="${escapeText(it.url)}">复制</button><button class="nsp-btn nsp-btnTiny" type="button" data-action="visitedRemove" data-key="${escapeText(it.key)}">删除</button></td></tr>`).join('');
+                            const rows = items.map((it) => `<tr><td>${escapeText(formatDateTimeForDisplay(new Date(it.t)))}</td><td>${escapeText(it.site || '-')}</td><td title="${escapeText(it.url)}">${escapeText(shortenV2(it.url, 70))}</td><td>${it.count == null ? '-' : escapeText(it.count)}${it.gfCount ? ` / GF ${escapeText(it.gfCount)}` : ''}</td><td class="nsp-opsCell"><button class="nsp-btn nsp-btnTiny" type="button" data-action="visitedOpen" data-url="${escapeText(it.url)}">打开</button><button class="nsp-btn nsp-btnTiny" type="button" data-action="visitedCopy" data-url="${escapeText(it.url)}">复制</button><button class="nsp-btn nsp-btnTiny" type="button" data-action="visitedRemove" data-key="${escapeText(it.key)}">删除</button></td></tr>`).join('');
                             return `<div class="nsp-tableWrap"><table class="nsp-table"><thead><tr><th>时间</th><th>站点</th><th>链接</th><th>次数</th><th>操作</th></tr></thead><tbody>${rows}</tbody></table></div>`;
                         }
-                        return `<div class="nsp-panList">${items.map((it) => `<div class="nsp-panCard"><div class="nsp-panTop"><span>${escapeText(formatDateTimeForDisplay(new Date(it.t)))}</span><span class="nsp-badge">${escapeText(it.site || '-')}${it.count == null ? '' : ` · ${escapeText(it.count)} 次`}</span></div><div class="nsp-panUrl" title="${escapeText(it.url)}">${escapeText(shortenV2(it.url, 96))}</div><div class="nsp-panOps"><button class="nsp-btn nsp-btnTiny" type="button" data-action="visitedOpen" data-url="${escapeText(it.url)}">打开</button><button class="nsp-btn nsp-btnTiny" type="button" data-action="visitedCopy" data-url="${escapeText(it.url)}">复制</button><button class="nsp-btn nsp-btnTiny" type="button" data-action="visitedRemove" data-key="${escapeText(it.key)}">删除</button></div></div>`).join('')}</div>`;
+                        return `<div class="nsp-panList">${items.map((it) => `<div class="nsp-panCard"><div class="nsp-panTop"><span>${escapeText(formatDateTimeForDisplay(new Date(it.t)))}</span><span class="nsp-badge">${escapeText(it.site || '-')}${it.count == null ? '' : ` · ${escapeText(it.count)} 次`}${it.gfCount ? ` · GF ${escapeText(it.gfCount)} 次` : ''}</span></div><div class="nsp-panUrl" title="${escapeText(it.url)}">${escapeText(shortenV2(it.url, 96))}</div><div class="nsp-panOps"><button class="nsp-btn nsp-btnTiny" type="button" data-action="visitedOpen" data-url="${escapeText(it.url)}">打开</button><button class="nsp-btn nsp-btnTiny" type="button" data-action="visitedCopy" data-url="${escapeText(it.url)}">复制</button><button class="nsp-btn nsp-btnTiny" type="button" data-action="visitedRemove" data-key="${escapeText(it.key)}">删除</button></div></div>`).join('')}</div>`;
                     };
                     const refreshVisitedViewV2 = () => {
                         const listEl = root && root.querySelector ? root.querySelector('[data-role="visitedList"]') : null;
                         const summary = root && root.querySelector ? root.querySelector('[data-role="visitedStatsSummary"]') : null;
                         if (!listEl) return;
                         try {
+                            let totalEntries = 0, totalVisits = 0;
+                            const siteCountMap = new Map();
+                            try {
+                                ensureVisitedLinkStateLoaded();
+                                const allEntries = getVisitedEntriesSorted();
+                                totalEntries = allEntries.length;
+                                for (let i = 0; i < allEntries.length; i++) {
+                                    totalVisits += VisitedLinkState.counts.get(allEntries[i][0]) || 1;
+                                    let host = '';
+                                    const k = String(allEntries[i][0] || '');
+                                    const sep = k.indexOf('|');
+                                    if (sep > 0 && k.slice(0, sep).indexOf('://') === -1) host = k.slice(0, sep);
+                                    else { try { host = new URL(k).hostname; } catch (eHost) { host = ''; } }
+                                    if (host) siteCountMap.set(host, (siteCountMap.get(host) || 0) + 1);
+                                }
+                            } catch (eAgg) {}
+                            let topSite = '';
+                            siteCountMap.forEach(function (cnt, host) { if (!topSite || cnt > siteCountMap.get(topSite)) topSite = host; });
                             if (summary) {
-                                let totalEntries = 0, totalVisits = 0;
-                                const siteCountMap = new Map();
-                                try {
-                                    ensureVisitedLinkStateLoaded();
-                                    const allEntries = getVisitedEntriesSorted();
-                                    totalEntries = allEntries.length;
-                                    for (let i = 0; i < allEntries.length; i++) {
-                                        totalVisits += VisitedLinkState.counts.get(allEntries[i][0]) || 1;
-                                        let host = '';
-                                        const k = String(allEntries[i][0] || '');
-                                        const sep = k.indexOf('|');
-                                        if (sep > 0 && k.slice(0, sep).indexOf('://') === -1) host = k.slice(0, sep);
-                                        else { try { host = new URL(k).hostname; } catch (eHost) { host = ''; } }
-                                        if (host) siteCountMap.set(host, (siteCountMap.get(host) || 0) + 1);
-                                    }
-                                } catch (eAgg) {}
-                                let topSite = '';
-                                siteCountMap.forEach(function (cnt, host) { if (!topSite || cnt > siteCountMap.get(topSite)) topSite = host; });
                                 let summaryText = `已访问记录 ${totalEntries} 条，累计访问 ${totalVisits} 次`;
                                 if (siteCountMap.size) summaryText += `，站点 ${siteCountMap.size} 个` + (topSite ? `（最多：${topSite}）` : '');
                                 const s = getGreasyForkVisitSummary();
                                 if (s && s.totalVisits) summaryText += `；GreasyFork：已访问脚本 ${s.totalScripts} 个，总访问次数 ${s.totalVisits}${s.last ? `，最近 ${formatDateTimeForDisplay(new Date(s.last))}` : ''}`;
                                 summary.textContent = summaryText;
                             }
-const searchElB = root.querySelector('[data-role="visitedStatsSearch"]');
-const allVisited = buildVisitedItemsV2(searchElB ? searchElB.value : '', 3000);
-listEl.innerHTML = `<div class="nsp-listScroll">${renderVisitedListV2(allVisited)}</div>`;
+                            const siteTopEl = root.querySelector('[data-role="visitedSiteTop"]');
+                            if (siteTopEl) {
+                                const tops = Array.from(siteCountMap.entries()).sort(function (a, b) { return b[1] - a[1]; }).slice(0, 5);
+                                if (!tops.length) siteTopEl.innerHTML = '';
+                                else {
+                                    const max = tops[0][1] || 1;
+                                    siteTopEl.innerHTML = '<div class="nsp-muted" style="margin-bottom:4px;">访问最多站点 Top 5</div>' + tops.map(function (p) {
+                                        const host = String(p[0] || ''), cnt = p[1] || 0;
+                                        const pct = Math.max(4, Math.round(cnt / max * 100));
+                                        return `<div style="display:flex;align-items:center;gap:6px;margin:3px 0;"><span title="${escapeText(host)}" style="min-width:130px;max-width:220px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${escapeText(host)}</span><span style="flex:1;height:5px;background:rgba(148,163,184,.28);border-radius:3px;overflow:hidden;"><span style="display:block;height:100%;width:${pct}%;background:#8b5cf6;"></span></span><span class="nsp-muted" style="font-size:11px;white-space:nowrap;">${escapeText(String(cnt))} 条</span></div>`;
+                                    }).join('');
+                                }
+                            }
+                            const previewEl = root.querySelector('[data-role="visitedDisplayPreview"]');
+                            if (previewEl) {
+                                const curSettings = (typeof settings !== 'undefined' && settings) ? settings : Services.settings.current();
+                                const rawColor = String(curSettings.visitedLinkColor || '#8b5cf6').trim();
+                                const pColor = /^#[0-9a-fA-F]{3,8}$/.test(rawColor) ? rawColor : '#8b5cf6';
+                                const pMode = String(curSettings.visitedLinkDisplayMode || 'color').toLowerCase();
+                                const pDeco = pMode === 'underline' ? 'text-decoration:underline;text-underline-offset:2px;' : '';
+                                const pDim = pMode === 'muted' ? 'opacity:.62;' : '';
+                                previewEl.textContent = '显示预览：';
+                                const swEl = document.createElement('span');
+                                swEl.style.cssText = 'display:inline-block;width:11px;height:11px;border-radius:50%;vertical-align:middle;margin:0 5px 0 3px;background:' + pColor;
+                                previewEl.appendChild(swEl);
+                                const pvEl = document.createElement('span');
+                                pvEl.style.color = pColor;
+                                if (pDeco) { pvEl.style.textDecoration = 'underline'; pvEl.style.textUnderlineOffset = '2px'; }
+                                if (pDim) pvEl.style.opacity = '0.62';
+                                pvEl.textContent = '已访问链接示例';
+                                previewEl.appendChild(pvEl);
+                            }
+                            const searchElB = root.querySelector('[data-role="visitedStatsSearch"]');
+                            const allVisited = buildVisitedItemsV2(searchElB ? searchElB.value : '', 3000);
+                            listEl.innerHTML = `<div class="nsp-listScroll">${renderVisitedListV2(allVisited)}</div>`;
                         } catch (e) { listEl.innerHTML = `<div class="nsp-empty">加载失败：${escapeText(e && e.message ? e.message : e)}</div>`; }
                     };
                     const refreshAutoUnfoldViewV2 = () => {
@@ -6237,7 +6335,7 @@ if (searchEmptyEl) searchEmptyEl.style.display = q && visibleCount === 0 ? '' : 
                         panCopyLink: makeAttrActionV2({ getValue: (el) => getAttrAnyV2(el, ['data-pan-href', 'data-href']), runner: (href) => copyUrlToClipboardV2(href) }),
                         panCopyCode: makeAttrActionV2({ getValue: (el) => el.getAttribute('data-code') || '', runner: (code) => copyTextToClipboard(code).then((ok) => showToastV2(ok ? '已复制提取码。' : '复制失败，请检查浏览器权限。', ok ? 'info' : 'error')) }),
                         visitedClear: makeConfirmRunnerV2({ confirmText: '确定要清空已访问链接记录吗？', runner: () => { try { ensureVisitedLinkStateLoaded(); VisitedLinkState.map.clear(); VisitedLinkState.counts.clear(); VisitedLinkState.baseCounts.clear(); VisitedLinkState.removedKeys.clear(); VisitedLinkState.loaded = true; VisitedLinkState.sortedDirty = true; VisitedLinkState.sortedEntries = null; if (VisitedLinkState.saveTimer) { clearTimeout(VisitedLinkState.saveTimer); VisitedLinkState.saveTimer = 0; } setValue(VISITED_HISTORY_STORAGE_KEY, { v: 1, t: Date.now(), items: [] }); refreshVisitedViewV2(); refreshDataManagerV2(); } catch (e) {} }, toast: { text: '已清空已访问记录。', type: 'info' }, shouldReload: false }),
-                        visitedRemove: makeAttrActionV2({ stopClick: true, getValue: (el) => el.getAttribute('data-key') || '', runner: (key) => { ensureVisitedLinkStateLoaded(); if (VisitedLinkState.map.has(key)) { VisitedLinkState.map.delete(key); VisitedLinkState.counts.delete(key); VisitedLinkState.baseCounts.delete(key); VisitedLinkState.removedKeys.add(key); VisitedLinkState.sortedDirty = true; VisitedLinkState.sortedEntries = null; scheduleFlushVisitedLinkState(); refreshVisitedViewV2(); refreshDataManagerV2(); } } }),
+                        visitedRemove: makeAttrActionV2({ stopClick: true, getValue: (el) => el.getAttribute('data-key') || '', runner: (key) => { ensureVisitedLinkStateLoaded(); if (VisitedLinkState.map.has(key)) { VisitedLinkState.map.delete(key); VisitedLinkState.counts.delete(key); VisitedLinkState.baseCounts.delete(key); VisitedLinkState.removedKeys.set(key, Date.now()); VisitedLinkState.sortedDirty = true; VisitedLinkState.sortedEntries = null; scheduleFlushVisitedLinkState(); refreshVisitedViewV2(); refreshDataManagerV2(); } } }),
                         visitedOpen: makeAttrActionV2({ getValue: (el) => el.getAttribute('data-url') || '', runner: (url) => { try { Services.links.openInNewTab(url, { active: true }); } catch (e) {} } }),
                         visitedCopy: makeAttrActionV2({ getValue: (el) => el.getAttribute('data-url') || '', runner: (url) => copyUrlToClipboardV2(url) }),
 visitedCopyJson: () => {
@@ -19907,7 +20005,7 @@ ModuleRegistry.define({ id: '423down-auto-login', name: '423down 自动登录', 
                 ModuleRegistry.define({ id: 'text-linkify', name: '文本链接转换', settingKeys: ['enableTextLinkify'], apply: () => startTextLinkify(), stop: () => stopTextLinkify() });
                 ModuleRegistry.define({ id: 'auto-unfold', name: '自动展开', settingKeys: ['autoUnfoldEnabled'], apply: () => applyAutoUnfold(true), stop: () => stopAutoUnfold() });
                 ModuleRegistry.define({ id: 'debug-overlay', name: '调试悬浮窗', settingKeys: ['debugOverlay'], apply: () => applyDebugOverlay(), stop: () => stopDebugOverlay() });
-                ModuleRegistry.define({ id: 'visited', name: '已访问链接', settingKeys: ['visitedLinkColorEnabled', 'visitedLinkColor', 'visitedLinkColorAutoAdjust', 'visitedLinkHistoryScope', 'greasyForkVisitStatsEnabled'], apply: (ctx) => { startVisitedLinkLifecycle(); applyVisitedLinkColor(true, (ctx && ctx.settings) || Services.settings.current()); }, stop: () => { applyVisitedLinkColor(false, settings); stopVisitedLinkLifecycle(); } });
+                ModuleRegistry.define({ id: 'visited', name: '已访问链接', settingKeys: ['visitedLinkColorEnabled', 'visitedLinkColor', 'visitedLinkDisplayMode', 'visitedLinkColorAutoAdjust', 'visitedLinkHistoryScope', 'greasyForkVisitStatsEnabled'], apply: (ctx) => { startVisitedLinkLifecycle(); applyVisitedLinkColor(true, (ctx && ctx.settings) || Services.settings.current()); }, stop: () => { applyVisitedLinkColor(false, settings); stopVisitedLinkLifecycle(); } });
 
                 }
                 if (ModuleRegistry.get('copy-hotkey')) ModuleRegistry.get('copy-hotkey').state = CopyCurrentUrlHotkeyState;
