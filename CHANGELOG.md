@@ -2,6 +2,11 @@
 
 > 维护规则：按版本号 **从新到旧** 排列；新增版本必须插入到本文件最上方（紧跟在本规则之后）。
 
+## v1.13.116 — 诊断内核重构Phase1-3：新增DiagnosticCore结构化事件/2000环形缓冲/脱敏/trace/导出；新增Shadow DOM问题诊断与开发者调试双视图、菜单入口；接入新标签页/百度/登录辅助/AutoUnfold/网盘/跳转优化/CSDN/广告清理/已访问/设置中心诊断适配器；openInNewTab接入trace
+
+- **更新**：诊断内核重构Phase1-3：新增DiagnosticCore结构化事件/2000环形缓冲/脱敏/trace/导出；新增Shadow DOM问题诊断与开发者调试双视图、菜单入口；接入新标签页/百度/登录辅助/AutoUnfold/网盘/跳转优化/CSDN/广告清理/已访问/设置中心诊断适配器；openInNewTab接入trace
+- 代码行数：主脚本 23,043 → 23,344 行（+301 行）
+
 ## v1.13.115 — QQ邮箱账号密码登录自动勾选已阅读并同意协议：修复graph.qq.com登录iframe被误判为oauthCallback；受控页面上下文访问；等待组件就绪后点击原生input，仅以aria-checked=true为成功；不自动点击账密登录，保留下次自动登录
 
 - **更新**：QQ邮箱账号密码登录自动勾选已阅读并同意协议：修复graph.qq.com登录iframe被误判为oauthCallback；受控页面上下文访问；等待组件就绪后点击原生input，仅以aria-checked=true为成功；不自动点击账密登录，保留下次自动登录
