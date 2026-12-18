@@ -3,7 +3,7 @@
 // @namespace    https://github.com/snacks-yummy/Greasy-Fork
 // @supportURL   https://github.com/snacks-yummy/Greasy-Fork/issues
 // @homepageURL  https://github.com/snacks-yummy/Greasy-Fork
-// @version      1.13.110
+// @version      1.13.111
 // @author       零食怎么吃都不胖
 // @description  全站网页增强：新标签页打开/去重定向/短链还原/文本裸链转链接/网盘提取码识别填充/已访问变色统计/自动展开/通用登录遮挡/百度搜索增强（净化+深色+双列）/CSDN增强/广告与弹窗清理/登录辅助自动勾选/果核弹窗关闭/QQ邮箱VIP气泡清理/夸克弹窗关闭+广告引流屏蔽/百度网盘广告屏蔽/423down解锁弹窗屏蔽/置顶置底/设置面板与备份
 // @note         引用与致谢（参考脚本清单）：
@@ -1418,7 +1418,7 @@ const READING_GROUP = {
             let smartRedirectAutoJumpDone = false;
 
             const SCRIPT_LABEL = '新标签页Pro·全站网页增强工具箱';
-            const SCRIPT_VERSION = '1.13.110';
+            const SCRIPT_VERSION = '1.13.111';
             const SCRIPT_INSTALL_URL = 'https://update.greasyfork.org/scripts/563215/%E6%96%B0%E6%A0%87%E7%AD%BE%E9%A1%B5Pro-%E5%85%A8%E7%AB%99%E7%BD%91%E9%A1%B5%E5%A2%9E%E5%BC%BA%E5%B7%A5%E5%85%B7%E7%AE%B1.user.js';
             const SCRIPT_INFO_URL = 'https://greasyfork.org/zh-CN/scripts/563215-%E6%96%B0%E6%A0%87%E7%AD%BE%E9%A1%B5pro-%E5%85%A8%E7%AB%99%E7%BD%91%E9%A1%B5%E5%A2%9E%E5%BC%BA%E5%B7%A5%E5%85%B7%E7%AE%B1';
             const SCRIPT_UPDATE_URL = (function() {
@@ -12792,10 +12792,14 @@ try { DebugLogger.info('settingsPanelV2Open', { durationMs: Date.now() - __openN
                     DebugLogger.debug('baiduDark', { on, hasBody: Boolean(document.body) }, 'lifecycle');
                 } catch (e0) { DebugLogger.silentError('applyBaiduDarkRuntime', e0); }
                 try {
-                    const root = document.documentElement;
-                    if (root && root.classList) root.classList.toggle(BAIDU_DARK_BODY_CLASS, on);
+                    if (document.body && document.body.classList) {
+                        document.body.classList.add('ntp-baidu-theme-switching');
+                        document.body.classList.toggle(BAIDU_DARK_BODY_CLASS, on);
+                    }
                 } catch (e) { DebugLogger.silentError('applyBaiduDarkRuntime', e); }
-                try { if (document.body && document.body.classList) document.body.classList.toggle(BAIDU_DARK_BODY_CLASS, on); } catch (e) { DebugLogger.silentError('applyBaiduDarkRuntime', e); }
+                try {
+                    setTimeout(function() { if (document.body) document.body.classList.remove('ntp-baidu-theme-switching'); }, 200);
+                } catch (e3) { DebugLogger.silentError('applyBaiduDarkRuntime', e3); }
                 try {
                     const panel = document.getElementById(BAIDU_FLOAT_PANEL_ID);
                     if (panel) {
@@ -14339,7 +14343,8 @@ upsertStyleText('newtab-pro-baidu-ai-expanded-style',
 `body.${BAIDU_DARK_BODY_CLASS} #content_left [tpl="new_baikan_index"] textarea::placeholder,body.${BAIDU_DARK_BODY_CLASS} #content_left [tpl="new_baikan_index"] input::placeholder{color:#9aa0a6 !important;}`,
                     ].join('\n')
                 );
-                cssRules.push('body #content_left,body #content_left *{text-decoration:none !important;}');
+cssRules.push('body #content_left,body #content_left *{text-decoration:none !important;}');
+cssRules.push('body.ntp-baidu-theme-switching,body.ntp-baidu-theme-switching *{transition:none !important;animation:none !important;}');
 const css = cssRules.join('\n').trim();
                 if (!css) return stopBaiduSearchEnhance();
                 upsertStyleText(styleId, css);
