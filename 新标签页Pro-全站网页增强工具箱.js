@@ -3,7 +3,7 @@
 // @namespace    https://github.com/snacks-yummy/Greasy-Fork
 // @supportURL   https://github.com/snacks-yummy/Greasy-Fork/issues
 // @homepageURL  https://github.com/snacks-yummy/Greasy-Fork
-// @version      1.13.116
+// @version      1.13.117
 // @author       零食怎么吃都不胖
 // @description  全站网页增强：新标签页打开/去重定向/短链还原/文本裸链转链接/网盘提取码识别填充/已访问变色统计/自动展开/通用登录遮挡/百度搜索增强（净化+深色+双列）/CSDN增强/广告与弹窗清理/登录辅助自动勾选/果核弹窗关闭/QQ邮箱VIP气泡清理/夸克弹窗关闭+广告引流屏蔽/百度网盘广告屏蔽/423down解锁弹窗屏蔽/置顶置底/设置面板与备份
 // @note         引用与致谢（参考脚本清单）：
@@ -1154,7 +1154,7 @@ const READING_GROUP = {
                 id: 'debug',
                 title: '🐞 调试',
                 rows: rowsFromTuples([
-                    ['toggle', 'debugOverlay', '调试悬浮窗', '显示可拖动的调试面板，记录点击决策与跳转结果，便于排查脚本是否命中预期规则。', { icon: '🐞' }],
+                    ['toggle', 'debugOverlay', '诊断日志记录（兼容）', '开启后记录详细诊断日志，供「开发者调试」视图查看；旧版调试悬浮窗已移除。', { icon: '🐞' }],
                     ['select', 'debugLogLevel', '调试日志等级', '控制调试日志的最小级别。DEBUG 显示全部日志，INFO 显示关键信息，WARN/ERROR 仅显示告警或错误。', DEBUG_LOG_LEVEL_OPTIONS, { icon: '📊' }],
                     ['select', 'debugSyncInterval', '日志同步刷新间隔', '控制调试日志跨标签页同步的刷新频率。间隔越小越实时，但写入与通知频率也更高。', DEBUG_SYNC_INTERVAL_OPTIONS, { icon: '⏱' }],
                     ['number', 'debugLogMax', '日志容量上限', '调试日志缓冲区最大条数。默认200条，增大可保留更多历史日志（增加内存占用）。', { icon: '📋', min: 50, max: 2000, step: 50 }],
@@ -1419,7 +1419,7 @@ let settingsPanelOpeningAt = 0;
             let smartRedirectAutoJumpDone = false;
 
             const SCRIPT_LABEL = '新标签页Pro·全站网页增强工具箱';
-const SCRIPT_VERSION = '1.13.116';
+const SCRIPT_VERSION = '1.13.117';
             const SCRIPT_INSTALL_URL = 'https://update.greasyfork.org/scripts/563215/%E6%96%B0%E6%A0%87%E7%AD%BE%E9%A1%B5Pro-%E5%85%A8%E7%AB%99%E7%BD%91%E9%A1%B5%E5%A2%9E%E5%BC%BA%E5%B7%A5%E5%85%B7%E7%AE%B1.user.js';
             const SCRIPT_INFO_URL = 'https://greasyfork.org/zh-CN/scripts/563215-%E6%96%B0%E6%A0%87%E7%AD%BE%E9%A1%B5pro-%E5%85%A8%E7%AB%99%E7%BD%91%E9%A1%B5%E5%A2%9E%E5%BC%BA%E5%B7%A5%E5%85%B7%E7%AE%B1';
             const SCRIPT_UPDATE_URL = (function() {
@@ -2852,7 +2852,7 @@ const SCRIPT_VERSION = '1.13.116';
                 if (schedulePostInitChecks._scheduled) return;
                 schedulePostInitChecks._scheduled = true;
                 // Ctrl+Shift+D 快捷键开关调试面板
-                try { addListener(document, 'keydown', function(e) { if (e.ctrlKey && e.shiftKey && (e.key === 'D' || e.key === 'd')) { e.preventDefault(); try { settings.debugOverlay = !settings.debugOverlay; applyDebugOverlay(); } catch(x) {} } }, { passive: false, capture: true }); } catch(e) {}
+                try { addListener(document, 'keydown', function(e) { if (e.ctrlKey && e.shiftKey && (e.key === 'D' || e.key === 'd')) { e.preventDefault(); try { if (typeof DiagnosticUI !== 'undefined' && DiagnosticUI && typeof DiagnosticUI.open === 'function') { if (DiagnosticUI.isOpen && DiagnosticUI.isOpen()) DiagnosticUI.close(); else DiagnosticUI.open('debug'); } else { settings.debugOverlay = !settings.debugOverlay; applyDebugOverlay(); } } catch(x) {} } }, { passive: false, capture: true }); } catch(e) {}
                 try {
                     setTimeout(() => {
                         try { runSelfCheckOnce(); } catch (e) { DebugLogger.silentError('schedulePostInitChecks', e); }
@@ -3529,7 +3529,7 @@ const SCRIPT_VERSION = '1.13.116';
                 }
 
                 function openInNewTab(url, opts) {
-                    try { if (typeof DiagnosticCore !== 'undefined') DiagnosticCore.beginTrace('openInNewTab', { url: String(url || '').slice(0, 200) }); } catch (e) {}
+                    try { if (typeof DiagnosticCore !== 'undefined' && !DiagnosticCore.currentTraceId()) DiagnosticCore.beginTrace('openInNewTab', { url: String(url || '').slice(0, 200) }); } catch (e) {}
                     var result = openInNewTabImpl(url, opts);
                     try { if (typeof DiagnosticCore !== 'undefined') { DiagnosticCore.emit({ tsNum: Date.now(), level: (result && result.ok) ? 'info' : 'warn', type: 'openTab', cat: 'newtab', data: { url: String(url || '').slice(0, 300), ok: !!(result && result.ok), method: result ? result.method : 'none' } }); DiagnosticCore.endTrace(result); } } catch (e2) {}
                     return result;
@@ -4129,10 +4129,6 @@ GM_registerMenuCommand(`📌 置顶/置底按钮：${current.pinScrollEnabled ? 
 
                 // —— 完整菜单：补齐高级/维护/站点级项
 if (isFullMenu) {
-GM_registerMenuCommand(
-`🐞 调试悬浮窗：${current.debugOverlay ? '开启' : '关闭'}（点击切换）`,
-() => toggleAndReload('debugOverlay')
-);
 GM_registerMenuCommand('🌐 新标签打开URL例外：加入当前页规则（本页/本域名）', () => {
                         const info = getSuggestedNewTabExcludeForLocation(location);
                         const token = info && info.token ? String(info.token) : '';
@@ -6306,6 +6302,7 @@ try { DebugLogger.info('settingsPanelV2Open', { durationMs: Date.now() - __openN
                 var activeTrace = null;
                 var traceSeq = 0;
                 var traces = [];
+                var errorGroups = new Map();
                 function maskValue(v) { return v == null ? v : '[REDACTED]'; }
                 function redact(value, depth) {
                     depth = depth || 0;
@@ -6348,6 +6345,7 @@ try { DebugLogger.info('settingsPanelV2Open', { durationMs: Date.now() - __openN
                         traceId: entry.traceId || currentTraceId(),
                         data: entry.data === undefined ? null : entry.data
                     };
+                    if (ev.level === 'error') { var fp = ev.module + '|' + ev.event; try { if (ev.data && (ev.data.message || ev.data.err || ev.data.reason)) fp += '|' + String(ev.data.message || ev.data.err || ev.data.reason).slice(0, 120); } catch (eFp) {} ev.fingerprint = fp; errorGroups.set(fp, (errorGroups.get(fp) || 0) + 1); }
                     buf[(start + count) % capacity] = ev;
                     if (count < capacity) count++; else start = (start + 1) % capacity;
                     return ev;
@@ -6358,13 +6356,14 @@ try { DebugLogger.info('settingsPanelV2Open', { durationMs: Date.now() - __openN
                     for (var i = count - n; i < count; i++) out.push(buf[(start + i) % capacity]);
                     return out;
                 }
-                function clear() { buf = new Array(capacity); start = 0; count = 0; }
+                function clear() { buf = new Array(capacity); start = 0; count = 0; errorGroups.clear(); traces.length = 0; }
                 function snapshotTraces(limit) { var n = Number(limit) > 0 ? Math.floor(Number(limit)) : traces.length; return traces.slice(-n); }
+                function snapshotErrorGroups(limit) { var arr = []; errorGroups.forEach(function (count, fp) { var p = String(fp).split('|'); arr.push({ fingerprint: fp, module: p[0] || '', event: p[1] || '', message: p.slice(2).join('|') || '', count: count }); }); arr.sort(function (a, b) { return b.count - a.count; }); return arr.slice(0, Number(limit) > 0 ? Math.floor(Number(limit)) : 20); }
                 function exportBundle(extra) {
                     var env = { version: typeof SCRIPT_VERSION !== 'undefined' ? SCRIPT_VERSION : '', url: location.href, host: location.hostname, generatedAt: new Date().toISOString() };
-                    return redact({ env: env, events: snapshot(500), traces: snapshotTraces(50), extra: extra || null });
+                    return redact({ env: env, events: snapshot(500), traces: snapshotTraces(50), errorGroups: snapshotErrorGroups(20), extra: extra || null });
                 }
-                return { emit: emit, snapshot: snapshot, clear: clear, snapshotTraces: snapshotTraces, exportBundle: exportBundle, redact: redact, beginTrace: beginTrace, endTrace: endTrace, currentTraceId: currentTraceId, get capacity() { return capacity; } };
+                return { emit: emit, snapshot: snapshot, clear: clear, snapshotTraces: snapshotTraces, snapshotErrorGroups: snapshotErrorGroups, exportBundle: exportBundle, redact: redact, beginTrace: beginTrace, endTrace: endTrace, currentTraceId: currentTraceId, get capacity() { return capacity; } };
             })();
 
             // ======== DiagnosticRegistry：模块诊断适配器注册表（Phase 3 首批） ========
@@ -6392,7 +6391,7 @@ try { DebugLogger.info('settingsPanelV2Open', { durationMs: Date.now() - __openN
                             var s = (typeof settings !== 'undefined' && settings) ? settings : {};
                             if (!s.enableNewTabStrategy) return { status: 'blocked', summary: '新标签页策略总开关已关闭', items: [{ level: 'warn', label: '总开关', detail: '当前不会管理链接的 target/open 行为' }], actions: [{ label: '打开新标签页设置', action: 'openSettingsSection', section: 'newtab' }] };
                             var base = document.getElementById('newtab-open-links-base');
-                            var items = [{ level: 'ok', label: '总开关', detail: '已开启' }, { level: base ? 'ok' : 'warn', label: 'base 注入', detail: base ? '检测到 newtab-open-links-base' : '未检测到注入的 base' }];
+                            var items = [{ level: 'ok', label: '总开关', detail: '已开启' }, { level: base ? 'ok' : 'warn', label: '基础标签注入', detail: base ? '检测到 newtab-open-links-base' : '未检测到基础标签' }];
                             if (!base) return { status: 'warn', summary: '新标签页策略已开启，但当前页面未检测到 base 注入', items: items, actions: [{ label: '打开新标签页设置', action: 'openSettingsSection', section: 'newtab' }] };
                             return { status: 'pass', summary: '新标签页策略已生效', items: items };
                         }
@@ -6448,7 +6447,7 @@ try { DebugLogger.info('settingsPanelV2Open', { durationMs: Date.now() - __openN
                 return { register: register, run: run, list: list };
             })();
 
-            // ======== DiagnosticUI：单脚本内部 Shadow DOM 诊断/调试双视图（Phase 2 基础版） ========
+            // ======== DiagnosticUI：单脚本内部 Shadow DOM 诊断/调试双视图（第二阶段基础版） ========
             // 旧调试悬浮窗仍保留；新 UI 通过独立菜单入口打开，验收后再决定替换旧 UI。
             var DiagnosticUI = (function () {
                 var HOST_ID = 'newtab-pro-diagnostic-ui';
@@ -6456,10 +6455,12 @@ try { DebugLogger.info('settingsPanelV2Open', { durationMs: Date.now() - __openN
                 var currentView = 'diagnosis';
                 var paused = false;
                 var state = { keyword: '', level: 'all' };
+                var lastEventKey = '';
                 function esc(v) { return String(v == null ? '' : v).replace(/[&<>"']/g, function (c) { return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]; }); }
                 function fmtTime(ts) { try { return new Date(ts).toLocaleTimeString('zh-CN', { hour12: false }); } catch (e) { return ''; } }
                 function getCore() { try { return typeof DiagnosticCore !== 'undefined' ? DiagnosticCore : null; } catch (e) { return null; } }
                 function destroy() {
+                    try { setValue('newtabProDiagAutoOpen', false); } catch (e0) {}
                     if (timer) { try { clearInterval(timer); } catch (e) {} timer = 0; }
                     if (escBound) { try { document.removeEventListener('keydown', onDocKey, true); } catch (e) {} escBound = false; }
                     try { if (host && host.parentNode) host.parentNode.removeChild(host); } catch (e) {}
@@ -6473,14 +6474,14 @@ try { DebugLogger.info('settingsPanelV2Open', { durationMs: Date.now() - __openN
                     host.style.all = 'initial';
                     root = host.attachShadow ? host.attachShadow({ mode: 'open' }) : host;
                     var css = `
-                        .dhost{position:fixed;right:16px;bottom:16px;z-index:2147483647;width:min(920px,calc(100vw - 32px));max-height:min(760px,86vh);display:flex;flex-direction:column;background:#fff;color:#1f2937;border:1px solid #e5e7eb;border-radius:16px;box-shadow:0 16px 48px rgba(0,0,0,.22);font:13px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI","Microsoft YaHei",sans-serif;overflow:hidden}
+                        .dhost{position:fixed;right:16px;bottom:16px;z-index:2147483647;width:min(560px,calc(100vw - 32px));max-height:min(760px,86vh);display:flex;flex-direction:column;resize:both;background:#fff;color:#1f2937;border:1px solid #e5e7eb;border-radius:16px;box-shadow:0 16px 48px rgba(0,0,0,.22);font:13px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI","Microsoft YaHei",sans-serif;overflow:hidden}
                         .dbar{display:flex;align-items:center;gap:10px;padding:10px 14px;border-bottom:1px solid #e5e7eb;background:#f8fafc}
-                        .dbrand{font-weight:700;white-space:nowrap;color:#111827}
+                        .dbrand{font-weight:700;white-space:nowrap;color:#111827;cursor:move;user-select:none}
                         .dtabs{display:flex;gap:4px;background:#eef2f7;border-radius:9px;padding:3px}
                         .dtabs button,.dbtn{border:0;background:transparent;color:#475569;border-radius:7px;padding:5px 10px;cursor:pointer;font:inherit}
                         .dtabs button.on{background:#fff;color:#4f46e5;box-shadow:0 1px 3px rgba(0,0,0,.12);font-weight:600}
                         .dspacer{flex:1}
-                        .dbtn{border:1px solid #dbe2ea;background:#fff}
+                        .dbtn{border:1px solid #dbe2ea;background:#fff}.dver{font:11px ui-monospace,Consolas,monospace;color:#64748b;padding:0 4px;white-space:nowrap}
                         .dbody{padding:14px;overflow:auto;background:#fff}
                         .dhero{display:flex;align-items:center;gap:12px;padding:14px;border-radius:12px;background:#f0fdf4;border:1px solid #bbf7d0;margin-bottom:12px}
                         .dhero.warn{background:#fffbeb;border-color:#fde68a}.dhero.err{background:#fef2f2;border-color:#fecaca}
@@ -6489,18 +6490,18 @@ try { DebugLogger.info('settingsPanelV2Open', { durationMs: Date.now() - __openN
                         .dkpi{border:1px solid #e5e7eb;border-radius:10px;padding:9px 12px;background:#fff}
                         .dkpi span{display:block;color:#64748b;font-size:11px}.dkpi b{font-size:16px}
                         .dsection{margin:12px 0 6px;font-weight:700;color:#334155;font-size:12px}
-                        .drow{padding:8px 10px;border:1px solid #edf2f7;border-radius:9px;margin-bottom:6px;background:#fff;display:flex;gap:8px;align-items:flex-start}
-                        .drow .time{font:11px ui-monospace,Consolas,monospace;color:#94a3b8;white-space:nowrap}
-                        .drow .mod{font:11px ui-monospace,Consolas,monospace;color:#6366f1;min-width:54px}
-                        .drow .ev{font:12px ui-monospace,Consolas,monospace;color:#334155;flex:1;word-break:break-word}
+                        .drow{padding:8px 10px;border:1px solid #edf2f7;border-radius:9px;margin-bottom:6px;background:#fff;display:block}
+                        .drow .time{display:inline-block;margin-right:6px;font:11px ui-monospace,Consolas,monospace;color:#94a3b8;white-space:nowrap}
+                        .drow .mod{display:inline-block;margin-right:6px;font:11px ui-monospace,Consolas,monospace;color:#6366f1;min-width:54px}
+                        .drow .ev{font:12px ui-monospace,Consolas,monospace;color:#334155;display:block;margin-top:2px;word-break:break-word}
                         .drow.warn{border-left:3px solid #f59e0b}.drow.error{border-left:3px solid #ef4444}.drow.debug{border-left:3px solid #8b5cf6}
                         .dtools{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:10px}
                         .dtools input{flex:1;min-width:160px;border:1px solid #dbe2ea;border-radius:8px;padding:6px 10px;font:inherit;outline:none}
                         .dtools input:focus{border-color:#818cf8;box-shadow:0 0 0 2px rgba(99,102,241,.15)}
-                        .dempty{padding:24px;text-align:center;color:#94a3b8}
+                        .drow summary{cursor:pointer;list-style:none;display:block}.drow summary::-webkit-details-marker{display:none}.drow pre{white-space:pre-wrap;word-break:break-word;font:11px/1.5 ui-monospace,Consolas,monospace;background:#f8fafc;border:1px solid #e5e7eb;border-radius:8px;padding:8px;margin:6px 0 0;color:#475569;max-height:280px;overflow:auto}.dempty{padding:24px;text-align:center;color:#94a3b8}
                         @media (prefers-color-scheme:dark){.dhost{background:#18181f;color:#e5e7eb;border-color:#33333f}.dbar{background:#20202a;border-color:#33333f}.dbrand{color:#f3f4f6}.dtabs{background:#2a2a36}.dtabs button{color:#a1a1aa}.dtabs button.on{background:#353545;color:#c7d2fe}.dbtn{background:#23232e;color:#e5e7eb;border-color:#3f3f4f}.dbody{background:#18181f}.dkpi,.drow{background:#20202a;border-color:#33333f}.drow .ev{color:#d1d5db}}
                     `;
-                    root.innerHTML = `<style>${css}</style><div class="dhost"><div class="dbar"><div class="dbrand">🩺 新标签页Pro · 诊断中心</div><div class="dtabs"><button data-tab="diagnosis">🩺 问题诊断</button><button data-tab="debug">🐞 开发者调试</button><button data-tab="traces">🧭 链路</button></div><div class="dspacer"></div><button class="dbtn" data-act="close">✕</button></div><div class="dbody" data-role="body"></div></div>`;
+                    root.innerHTML = `<style>${css}</style><div class="dhost"><div class="dbar"><div class="dbrand" data-role="drag" title="拖动面板">🩺 新标签页Pro · 诊断中心</div><div class="dtabs"><button data-tab="diagnosis">🩺 问题诊断</button><button data-tab="debug">🐞 开发者调试</button><button data-tab="traces">🧭 链路</button></div><div class="dspacer"></div><span class="dver" data-role="version">v${esc(typeof SCRIPT_VERSION !== 'undefined' ? SCRIPT_VERSION : '')}</span><button class="dbtn" data-act="close">✕</button></div><div class="dbody" data-role="body"></div></div>`;
                     (document.documentElement || document.body).appendChild(host);
                     root.addEventListener('click', function (e) {
                         try {
@@ -6515,6 +6516,9 @@ try { DebugLogger.info('settingsPanelV2Open', { durationMs: Date.now() - __openN
                             else if (act === 'refresh') render();
                             else if (act === 'clear') { var c = getCore(); if (c) c.clear(); render(); }
                             else if (act === 'copy') { var c2 = getCore(); if (c2) { try { copyTextToClipboard(JSON.stringify(c2.exportBundle({ view: currentView }), null, 2)); } catch (e2) {} } }
+                            else if (act === 'copyEvent') { var eid = el.getAttribute('data-eid'); var c3 = getCore(); if (c3 && eid) { var hit = c3.snapshot(2000).filter(function (x) { return x.id === eid; })[0]; if (hit) { try { copyTextToClipboard(JSON.stringify(c3.redact(hit), null, 2)); } catch (e3) {} } } }
+                            else if (act === 'openSetting') { try { var sec = el.getAttribute('data-section') || 'basic'; destroy(); openSettingsPanel(typeof defaults !== 'undefined' ? defaults : undefined); setTimeout(function () { try { var h = document.getElementById('newtab-open-links-settings-panel'); var r = h && (h.shadowRoot || h); var nav = r && r.querySelector('.nsp-navItem[data-section="' + sec + '"]'); if (nav) nav.click(); } catch (e4) {} }, 100); } catch (e5) {} }
+                            else if (act === 'download') { try { var c4 = getCore(); if (c4) { var blob = new Blob([JSON.stringify(c4.exportBundle({ view: currentView }), null, 2)], { type: 'application/json' }); var url = URL.createObjectURL(blob); var a = document.createElement('a'); a.href = url; a.download = '新标签页Pro-诊断数据-' + Date.now() + '.json'; document.body.appendChild(a); a.click(); a.remove(); setTimeout(function () { try { URL.revokeObjectURL(url); } catch (e6) {} }, 1000); } } catch (e7) {} }
                             else if (act === 'pause') { paused = !paused; render(); }
                         } catch (e) {}
                     });
@@ -6525,8 +6529,16 @@ try { DebugLogger.info('settingsPanelV2Open', { durationMs: Date.now() - __openN
                         render();
                         try { var n = root.querySelector('[data-role="search"]'); if (n) { n.focus(); n.setSelectionRange(n.value.length, n.value.length); } } catch (e2) {}
                     });
+                    try { var savedPos = getValue('newtabProDiagUIPos', null); if (savedPos && typeof savedPos.left === 'number' && typeof savedPos.top === 'number') { var dp = root.querySelector('.dhost'); if (dp) { dp.style.left = Math.max(0, savedPos.left) + 'px'; dp.style.top = Math.max(0, savedPos.top) + 'px'; dp.style.right = 'auto'; dp.style.bottom = 'auto'; } } } catch (ePos) {}
+                    if (!host.__nptDragBound) {
+                        host.__nptDragBound = true;
+                        var dragInfo = null;
+                        root.addEventListener('pointerdown', function (e) { var t = e.target && e.target.closest ? e.target.closest('[data-role="drag"]') : null; if (!t) return; var dp = root.querySelector('.dhost'); if (!dp) return; var r = dp.getBoundingClientRect(); dragInfo = { el: dp, dx: e.clientX - r.left, dy: e.clientY - r.top }; try { t.setPointerCapture && t.setPointerCapture(e.pointerId); } catch (e0) {} e.preventDefault(); });
+                        root.addEventListener('pointermove', function (e) { if (!dragInfo) return; var dp = dragInfo.el; var left = Math.max(0, Math.min(window.innerWidth - 80, e.clientX - dragInfo.dx)); var top = Math.max(0, Math.min(window.innerHeight - 40, e.clientY - dragInfo.dy)); dp.style.left = left + 'px'; dp.style.top = top + 'px'; dp.style.right = 'auto'; dp.style.bottom = 'auto'; });
+                        root.addEventListener('pointerup', function () { if (!dragInfo) return; var r = dragInfo.el.getBoundingClientRect(); try { setValue('newtabProDiagUIPos', { left: Math.round(r.left), top: Math.round(r.top) }); } catch (e1) {} dragInfo = null; });
+                    }
                     if (!escBound) { document.addEventListener('keydown', onDocKey, true); escBound = true; }
-                    timer = setInterval(function () { if (!paused && !(root && root.activeElement && root.activeElement.getAttribute && root.activeElement.getAttribute('data-role') === 'search')) render(); }, 800);
+                    timer = setInterval(function () { if (paused) return; if (root && root.activeElement && root.activeElement.getAttribute && root.activeElement.getAttribute('data-role') === 'search') return; var c = getCore(); var evs = c ? c.snapshot(2000) : []; var last = evs.length ? evs[evs.length - 1].id : ''; if (last === lastEventKey) return; lastEventKey = last; var body0 = root.querySelector('[data-role="body"]'); var st = body0 ? body0.scrollTop : 0; var atBottom = body0 ? (body0.scrollHeight - body0.clientHeight - body0.scrollTop < 24) : false; render(); var body1 = root.querySelector('[data-role="body"]'); if (body1) body1.scrollTop = atBottom ? body1.scrollHeight : st; }, 800);
                 }
                 function renderDiagnosis(core, events) {
                     var errors = events.filter(function (x) { return x.level === 'error'; });
@@ -6538,19 +6550,27 @@ try { DebugLogger.info('settingsPanelV2Open', { durationMs: Date.now() - __openN
                     var cls = (errors.length || adapterFail) ? 'err' : ((warns.length || adapterWarn) ? 'warn' : '');
                     var title = (errors.length || adapterFail) ? '发现需要处理的问题' : ((warns.length || adapterWarn) ? '发现需要关注的提示' : '当前页面诊断正常');
                     var adapterClass = function (st) { return st === 'fail' ? 'error' : (st === 'warn' ? 'warn' : ''); };
+                    var errGroups = (core && typeof core.snapshotErrorGroups === 'function') ? core.snapshotErrorGroups(10) : [];
+                    var errGroupHtml = errGroups.map(function (g) { return `<div class="drow warn"><span class="mod">${esc(g.module || 'core')}</span><span class="ev"><b>${esc(g.event)}</b> × ${esc(String(g.count))}${g.message ? '<br><span style="color:#94a3b8">' + esc(g.message) + '</span>' : ''}</span></div>`; }).join('');
                     var diagHtml = diag.map(function (x) {
                         var its = (x.items || []).map(function (it) { return esc((it.label || '') + '：' + (it.detail || it.value || '')); }).join('；');
-                        return `<div class="drow ${adapterClass(x.status)}"><span class="mod">${esc((x.icon || '•') + ' ' + (x.title || ''))}</span><span class="ev"><b>${esc(x.summary || '')}</b>${its ? '<br><span style="color:#64748b">' + its + '</span>' : ''}</span></div>`;
+                        var acts = (x.actions || []).map(function (ac) { return esc(ac.label || '打开设置'); });
+                        var actHtml = (x.actions || []).map(function (ac) { return `<button class="dbtn" style="margin-top:6px;margin-right:6px" data-act="openSetting" data-section="${esc(ac.section || 'basic')}">${esc(ac.label || '打开设置')}</button>`; }).join('');
+                        return `<div class="drow ${adapterClass(x.status)}"><span class="mod">${esc((x.icon || '•') + ' ' + (x.title || ''))}</span><span class="ev"><b>${esc(x.summary || '')}</b>${its ? '<br><span style="color:#64748b">' + its + '</span>' : ''}${actHtml ? '<br>' + actHtml : ''}</span></div>`;
+
                     }).join('');
                     var rows = events.slice(-6).reverse().map(function (x) { return `<div class="drow ${esc(x.level)}"><span class="time">${esc(fmtTime(x.ts))}</span><span class="mod">${esc(x.module || 'core')}</span><span class="ev">${esc(x.event)}</span></div>`; }).join('');
-                    return `<div class="dhero ${cls}"><div>${cls === 'err' ? '⛔' : (cls ? '⚠️' : '✅')}</div><div><b>${esc(title)}</b><small>${esc(location.hostname || '(空)')} · 版本 ${esc(typeof SCRIPT_VERSION !== 'undefined' ? SCRIPT_VERSION : '')} · 诊断内核 + 模块适配器</small></div></div><div class="dkpis"><div class="dkpi"><span>页面</span><b>${esc(location.hostname || '(空)')}</b></div><div class="dkpi"><span>结构化事件</span><b>${events.length}</b></div><div class="dkpi"><span>诊断模块 / 错误</span><b>${diag.length} / ${errors.length + adapterFail}</b></div></div><div class="dsection">模块诊断</div>${diagHtml || '<div class="dempty">暂无诊断适配器</div>'}<div class="dsection">最近操作</div>${rows || '<div class="dempty">暂无诊断事件</div>'}<div style="margin-top:12px;display:flex;gap:8px;flex-wrap:wrap"><button class="dbtn" data-act="refresh">重新检查</button><button class="dbtn" data-act="copy">复制诊断报告</button></div><div class="dsection">说明</div><div style="color:#64748b;font-size:12px">当前为 Phase 3 首批适配器：已接入新标签页策略、百度搜索增强、登录辅助、AutoUnfold；更多模块适配器将按计划接入。</div>`;
+                    return `<div class="dhero ${cls}"><div>${cls === 'err' ? '⛔' : (cls ? '⚠️' : '✅')}</div><div><b>${esc(title)}</b><small>${esc(location.hostname || '(空)')} · 版本 ${esc(typeof SCRIPT_VERSION !== 'undefined' ? SCRIPT_VERSION : '')} · 诊断内核 + 模块适配器</small></div></div><div class="dkpis"><div class="dkpi"><span>页面</span><b>${esc(location.hostname || '(空)')}</b></div><div class="dkpi"><span>结构化事件</span><b>${events.length}</b></div><div class="dkpi"><span>诊断模块 / 错误</span><b>${diag.length} / ${errors.length + adapterFail}</b></div></div><div class="dsection">模块诊断</div>${diagHtml || '<div class="dempty">暂无诊断适配器</div>'}<div class="dsection">错误分组</div>${errGroupHtml || '<div class="dempty">暂无错误记录</div>'}<div class="dsection">最近操作</div>${rows || '<div class="dempty">暂无诊断事件</div>'}<div style="margin-top:12px;display:flex;gap:8px;flex-wrap:wrap"><button class="dbtn" data-act="refresh">重新检查</button><button class="dbtn" data-act="copy">复制诊断报告</button></div><div class="dsection">说明</div><div style="color:#64748b;font-size:12px">当前为 第三阶段首批适配器：已接入新标签页策略、百度搜索增强、登录辅助、AutoUnfold；更多模块适配器将按计划接入。</div>`;
                 }
                 function renderDebug(core, events) {
                     var kw = String(state.keyword || '').trim().toLowerCase();
                     var list = events.filter(function (x) { if (state.level !== 'all' && x.level !== state.level) return false; if (!kw) return true; return (String(x.module) + ' ' + String(x.event) + ' ' + String(x.level)).toLowerCase().indexOf(kw) !== -1; });
-                    var rows = list.slice(-200).reverse().map(function (x) { var d = ''; try { d = x.data == null ? '' : JSON.stringify(x.data).slice(0, 240); } catch (e) {} return `<div class="drow ${esc(x.level)}"><span class="time">${esc(fmtTime(x.ts))}</span><span class="mod">${esc(x.module || 'core')}</span><span class="ev"><b>${esc(x.event)}</b>${d ? '<br><span style="color:#94a3b8">' + esc(d) + '</span>' : ''}</span></div>`; }).join('');
-                    var lv = ['all', 'info', 'warn', 'error', 'debug'].map(function (v) { return `<button class="dbtn" data-level="${v}" style="${state.level === v ? 'border-color:#818cf8;color:#4f46e5;font-weight:600' : ''}">${v}</button>`; }).join('');
-                    return `<div class="dtools"><input data-role="search" value="${esc(state.keyword)}" placeholder="搜索模块 / 事件 / 级别（/）"><button class="dbtn" data-act="pause">${paused ? '继续' : '暂停'}</button><button class="dbtn" data-act="refresh">刷新</button><button class="dbtn" data-act="clear">清空</button><button class="dbtn" data-act="copy">复制 JSON</button></div><div class="dtools">${lv}<span style="color:#94a3b8;font-size:12px">显示 ${list.length} / ${events.length}（最多展示 200 条）</span></div>${rows || '<div class="dempty">暂无匹配事件</div>'}`;
+                    var rows = list.slice(-200).reverse().map(function (x) {
+                        var full = ''; try { full = x.data == null ? '(无附加数据)' : JSON.stringify(x.data, null, 2).slice(0, 6000); } catch (e) { full = '(无法序列化)'; }
+                        return `<details class="drow ${esc(x.level)}"><summary><span class="time">${esc(fmtTime(x.ts))}</span><span class="mod">${esc(x.module || 'core')}</span><span class="ev"><b>${esc(x.event)}</b></span></summary><pre>${esc(full)}</pre><button class="dbtn" style="margin-top:6px" data-act="copyEvent" data-eid="${esc(x.id)}">复制此事件</button></details>`;
+                    }).join('');
+                    var lv = [['all', '全部'], ['info', '信息'], ['warn', '警告'], ['error', '错误'], ['debug', '调试']].map(function (p) { var v = p[0]; return `<button class="dbtn" data-level="${v}" style="${state.level === v ? 'border-color:#818cf8;color:#4f46e5;font-weight:600' : ''}">${p[1]}</button>`; }).join('');
+                    return `<div class="dtools"><input data-role="search" value="${esc(state.keyword)}" placeholder="搜索模块 / 事件 / 级别（/）"><button class="dbtn" data-act="pause">${paused ? '继续' : '暂停'}</button><button class="dbtn" data-act="refresh">刷新</button><button class="dbtn" data-act="clear">清空</button><button class="dbtn" data-act="copy">复制诊断数据</button><button class="dbtn" data-act="download">下载诊断数据</button></div><div class="dtools">${lv}<span style="color:#94a3b8;font-size:12px">显示 ${list.length} / ${events.length}（最多展示 200 条；点击任意日志展开详情）</span></div>${rows || '<div class="dempty">暂无匹配事件</div>'}`;
                 }
                 function renderTraces(core) {
                     var list = core && typeof core.snapshotTraces === 'function' ? core.snapshotTraces(50) : [];
@@ -6569,11 +6589,23 @@ try { DebugLogger.info('settingsPanelV2Open', { durationMs: Date.now() - __openN
                 function open(view) {
                     if (view === 'debug' || view === 'diagnosis' || view === 'traces') currentView = view;
                     paused = false;
+                    try { setValue('newtabProDiagAutoOpen', true); setValue('newtabProDiagLastView', currentView); } catch (eOpen) {}
                     render();
                     return host;
                 }
                 return { open: open, close: destroy, isOpen: function () { return !!(host && host.parentNode); }, getHost: function () { return host; }, getView: function () { return currentView; } };
             })();
+
+            // 刷新页面后恢复上次打开的诊断 UI（关闭按钮/Esc 会清除此状态）
+            try {
+                setTimeout(function () {
+                    try {
+                        if (getValue('newtabProDiagAutoOpen', false)) {
+                            DiagnosticUI.open(getValue('newtabProDiagLastView', 'diagnosis'));
+                        }
+                    } catch (eDiagRestore) { DebugLogger.silentError('diagUiRestore', eDiagRestore); }
+                }, 600);
+            } catch (eDiagRestoreArm) {}
 
             // ======== 调试系统重构 v1.6.0：DebugLogger 统一日志入口 ========
             var DebugLogger = {
@@ -8158,82 +8190,11 @@ try { DebugLogger.info('settingsPanelV2Open', { durationMs: Date.now() - __openN
             }
 
             function applyDebugOverlay() {
-                if (applyDebugOverlay._guard) return;
-                applyDebugOverlay._guard = true;
-                try {
-                    _applyDebugOverlayImpl();
-                } finally {
-                    applyDebugOverlay._guard = false;
-                }
-            }
-            function _applyDebugOverlayImpl() {
-                const want = debugEnabled();
-                if (DebugState.lastEnabled !== want) {
-                    DebugState.lastEnabled = want;
-                }
-                if (want) {
-                    if (!isTopWindow()) return;
-                    ensureDebugOverlayBroadcast();
-                    syncOverlayOwnershipAndUi();
-                    bindDebugOverlayFocusEvents();
-                    try {
-                        if (!DebugState.visibilityBound) {
-                            addListener(document, 'visibilitychange', syncOverlayOwnershipAndUi, { passive: true, capture: true });
-                            DebugState.visibilityBound = true;
-                        }
-                    } catch (e) { DebugLogger.silentError('applyDebugOverlay', e); }
-                    try {
-                        if (DebugState.overlayEl) {
-                            if (DebugState.themeStop) DebugState.themeStop();
-                            DebugState.themeStop = applyDebugOverlayTheme(DebugState.overlayEl);
-                            updateDebugMetricsUI();
-                        }
-                    } catch (e) { DebugLogger.silentError('applyDebugOverlay', e); }
-                } else {
-                    unbindDebugOverlayFocusEvents();
-                    if (DebugState.blurTimer) {
-                        try { clearTimeout(DebugState.blurTimer); } catch (e) { DebugLogger.silentError('clearTimeout', e); }
-                        DebugState.blurTimer = null;
-                    }
-                    try { DebugState.pending.splice(0, DebugState.pending.length); } catch (e) { DebugLogger.silentError('splice', e); }
-                    DebugState.flushTimer = 0;
-                    DebugState.domEntryCount = 0;
-                    try {
-                        if (DebugState.visibilityBound) {
-                            removeListener(document, 'visibilitychange', syncOverlayOwnershipAndUi, { passive: true, capture: true });
-                            DebugState.visibilityBound = false;
-                        }
-                    } catch (e) { DebugLogger.silentError('removeListener', e); }
-                    stopDebugOverlayBroadcast();
-                    stopDebugOverlay();
-                }
+                // 旧版调试悬浮窗已移除；统一使用 DiagnosticUI（问题诊断 / 开发者调试）
+                try { var old = document.getElementById('newtab-open-links-debug-overlay'); if (old && old.parentNode) old.parentNode.removeChild(old); } catch (e) {}
+                try { if (typeof DebugState !== 'undefined' && DebugState) { DebugState.overlayEl = null; DebugState.logRoot = null; DebugState.statusBarEl = null; DebugState.filterBarEl = null; } } catch (e2) {}
             }
 
-            // --- debug toolbar helpers ---
-            function getModuleDebugList() { return [{ label: '全部', cat: '' },{ label: '链接处理', cat: 'link:*' },{ label: 'CSDN', cat: 'module:csdn' },{ label: '百度', cat: 'module:baidu' },{ label: '网盘', cat: 'module:pan' },{ label: '自动展开', cat: 'module:autounfold' },{ label: '置顶/置底', cat: 'module:gotb' },{ label: '广告', cat: 'module:adblock' },{ label: '登录', cat: 'module:login' },{ label: '复制', cat: 'module:copy' },{ label: '悬浮', cat: 'module:hover' },{ label: '调试', cat: 'debug:system' }]; }
-            function getResourceSnapshot() { return { observerActive: !!State.observerStop, silentErrorCount: (DebugState.silentErrors || []).length, bufferSize: (DebugState.buffer || []).length, metricsSnapshot: JSON.parse(JSON.stringify(DebugState.metrics || {})) }; }
-            function updateModuleDetail(name) {
-                try {
-                    if (!DebugState.modDetailEl || !DebugState.modDetailBodyEl) return;
-                    if (!name) { DebugState.modDetailEl.style.display = 'none'; return; }
-                    DebugState.modDetailEl.style.display = '';
-                    var m = DebugState.metrics || {};
-                    var checkMs = m['modules_'+name+'_checkMs'] || 0;
-                    var applyMs = m['modules_'+name+'_applyMs'] || 0;
-                    var tab = DebugState.buffer.filter(function(e){ return (e.cat||'').indexOf(name) !== -1; }).slice(-5);
-                    DebugState.modDetailBodyEl.innerHTML =
-                        '\u72B6\u6001\uFF1A\uD83D\uDFE2 \u6D3B\u52A8 | checkMs: '+checkMs+'ms | applyMs: '+applyMs+'ms' +
-                        '<br>\u6700\u8FD1\u65E5\u5FD7\uFF1A<br>' +
-                        tab.map(function(e){ return '<span style="color:var(--muted);font-size:10px;">['+escapeHtml(String((e&&e.ts)||''))+'] '+escapeHtml(String((e&&e.level)||''))+' '+escapeHtml(String((e&&e.type)||''))+'</span>'; }).join('<br>') +
-                        '<br><button id="nto_mod_export" style="padding:2px 6px;font-size:10px;border:1px solid var(--border);border-radius:4px;background:transparent;color:var(--fg);cursor:pointer;margin-top:4px;">\uD83D\uDCCB\u5BFC\u51FA\u6B64\u6A21\u5757\u65E5\u5FD7</button>';
-                    try {
-                        var expBtn = DebugState.modDetailBodyEl.querySelector('#nto_mod_export');
-                        if (expBtn) expBtn.onclick = function() {
-                            try { var t = JSON.stringify(DebugState.buffer.filter(function(x){ return (x.cat||'').indexOf(name) !== -1; }), null, 2); copyTextToClipboard(t); } catch(e) {}
-                        };
-                    } catch(e) {}
-                } catch(e) {}
-            }
             function updateDebugOverlayBadges() { try { if (!DebugState || !DebugState.statusBarEl) return; var el = DebugState.statusBarEl; var b = el.querySelectorAll('.nto_badge'); if (b[0]) { var st = (LifecycleMonitor.getStatus && LifecycleMonitor.getStatus()) || {}; var cn = st.current || 'LOADING'; if (cn === 'UNKNOWN') cn = '\u521D\u59CB\u5316\u4E2D'; b[0].textContent = '\uD83D\uDFE2 \u8FD0\u884C: ' + cn; } if (b[1]) b[1].textContent = '\u26A0\uFE0F \u62E6\u622A: ' + (DebugState.interceptionCount || 0); if (b[2]) b[2].textContent = '\u274C \u9519\u8BEF: ' + (DebugState.errorCount || 0); if (b[3]) { try { var snap = getResourceSnapshot(); b[3].textContent = '\uD83D\uDCCA \u8D44\u6E90: \u76D1\u542C=' + (snap.observerActive ? '\u5F00' : '\u5173') + ' \u9759\u9ED8=' + snap.silentErrorCount + ' \u7F13\u51B2=' + snap.bufferSize; } catch(e) { b[3].textContent = '\uD83D\uDCCA \u8D44\u6E90: --'; } } } catch (e) {} }
             function renderDebugOverlayModuleFilters() { try { if (!DebugState || !DebugState.filterBarEl) return; DebugState.filterBarEl.textContent = ''; var mods = getModuleDebugList(); var active = DebugState.activeModuleFilter || ''; for (var i = 0; i < mods.length; i++) { var m = mods[i]; var btn = document.createElement('button'); btn.textContent = m.label; btn.type = 'button'; btn.setAttribute('data-active', active === m.cat ? '1' : '0'); btn.style.cssText = 'margin:1px 2px;padding:1px 6px;font-size:10px;border:1px solid var(--border);border-radius:4px;cursor:pointer;'; (function(cat){ btn.addEventListener('click', function(){ DebugState.activeModuleFilter = (cat === active) ? '' : cat; try { applyDebugOverlayLogFilter(); renderDebugOverlayModuleFilters(); updateModuleDetail(DebugState.activeModuleFilter || null); if (DebugState.logRoot) DebugState.logRoot.scrollTop = 0; } catch(e){} }); })(m.cat); DebugState.filterBarEl.appendChild(btn); } } catch (e) {} }
             function renderDebugOverlayStartupChain() { try { if (!DebugState || !DebugState.startupChainEl) return; var chain = (LifecycleMonitor.getStartupChain && LifecycleMonitor.getStartupChain()) || []; DebugState.startupChainEl.textContent = ''; if (!chain.length) { DebugState.startupChainEl.style.display = 'none'; return; } DebugState.startupChainEl.style.display = ''; var summary = document.createElement('summary'); summary.textContent = '\uD83D\uDD17 启动链 (' + chain.length + ')'; summary.style.cssText = 'cursor:pointer;font-size:11px;padding:2px 0;color:var(--muted);'; DebugState.startupChainEl.appendChild(summary); for (var i = 0; i < chain.length; i++) { var it = chain[i]; var row = document.createElement('div'); row.style.cssText = 'font-size:10px;padding:1px 8px;display:flex;justify-content:space-between;color:var(--muted);'; var icon = (it.status === 'ok' || it.status === 'success') ? '\u2705' : (it.status === 'error' || it.status === 'fail' ? '\u274C' : '\u26A0\uFE0F'); var timeStr = typeof it.time === 'number' ? new Date(it.time).toLocaleTimeString('zh-CN') : (it.time || ''); row.textContent = icon + ' ' + (it.phase || '?') + '  ' + timeStr; DebugState.startupChainEl.appendChild(row); } } catch (e) {} }
@@ -21969,6 +21930,7 @@ ModuleRegistry.define({ id: '423down-auto-login', name: '423down 自动登录', 
                         } catch (e2) { DebugLogger.silentError('endsWith', e2); }
                     }
 
+                    try { if (typeof DiagnosticCore !== 'undefined') DiagnosticCore.beginTrace('click', { href: String(href || '').slice(0, 200) }); } catch (eTrClick) {}
                     DebugLogger.info('click', () => ({
                         type: e.type,
                         href,
