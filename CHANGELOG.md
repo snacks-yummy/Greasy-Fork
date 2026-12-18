@@ -2,6 +2,11 @@
 
 > 维护规则：按版本号 **从新到旧** 排列；新增版本必须插入到本文件最上方（紧跟在本规则之后）。
 
+## v1.13.128 — 已访问链接Phase 1重构：scope严格隔离/hash路由保留/页面关闭强制flush/GreasyFork统计独立并纳入生命周期/新增Ctrl与中键只记录不拦截/跨标签GM监听合并/新增三项P0回归测试
+
+- **更新**：已访问链接Phase 1重构：scope严格隔离/hash路由保留/页面关闭强制flush/GreasyFork统计独立并纳入生命周期/新增Ctrl与中键只记录不拦截/跨标签GM监听合并/新增三项P0回归测试
+- 代码行数：主脚本 22,886 → 23,031 行（+145 行）
+
 ## v1.13.127 — 百度AI回答新增隐藏追问输入区：隐藏new_baikan_index/ai_index内follow-up引导与chat-input输入框，保留AI回答主体
 
 - **更新**：百度AI回答新增隐藏追问输入区：隐藏new_baikan_index/ai_index内follow-up引导与chat-input输入框，保留AI回答主体
