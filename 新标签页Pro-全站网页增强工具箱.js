@@ -3,7 +3,7 @@
 // @namespace    https://github.com/snacks-yummy/Greasy-Fork
 // @supportURL   https://github.com/snacks-yummy/Greasy-Fork/issues
 // @homepageURL  https://github.com/snacks-yummy/Greasy-Fork
-// @version      1.13.118
+// @version      1.13.119
 // @author       零食怎么吃都不胖
 // @description  全站网页增强：新标签页打开/去重定向/短链还原/文本裸链转链接/网盘提取码识别填充/已访问变色统计/自动展开/通用登录遮挡/百度搜索增强（净化+深色+双列）/CSDN增强/广告与弹窗清理/登录辅助自动勾选/果核弹窗关闭/QQ邮箱VIP气泡清理/夸克弹窗关闭+广告引流屏蔽/百度网盘广告屏蔽/423down解锁弹窗屏蔽/置顶置底/设置面板与备份
 // @note         引用与致谢（参考脚本清单）：
@@ -1419,7 +1419,7 @@ let settingsPanelOpeningAt = 0;
             let smartRedirectAutoJumpDone = false;
 
             const SCRIPT_LABEL = '新标签页Pro·全站网页增强工具箱';
-const SCRIPT_VERSION = '1.13.118';
+const SCRIPT_VERSION = '1.13.119';
             const SCRIPT_INSTALL_URL = 'https://update.greasyfork.org/scripts/563215/%E6%96%B0%E6%A0%87%E7%AD%BE%E9%A1%B5Pro-%E5%85%A8%E7%AB%99%E7%BD%91%E9%A1%B5%E5%A2%9E%E5%BC%BA%E5%B7%A5%E5%85%B7%E7%AE%B1.user.js';
             const SCRIPT_INFO_URL = 'https://greasyfork.org/zh-CN/scripts/563215-%E6%96%B0%E6%A0%87%E7%AD%BE%E9%A1%B5pro-%E5%85%A8%E7%AB%99%E7%BD%91%E9%A1%B5%E5%A2%9E%E5%BC%BA%E5%B7%A5%E5%85%B7%E7%AE%B1';
             const SCRIPT_UPDATE_URL = (function() {
@@ -10334,6 +10334,33 @@ try { DebugLogger.info('settingsPanelV2Open', { durationMs: Date.now() - __openN
                     }
                     const nm = /^[+-]?(?:0[xX][0-9a-fA-F]+|\d+\.?\d*(?:[eE][+-]?\d+)?|\.\d+(?:[eE][+-]?\d+)?)/.exec(s.slice(i));
                     if (nm) { i += nm[0].length; const num = Number(nm[0]); if (!Number.isFinite(num)) fail(); return num; }
+                    // AutoUnfold 1.3.87 起部分规则带 fun: function(){...} 自定义样式函数。
+                    // 安全解析器不执行任何函数体，只跳过其源码并返回 undefined，handles 规则仍可正常解析。
+                    if (s.startsWith('function', i)) {
+                        const ffm = /^function\s*\([^)]*\)\s*\{/.exec(s.slice(i));
+                        if (ffm) {
+                            i += ffm[0].length;
+                            let fdepth = 1;
+                            let fquote = '';
+                            let fesc = false;
+                            while (i < len && fdepth > 0) {
+                                const fch = s[i++];
+                                if (fquote) {
+                                    if (fesc) { fesc = false; continue; }
+                                    if (fch === '\\') { fesc = true; continue; }
+                                    if (fch === fquote) fquote = '';
+                                    continue;
+                                }
+                                if (fch === '"' || fch === "'" || fch === '`') { fquote = fch; continue; }
+                                if (fch === '/' && s[i] === '/') { const nl = s.indexOf('\n', i + 1); i = nl < 0 ? len : nl + 1; continue; }
+                                if (fch === '/' && s[i] === '*') { const ce = s.indexOf('*/', i + 1); if (ce < 0) fail(); i = ce + 2; continue; }
+                                if (fch === '{') fdepth++;
+                                else if (fch === '}') fdepth--;
+                            }
+                            if (fdepth !== 0) fail();
+                            return undefined;
+                        }
+                    }
                     fail();
                 };
                 const out = value(0);
