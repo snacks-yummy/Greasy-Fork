@@ -3,7 +3,7 @@
 // @namespace    https://github.com/snacks-yummy/Greasy-Fork
 // @supportURL   https://github.com/snacks-yummy/Greasy-Fork/issues
 // @homepageURL  https://github.com/snacks-yummy/Greasy-Fork
-// @version      1.13.124
+// @version      1.13.125
 // @author       零食怎么吃都不胖
 // @description  全站网页增强：新标签页打开/去重定向/短链还原/文本裸链转链接/网盘提取码识别填充/已访问变色统计/自动展开/通用登录遮挡/百度搜索增强（净化+深色+双列）/CSDN增强/广告与弹窗清理/登录辅助自动勾选/果核弹窗关闭/QQ邮箱VIP气泡清理/夸克弹窗关闭+广告引流屏蔽/百度网盘广告屏蔽/423down解锁弹窗屏蔽/置顶置底/设置面板与备份
 // @note         引用与致谢（参考脚本清单）：
@@ -1419,7 +1419,7 @@ let settingsPanelOpeningAt = 0;
             let smartRedirectAutoJumpDone = false;
 
             const SCRIPT_LABEL = '新标签页Pro·全站网页增强工具箱';
-const SCRIPT_VERSION = '1.13.124';
+const SCRIPT_VERSION = '1.13.125';
             const SCRIPT_INSTALL_URL = 'https://update.greasyfork.org/scripts/563215/%E6%96%B0%E6%A0%87%E7%AD%BE%E9%A1%B5Pro-%E5%85%A8%E7%AB%99%E7%BD%91%E9%A1%B5%E5%A2%9E%E5%BC%BA%E5%B7%A5%E5%85%B7%E7%AE%B1.user.js';
             const SCRIPT_INFO_URL = 'https://greasyfork.org/zh-CN/scripts/563215-%E6%96%B0%E6%A0%87%E7%AD%BE%E9%A1%B5pro-%E5%85%A8%E7%AB%99%E7%BD%91%E9%A1%B5%E5%A2%9E%E5%BC%BA%E5%B7%A5%E5%85%B7%E7%AE%B1';
             const SCRIPT_UPDATE_URL = (function() {
@@ -20582,6 +20582,243 @@ ModuleRegistry.define({ id: '423down-auto-login', name: '423down 自动登录', 
                     pathPrefix: '/link',
                     queryParams: ['url', 'target'],
                     hashParams: [],
+                },
+                {
+                    name: '印象笔记外链',
+                    type: 'both',
+                    hosts: ['app.yinxiang.com'],
+                    pathPrefix: '/OutboundRedirect.action',
+                    queryParams: ['dest'],
+                    hashParams: [],
+                },
+                {
+                    name: 'QQ邮箱垃圾邮件确认外链',
+                    type: 'both',
+                    hosts: ['mail.qq.com'],
+                    pathPrefix: '/cgi-bin/mail_spam',
+                    queryParams: ['gourl', 'url'],
+                    hashParams: [],
+                },
+                {
+                    name: 'QQ邮箱安全跳转外链',
+                    type: 'both',
+                    hosts: ['wx.mail.qq.com'],
+                    pathPrefix: '/xmspamcheck/xmsafejump',
+                    queryParams: ['gourl', 'url'],
+                    hashParams: [],
+                },
+                {
+                    name: 'QQPC 新版 PC 外链',
+                    type: 'both',
+                    hosts: ['c.pc.qq.com'],
+                    pathPrefix: '/pc.html',
+                    queryParams: ['url', 'pfurl'],
+                    hashParams: [],
+                },
+                {
+                    name: 'QQPC 新版 iOS 外链',
+                    type: 'both',
+                    hosts: ['c.pc.qq.com'],
+                    pathPrefix: '/ios.html',
+                    queryParams: ['url', 'pfurl'],
+                    hashParams: [],
+                },
+                {
+                    name: 'QQPC 新版 Android 外链',
+                    type: 'both',
+                    hosts: ['c.pc.qq.com'],
+                    pathPrefix: '/android.html',
+                    queryParams: ['url', 'pfurl'],
+                    hashParams: [],
+                },
+                {
+                    name: 'YouTube 重定向外链',
+                    type: 'both',
+                    hosts: ['www.youtube.com'],
+                    pathPrefix: '/redirect',
+                    queryParams: ['q'],
+                    hashParams: [],
+                },
+                {
+                    name: '企业微信外链',
+                    type: 'both',
+                    hosts: ['open.work.weixin.qq.com'],
+                    pathPrefix: '/wwopen/uriconfirm',
+                    queryParams: ['uri'],
+                    hashParams: [],
+                },
+                {
+                    name: '爱企查安全提示外链',
+                    type: 'both',
+                    hosts: ['aiqicha.baidu.com'],
+                    pathPrefix: '/safetip',
+                    queryParams: ['target'],
+                    hashParams: [],
+                },
+                {
+                    name: '企查查外链',
+                    type: 'both',
+                    hosts: ['www.qcc.com'],
+                    pathPrefix: '/web/transfer-link',
+                    queryParams: ['link'],
+                    hashParams: [],
+                },
+                {
+                    name: '优设网外链',
+                    type: 'both',
+                    hosts: ['link.uisdc.com'],
+                    pathPrefix: null,
+                    queryParams: ['redirect'],
+                    hashParams: [],
+                },
+                {
+                    name: '力扣外链',
+                    type: 'both',
+                    hosts: ['leetcode.cn', 'leetcode-cn.com'],
+                    pathPrefix: '/link',
+                    queryParams: ['target'],
+                    hashParams: [],
+                },
+                {
+                    name: '飞书安全链接',
+                    type: 'both',
+                    hosts: ['security.feishu.cn'],
+                    pathPrefix: '/link/safety',
+                    queryParams: ['target', 'url'],
+                    hashParams: [],
+                },
+                {
+                    name: 'Epic 外链',
+                    type: 'both',
+                    hosts: ['redirect.epicgames.com'],
+                    pathPrefix: null,
+                    queryParams: ['redirectTo'],
+                    hashParams: [],
+                },
+                {
+                    name: '牛客网外链',
+                    type: 'both',
+                    hosts: ['hd.nowcoder.com'],
+                    pathPrefix: '/link.html',
+                    queryParams: ['target'],
+                    hashParams: [],
+                },
+                {
+                    name: '石墨文档外链',
+                    type: 'both',
+                    hosts: ['shimo.im'],
+                    pathPrefix: '/outlink/black',
+                    queryParams: ['url'],
+                    hashParams: [],
+                },
+                {
+                    name: 'urlshare 外链',
+                    type: 'both',
+                    hosts: ['google.urlshare.cn'],
+                    pathPrefix: '/umirror_url_check',
+                    queryParams: ['url'],
+                    hashParams: [],
+                },
+                {
+                    name: '网盘分享外链',
+                    type: 'both',
+                    hosts: ['wpfx.org'],
+                    pathPrefix: '/go',
+                    queryParams: ['url'],
+                    hashParams: [],
+                },
+                {
+                    name: '腾讯云开发者社区外链',
+                    type: 'both',
+                    hosts: ['cloud.tencent.com'],
+                    pathPrefix: '/developer/tools/blog-entry',
+                    queryParams: ['target'],
+                    hashParams: [],
+                },
+                {
+                    name: '腾讯兔小巢外链',
+                    type: 'both',
+                    hosts: ['support.qq.com', 'txc.qq.com'],
+                    pathPrefix: null,
+                    queryParams: [],
+                    hashParams: [],
+                    resolve: ({ path, searchParams }) => {
+                        if (!path || !/^\/products\/\d+\/link-jump$/.test(path)) return null;
+                        return normalizeSmartRedirectTargetValue(searchParams.get('jump') || '');
+                    },
+                },
+                {
+                    name: '云栖社区外链',
+                    type: 'both',
+                    hosts: ['yq.aliyun.com'],
+                    pathPrefix: '/go/articleRenderRedirect',
+                    queryParams: ['url'],
+                    hashParams: [],
+                },
+                {
+                    name: 'NodeSeek 外链',
+                    type: 'both',
+                    hosts: ['www.nodeseek.com'],
+                    pathPrefix: '/jump',
+                    queryParams: ['to'],
+                    hashParams: [],
+                },
+                {
+                    name: '亿企查外链',
+                    type: 'both',
+                    hosts: ['www.yiqicha.com'],
+                    pathPrefix: '/thirdPage',
+                    queryParams: ['link'],
+                    hashParams: [],
+                },
+                {
+                    name: 'HelloGitHub 外链',
+                    type: 'both',
+                    hosts: ['hellogithub.com'],
+                    pathPrefix: '/periodical/statistics/click',
+                    queryParams: ['target'],
+                    hashParams: [],
+                },
+                {
+                    name: '知更鸟外链',
+                    type: 'both',
+                    hosts: ['zmingcx.com'],
+                    pathPrefix: '/go.html',
+                    queryParams: ['target'],
+                    hashParams: [],
+                },
+                {
+                    name: '巴哈姆特外链',
+                    type: 'both',
+                    hosts: ['ref.gamer.com.tw'],
+                    pathPrefix: '/redir.php',
+                    queryParams: ['url'],
+                    hashParams: [],
+                },
+                {
+                    name: '阿里云帮助中心外链',
+                    type: 'both',
+                    hosts: ['help.aliyun.com'],
+                    pathPrefix: '/redirect',
+                    queryParams: ['targetUrl'],
+                    hashParams: [],
+                },
+                {
+                    name: 'Bilibili 新版站内中转',
+                    type: 'both',
+                    hosts: ['www.bilibili.com'],
+                    pathPrefix: '/york/link-middle-page/pc',
+                    queryParams: ['url', 'redirect_url'],
+                    hashParams: [],
+                },
+                {
+                    name: '51CTO 外链',
+                    type: 'both',
+                    hosts: ['blog.51cto.com'],
+                    pathPrefix: '/transfer',
+                    queryParams: [],
+                    hashParams: [],
+                    resolve: ({ url }) => normalizeSmartRedirectTargetValue(String(url && url.search ? url.search : '').replace(/^\?/, '')),
                 },
             ];
 
