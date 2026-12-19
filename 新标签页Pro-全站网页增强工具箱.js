@@ -3,7 +3,7 @@
 // @namespace    https://github.com/snacks-yummy/Greasy-Fork
 // @supportURL   https://github.com/snacks-yummy/Greasy-Fork/issues
 // @homepageURL  https://github.com/snacks-yummy/Greasy-Fork
-// @version      1.13.133
+// @version      1.13.134
 // @author       零食怎么吃都不胖
 // @description  全站网页增强：新标签页打开/去重定向/短链还原/文本裸链转链接/网盘提取码识别填充/已访问变色统计/自动展开/通用登录遮挡/百度搜索增强（净化+深色+双列）/CSDN增强/广告与弹窗清理/登录辅助自动勾选/果核弹窗关闭/QQ邮箱VIP气泡清理/夸克弹窗关闭+广告引流屏蔽/百度网盘广告屏蔽/423down解锁弹窗屏蔽/置顶置底/设置面板与备份
 // @note         引用与致谢（参考脚本清单）：
@@ -706,6 +706,7 @@
                 panCodeAutoFillEnabled: true,
                 panCodeSmartSelectHotkey: 'off',
                 panCodeSmartSelectHotkeyCustom: '',
+                panCodeActiveScanEnabled: true,
                 netdiskHoverRealUrlEnabled: true,
                 panCodeHistoryEnabled: true,
                 panCodeFavoritesEnabled: true,
@@ -1086,6 +1087,7 @@ const READING_GROUP = {
                     ['toggle', 'panCodeLinkMergeEnabled', '合并提取码到链接', '点击网盘链接时，若从附近文字识别到提取码，会将其合并到链接参数中，方便直达。', { icon: '🔗' }],
                     ['toggle', 'panCodeAutoFillEnabled', '自动填充提取码', '在网盘分享页自动识别并填充提取码（优先取 URL 参数，其次取最近缓存）。', { icon: '✍️' }],
                     ['select', 'panCodeSmartSelectHotkey', '快捷键触发选区识别', '选中文本后，按下快捷键可手动触发一次网盘选区识别（等价于 mouseup 触发）。自定义快捷键请在油猴菜单中设置。', PAN_CODE_SMART_SELECT_HOTKEY_OPTIONS, { icon: '⌨️' }],
+                    ['toggle', 'panCodeActiveScanEnabled', '主动扫描页面网盘链接', '开启后扫描页面纯文本中的网盘/磁力链接并标注网盘图标（不处理已有链接、代码块、输入框；兼容站点不扫描）。', { icon: '🔎' }],
                     ['toggle', 'panCodeHistoryEnabled', '记录网盘历史记录', '记录最近识别到的网盘链接与提取码，便于在设置面板中快速查看、复制与收藏。', { icon: '🗂' }],
                     ['toggle', 'panCodeFavoritesEnabled', '启用收藏', '允许将常用网盘链接加入收藏。关闭后仍保留已收藏数据，但不再展示收藏操作。', { icon: '⭐' }],
                     ['select', 'panCodeHistoryLimit', '历史容量', '控制网盘历史记录的最大条数（超出会自动淘汰最旧的）。', PAN_CODE_HISTORY_LIMIT_OPTIONS, { icon: '📌' }],
@@ -1428,7 +1430,7 @@ let settingsPanelOpeningAt = 0;
             let smartRedirectAutoJumpDone = false;
 
             const SCRIPT_LABEL = '新标签页Pro·全站网页增强工具箱';
-const SCRIPT_VERSION = '1.13.133';
+const SCRIPT_VERSION = '1.13.134';
             const SCRIPT_INSTALL_URL = 'https://update.greasyfork.org/scripts/563215/%E6%96%B0%E6%A0%87%E7%AD%BE%E9%A1%B5Pro-%E5%85%A8%E7%AB%99%E7%BD%91%E9%A1%B5%E5%A2%9E%E5%BC%BA%E5%B7%A5%E5%85%B7%E7%AE%B1.user.js';
             const SCRIPT_INFO_URL = 'https://greasyfork.org/zh-CN/scripts/563215-%E6%96%B0%E6%A0%87%E7%AD%BE%E9%A1%B5pro-%E5%85%A8%E7%AB%99%E7%BD%91%E9%A1%B5%E5%A2%9E%E5%BC%BA%E5%B7%A5%E5%85%B7%E7%AE%B1';
             const SCRIPT_UPDATE_URL = (function() {
@@ -1829,6 +1831,7 @@ const SCRIPT_VERSION = '1.13.133';
                 { key: 'google', provider: 'Google云端硬盘', queryKey: '', hosts: ['drive.google.com', 'www.drive.google.com'] },
                 { key: 'nitroflare', provider: 'NitroFlare', queryKey: '', hosts: ['nitroflare.com', 'www.nitroflare.com'] },
                 { key: 'feijipan', provider: '小飞机网盘', queryKey: 'pwd', hosts: ['share.feijipan.com'], matchHost: (h) => /\.feijipan\.com$/i.test(String(h || '')) },
+                { key: 'onedrive', provider: 'OneDrive', queryKey: '', hosts: ['1drv.ms', 'onedrive.live.com', 'onedrive.com', 'www.onedrive.com'] },
                 {
                     key: '115',
                     provider: '115 网盘',
@@ -3821,6 +3824,15 @@ const SCRIPT_VERSION = '1.13.133';
                 if (shouldExpose) {
                     // debug-only hooks：用于模拟测试与自检，不影响默认行为
                     Core.__debug = {
+                        getPanCodeProviderInfoByHref: (href) => {
+                            try { return getPanCodeProviderInfoByHref(href); } catch (e) { return null; }
+                        },
+                        extractPanCodeFromText: (text) => {
+                            try { return extractPanCodeFromText(text); } catch (e) { return ''; }
+                        },
+                        runPanCodeActiveScan: () => {
+                            try { const n = runPanCodeActiveScan(settings); return JSON.stringify({ n: n, err: (typeof window !== 'undefined' && window.__npt_pan_scan_err) || '', html: document.body ? document.body.innerHTML.slice(0, 260) : '' }); } catch (e) { return String(e && e.stack || e); }
+                        },
                         stopTextLinkify: () => {
                             try { stopTextLinkify(); } catch (e) { DebugLogger.silentError('stopTextLinkify', e); }
                         },
@@ -8064,7 +8076,9 @@ try { DebugLogger.info('settingsPanelV2Open', { durationMs: Date.now() - __openN
             function applyPanCodeSmartSelectHotkey(active, currentSettings) {
                 const s = currentSettings || settings;
                 const hotkey = s && s.panCodeSmartSelectHotkey ? String(s.panCodeSmartSelectHotkey) : 'off';
-                const shouldEnable = Boolean(active) && hotkey && hotkey !== 'off';
+                const host = getCurrentHost();
+                const panIgnored = Boolean(host && isHostIgnored(IGNORE_PAN_KEY, host));
+                const shouldEnable = Boolean(active) && !panIgnored && hotkey && hotkey !== 'off';
                 if (hotkey === 'custom') {
                     const text = s && s.panCodeSmartSelectHotkeyCustom ? String(s.panCodeSmartSelectHotkeyCustom) : '';
                     const trimmed = String(text || '').trim();
@@ -16355,8 +16369,10 @@ State.ghxiAutoLoginStop = () => { submitted = true; scope.release(); };
                         if (!a && e && e.target instanceof Element) a = e.target.closest && e.target.closest('a');
                         if (!a || a.tagName !== 'A') return;
                         const hrefAttr = a.getAttribute('href');
-                        const hrefRaw = hrefAttr == null ? '' : String(hrefAttr).trim();
+                        let hrefRaw = hrefAttr == null ? '' : String(hrefAttr).trim();
                         if (!hrefRaw) return;
+                        const repairedRaw = repairDoubleSchemeUrl(hrefRaw);
+                        if (repairedRaw && repairedRaw !== hrefRaw) hrefRaw = repairedRaw;
                         const href = resolveAbsoluteHref(hrefRaw, a);
                         if (!href) return;
                         const panInfo = getPanCodeProviderInfoByHref(href);
@@ -16383,6 +16399,157 @@ State.ghxiAutoLoginStop = () => { submitted = true; scope.release(); };
                 panSelectionBypassGuardStop = null;
             }
 
+            let panCodeActiveScanStop = null;
+            let panCodeActiveScanTimer = 0;
+            let panCodeActiveScanObserver = null;
+            let panCodeActiveScanStyleEl = null;
+            function stopPanCodeActiveScan() {
+                try { if (panCodeActiveScanTimer) { clearTimeout(panCodeActiveScanTimer); panCodeActiveScanTimer = 0; } } catch (eScanT) {}
+                try { if (panCodeActiveScanObserver) { panCodeActiveScanObserver.disconnect(); panCodeActiveScanObserver = null; } } catch (eScanO) {}
+                try { if (panCodeActiveScanStyleEl && panCodeActiveScanStyleEl.parentNode) panCodeActiveScanStyleEl.parentNode.removeChild(panCodeActiveScanStyleEl); } catch (eScanS) {}
+                panCodeActiveScanStyleEl = null;
+                panCodeActiveScanStop = null;
+            }
+            function isPanActiveScanSkippedParent(el) {
+                try {
+                    if (!el || !el.closest) return true;
+                    return Boolean(el.closest('a,textarea,input,select,option,button,script,style,noscript,code,pre,[contenteditable=""],[contenteditable="true"],[data-npt-pan-scan],[data-npt-pan-scan-icon],#newtab-open-links-settings-panel,#newtab-pro-passive-tip-root'));
+                } catch (eSkip) { return true; }
+            }
+            function decoratePanActiveScanTextNode(textNode, settings) {
+                const text = String(textNode && textNode.nodeValue || '');
+                if (!text || text.length > 4000) return;
+                const re = /magnet:\?[^\s<>"']+|https?:\/\/[^\s<>"'，。；、）】]+/gi;
+                let match;
+                let last = 0;
+                let frag = null;
+                while ((match = re.exec(text)) !== null) {
+                    let raw = String(match[0] || '').replace(/[.,;:!?，。；：！？、】）}\]]+$/g, '');
+                    if (!raw) continue;
+                    if (raw !== match[0] && match.index + raw.length < last) continue;
+                    let info = null;
+                    try { info = getPanCodeProviderInfoByHref(raw); } catch (eInfo) { info = null; }
+                    if (!info) continue;
+                    if (!frag) frag = document.createDocumentFragment();
+                    if (match.index > last) frag.appendChild(document.createTextNode(text.slice(last, match.index)));
+                    const a = document.createElement('a');
+                    a.href = raw;
+                    a.textContent = raw;
+                    a.className = 'npt-pan-active-scan-link';
+                    a.setAttribute('data-npt-pan-scan', '1');
+                    a.setAttribute('data-npt-pan-provider', String(info.provider || '网盘'));
+                    if (!info.magnet) { a.target = '_blank'; a.rel = 'noopener noreferrer'; }
+                    frag.appendChild(a);
+                    const badge = document.createElement('span');
+                    badge.className = 'npt-pan-active-scan-icon';
+                    badge.setAttribute('data-npt-pan-scan-icon', '1');
+                    badge.setAttribute('title', String(info.provider || '网盘'));
+                    badge.setAttribute('aria-label', String(info.provider || '网盘'));
+                    badge.textContent = info.magnet ? '🧲' : '💾';
+                    frag.appendChild(badge);
+                    last = match.index + raw.length;
+                    if (last < match.index + match[0].length) { re.lastIndex = last; }
+                    if (frag && frag.childNodes.length > 220) break;
+                }
+                if (!frag) return;
+                if (last < text.length) frag.appendChild(document.createTextNode(text.slice(last)));
+                try { if (textNode.parentNode) textNode.parentNode.replaceChild(frag, textNode); } catch (eReplace) {}
+            }
+            function decoratePanActiveScanAnchor(a, settings) {
+                try {
+                    if (!a || a.nodeType !== 1 || a.tagName !== 'A') return;
+                    if (a.hasAttribute('data-npt-pan-scan-icon')) return;
+                    const hrefRaw = String(a.getAttribute('href') || '').trim();
+                    if (!hrefRaw) return;
+                    let info = null;
+                    try { info = getPanCodeProviderInfoByHref(hrefRaw); } catch (eAInfo) { info = null; }
+                    if (!info) return;
+                    const next = a.nextElementSibling;
+                    if (next && next.classList && next.classList.contains('npt-pan-active-scan-icon')) return;
+                    if (!a.hasAttribute('data-npt-pan-scan')) a.setAttribute('data-npt-pan-scan', 'annotated');
+                    a.setAttribute('data-npt-pan-provider', String(info.provider || '网盘'));
+                    const badge = document.createElement('span');
+                    badge.className = 'npt-pan-active-scan-icon';
+                    badge.setAttribute('data-npt-pan-scan-icon', '1');
+                    badge.setAttribute('title', String(info.provider || '网盘'));
+                    badge.setAttribute('aria-label', String(info.provider || '网盘'));
+                    badge.textContent = info.magnet ? '🧲' : '💾';
+                    if (a.parentNode) a.parentNode.insertBefore(badge, a.nextSibling);
+                } catch (eA) {}
+            }
+            function runPanCodeActiveScan(settings) {
+                if (!settings || !settings.panCodeActiveScanEnabled) return;
+                if (!document.body) return;
+                let count = 0;
+                try { if (typeof window !== 'undefined') window.__npt_pan_scan_err = ''; } catch (eDbg) {}
+                try {
+                    const showText = (typeof NodeFilter !== 'undefined' && NodeFilter && NodeFilter.SHOW_TEXT) ? NodeFilter.SHOW_TEXT : 4;
+                    const walker = document.createTreeWalker(document.body, showText, null);
+                    const nodes = [];
+                    let n;
+                    while ((n = walker.nextNode()) && nodes.length < 1200) nodes.push(n);
+                    for (let i = 0; i < nodes.length; i++) {
+                        const node = nodes[i];
+                        if (!node || !node.parentNode) continue;
+                        if (isPanActiveScanSkippedParent(node.parentElement)) continue;
+                        decoratePanActiveScanTextNode(node, settings);
+                        count++;
+                    }
+                    const pageAnchors = document.body.querySelectorAll('a[href]');
+                    const maxAnchors = Math.min(pageAnchors.length, 800);
+                    for (let ai = 0; ai < maxAnchors; ai++) {
+                        const a = pageAnchors[ai];
+                        if (!a || !a.parentElement) continue;
+                        if (isPanActiveScanSkippedParent(a.parentElement)) continue;
+                        decoratePanActiveScanAnchor(a, settings);
+                        count++;
+                    }
+                } catch (eScan) { try { if (typeof window !== 'undefined') window.__npt_pan_scan_err = String(eScan && eScan.stack || eScan); } catch (eDbg2) {} DebugLogger.silentError('panCodeActiveScan', eScan); }
+                return count;
+            }
+            function applyPanCodeActiveScan(active, currentSettings, hostRaw) {
+                const s = currentSettings || settings || {};
+                let skipCompat = false;
+                try { skipCompat = Boolean(getLinkPolicyForHost(hostRaw || getCurrentHost(), s).compat); } catch (eCompat) {}
+                const shouldEnable = Boolean(active) && Boolean(s.panCodeActiveScanEnabled) && !skipCompat;
+                if (!shouldEnable) { stopPanCodeActiveScan(); return; }
+                if (panCodeActiveScanStop) return;
+                if (!document.head) { return; }
+                try {
+                    if (!panCodeActiveScanStyleEl) {
+                        const st = document.createElement('style');
+                        st.id = 'newtab-pro-pan-active-scan-style';
+                        st.textContent = '.npt-pan-active-scan-link{color:inherit;text-decoration:underline;text-underline-offset:2px}.npt-pan-active-scan-icon{display:inline-block;margin:0 2px;padding:0 3px;border-radius:6px;background:rgba(91,95,240,.10);font-size:.88em;line-height:1.35;cursor:default}';
+                        document.head.appendChild(st);
+                        panCodeActiveScanStyleEl = st;
+                    }
+                } catch (eStyle) {}
+                const schedule = () => {
+                    if (panCodeActiveScanTimer) return;
+                    panCodeActiveScanTimer = setTimeout(() => {
+                        panCodeActiveScanTimer = 0;
+                        try { runPanCodeActiveScan(s); } catch (eScanRun) {}
+                    }, 180);
+                };
+                schedule();
+                try {
+                    const mo = new MutationObserver((records) => {
+                        for (let i = 0; i < records.length; i++) {
+                            const r = records[i];
+                            if (!r || !r.addedNodes || !r.addedNodes.length) continue;
+                            for (let j = 0; j < r.addedNodes.length; j++) {
+                                const nd = r.addedNodes[j];
+                                if (nd && nd.nodeType === 1 && (nd.hasAttribute && (nd.hasAttribute('data-npt-pan-scan') || nd.hasAttribute('data-npt-pan-scan-icon') || nd.id === 'newtab-pro-pan-active-scan-style'))) continue;
+                                schedule(); break;
+                            }
+                        }
+                    });
+                    if (document.documentElement) mo.observe(document.documentElement, { childList: true, subtree: true });
+                    panCodeActiveScanObserver = mo;
+                } catch (eObs) {}
+                panCodeActiveScanStop = () => { try { if (panCodeActiveScanObserver) panCodeActiveScanObserver.disconnect(); } catch (e) {} if (panCodeActiveScanTimer) { clearTimeout(panCodeActiveScanTimer); panCodeActiveScanTimer = 0; } if (panCodeActiveScanStyleEl && panCodeActiveScanStyleEl.parentNode) panCodeActiveScanStyleEl.parentNode.removeChild(panCodeActiveScanStyleEl); panCodeActiveScanStyleEl = null; panCodeActiveScanObserver = null; panCodeActiveScanStop = null; };
+            }
+
             function stopPanCodeAssist() {
                 try { stopPanSelectionBypassGuard(); } catch (eGuard) {}
                 if (!State.panCodeAssistStop) return;
@@ -16394,9 +16561,11 @@ State.ghxiAutoLoginStop = () => { submitted = true; scope.release(); };
                 const v = String(code || '').trim();
                 if (!v) return '';
                 if (/^wss:[a-zA-Z0-9]+$/.test(v)) return v;
-                if (!/^[a-zA-Z0-9]{3,8}$/.test(v)) return '';
+                if (!/^[a-zA-Z0-9][a-zA-Z0-9_-]{2,15}$/.test(v)) return '';
                 return v;
             }
+
+            const PAN_CODE_MAGNET_INFO = { key: 'magnet', provider: 'BT磁力', queryKey: '', hosts: [], magnet: true };
 
             function getPanCodeProviderInfoByHost(hostRaw) {
                 const host = String(hostRaw || '').trim().toLowerCase();
@@ -16417,8 +16586,10 @@ State.ghxiAutoLoginStop = () => { submitted = true; scope.release(); };
             }
 
             function getPanCodeProviderInfoByHref(href) {
+                const raw = String(href || '').trim();
+                if (/^magnet:\?/i.test(raw) && /(?:^|[?&])xt=urn:(?:btih|btmh):/i.test(raw)) return PAN_CODE_MAGNET_INFO;
                 let u;
-                try { u = new URL(String(href || ''), location.href); } catch (e) {
+                try { u = new URL(raw, location.href); } catch (e) {
                     return null;
                 }
                 return getPanCodeProviderInfoByHost(u.hostname);
@@ -16480,8 +16651,8 @@ State.ghxiAutoLoginStop = () => { submitted = true; scope.release(); };
                     return false;
                 };
                 const patternsBracket = [
-                    /(?:提取码|提取碼|提取|访问码|訪問碼|密码|密碼|密钥|密鑰|口令|分享码|分享碼|分享|\bcode\b|\bkey\b|\bpwd\b|\bpass(?:word)?\b)\s*(?::|=|-|\s)*[\[({（【]\s*(wss:[a-zA-Z0-9]+|[a-zA-Z0-9]{3,8})\s*[\])}）】]/i,
-                    /[\[({（【]\s*(wss:[a-zA-Z0-9]+|[a-zA-Z0-9]{3,8})\s*[\])}）】]\s*(?:提取码|提取碼|提取|访问码|訪問碼|密码|密碼|密钥|密鑰|口令|分享码|分享碼|分享)/i,
+                    /(?:提取码|提取碼|提取|访问码|訪問碼|密码|密碼|密钥|密鑰|口令|分享码|分享碼|分享|\bcode\b|\bkey\b|\bpwd\b|\bpass(?:word)?\b)\s*(?::|=|-|\s)*[\[({（【]\s*(wss:[a-zA-Z0-9]+|[a-zA-Z0-9][a-zA-Z0-9_-]{2,15})\s*[\])}）】]/i,
+                    /[\[({（【]\s*(wss:[a-zA-Z0-9]+|[a-zA-Z0-9][a-zA-Z0-9_-]{2,15})\s*[\])}）】]\s*(?:提取码|提取碼|提取|访问码|訪問碼|密码|密碼|密钥|密鑰|口令|分享码|分享碼|分享)/i,
                 ];
                 for (let i = 0; i < patternsBracket.length; i++) {
                     const m = patternsBracket[i].exec(s);
@@ -16493,13 +16664,13 @@ State.ghxiAutoLoginStop = () => { submitted = true; scope.release(); };
                 if (!loose) return '';
                 const patterns = [
                     /(wss:[a-zA-Z0-9]+)/i,
-                    /[?#&](?:p|pwd|pass|password|key)\s*=?\s*(wss:[a-zA-Z0-9]+|[a-zA-Z0-9]{3,8})(?![a-zA-Z0-9])/i,
-                    /#\s*(wss:[a-zA-Z0-9]+|[a-zA-Z0-9]{3,8})\b/i,
-                    /(?:提取码|提取碼|提取|访问码|訪問碼|密码|密碼|密钥|密鑰|口令|\bcode\b|\bkey\b|\bpwd\b|\bpass(?:word)?\b)\s*(?::|=|-|\s)\s*(wss:[a-zA-Z0-9]+|[a-zA-Z0-9]{3,8})(?![a-zA-Z0-9])/i,
-                    /(?:提取码|提取碼|提取|访问码|訪問碼|密码|密碼|密钥|密鑰|口令|\bcode\b|\bkey\b|\bpwd\b|\bpass(?:word)?\b)[^a-zA-Z0-9]{0,6}(wss:[a-zA-Z0-9]+|[a-zA-Z0-9]{3,8})(?![a-zA-Z0-9])/i,
-                    /(wss:[a-zA-Z0-9]+|[a-zA-Z0-9]{3,8})(?![a-zA-Z0-9])\s*(?:提取码|提取碼|提取|访问码|訪問碼|密码|密碼|密钥|密鑰|口令)/i,
-                    /(?:^|\s)(?:密钥|密鑰|密碼|密码|提取|访问|訪問|\bkey\b|\bpassword\b|\bpwd\b|\bpass\b)\s*(?:码|碼)?\s*(?::|=|-)\s*(wss:[a-zA-Z0-9]+|[a-zA-Z0-9]{3,8})(?![a-zA-Z0-9])/i,
-                    /(?:分享码|分享碼)\s*(?::|=|-|\s)\s*(wss:[a-zA-Z0-9]+|[a-zA-Z0-9]{3,8})/i,
+                    /[?#&](?:p|pwd|pass|password|key)\s*=?\s*(wss:[a-zA-Z0-9]+|[a-zA-Z0-9][a-zA-Z0-9_-]{2,15})(?![a-zA-Z0-9_-])/i,
+                    /#\s*(wss:[a-zA-Z0-9]+|[a-zA-Z0-9][a-zA-Z0-9_-]{2,15})\b/i,
+                    /(?:提取码|提取碼|提取|访问码|訪問碼|密码|密碼|密钥|密鑰|口令|\bcode\b|\bkey\b|\bpwd\b|\bpass(?:word)?\b)\s*(?::|=|-|\s)\s*(wss:[a-zA-Z0-9]+|[a-zA-Z0-9][a-zA-Z0-9_-]{2,15})(?![a-zA-Z0-9_-])/i,
+                    /(?:提取码|提取碼|提取|访问码|訪問碼|密码|密碼|密钥|密鑰|口令|\bcode\b|\bkey\b|\bpwd\b|\bpass(?:word)?\b)[^a-zA-Z0-9]{0,6}(wss:[a-zA-Z0-9]+|[a-zA-Z0-9][a-zA-Z0-9_-]{2,15})(?![a-zA-Z0-9_-])/i,
+                    /(?:^|[\s,，。；;:：])(wss:[a-zA-Z0-9]+|[a-zA-Z0-9][a-zA-Z0-9_-]{2,15})(?![a-zA-Z0-9_-])\s*(?:提取码|提取碼|提取|访问码|訪問碼|密码|密碼|密钥|密鑰|口令)/i,
+                    /(?:^|\s)(?:密钥|密鑰|密碼|密码|提取|访问|訪問|\bkey\b|\bpassword\b|\bpwd\b|\bpass\b)\s*(?:码|碼)?\s*(?::|=|-)\s*(wss:[a-zA-Z0-9]+|[a-zA-Z0-9][a-zA-Z0-9_-]{2,15})(?![a-zA-Z0-9_-])/i,
+                    /(?:分享码|分享碼)\s*(?::|=|-|\s)\s*(wss:[a-zA-Z0-9]+|[a-zA-Z0-9][a-zA-Z0-9_-]{2,15})/i,
                 ];
                 for (let i = 0; i < patterns.length; i++) {
                     const m = patterns[i].exec(loose);
@@ -16508,6 +16679,18 @@ State.ghxiAutoLoginStop = () => { submitted = true; scope.release(); };
                         if (c && !isLikelyFalseToken(c)) return c;
                     }
                 }
+                // 宽松中文文本：支持“提取码是/为”及关键词后较长中文说明（最多 30 个非字母数字字符）
+                try {
+                    const relaxedRe = /(?:提取码|提取碼|访问码|訪問碼|密码|密碼|密钥|密鑰|口令|分享码|分享碼|分享)\s*(?:是|为|為)?\s*[^a-zA-Z0-9]{0,30}([a-zA-Z0-9][a-zA-Z0-9_-]{2,15})(?![a-zA-Z0-9_-])/gi;
+                    let rm;
+                    while ((rm = relaxedRe.exec(loose)) !== null) {
+                        const c = normalizePanCodeValue(rm[1]);
+                        if (!c || isLikelyFalseToken(c)) continue;
+                        const low = c.toLowerCase();
+                        if (low === 'app' || low === 'android' || low === 'ios' || low === 'apk' || low === 'html' || low === 'url') continue;
+                        return c;
+                    }
+                } catch (eRelaxed) {}
                 return '';
             }
 
@@ -16552,6 +16735,11 @@ State.ghxiAutoLoginStop = () => { submitted = true; scope.release(); };
             }
 
             function normalizePanCodeCacheKey(href) {
+                const rawMagnet = String(href || '').trim();
+                if (/^magnet:\?/i.test(rawMagnet)) {
+                    const mx = /[?&]xt=urn:(btih|btmh):([^&]+)/i.exec(rawMagnet);
+                    return mx ? `magnet/${mx[1].toLowerCase()}/${mx[2]}` : '';
+                }
                 let u;
                 try { u = new URL(String(href || ''), location.href); } catch (e) {
                     return '';
@@ -17655,8 +17843,14 @@ State.ghxiAutoLoginStop = () => { submitted = true; scope.release(); };
                 const openInNewTab = (url) => {
                     const u = String(url || '').trim();
                     if (!u) return { ok: false, method: 'none' };
-                    // 这里历史上“失败”统一返回 method=none（不暴露 window.open 失败细节）
+                    const isMagnetLink = /^magnet:\?/i.test(u);
                     const out = Services.links.openInNewTab(u, { active: true });
+                    if (isMagnetLink) {
+                        try { if (typeof GM_setClipboard === 'function') GM_setClipboard(u); } catch (eMagnetClip) {}
+                        try { if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') navigator.clipboard.writeText(u).catch(() => {}); } catch (eMagnetClip2) {}
+                        try { showPassiveTip('BT磁力：已尝试调用本机下载工具，并已复制磁力链接'); } catch (eMagnetTip) {}
+                        return (out && out.ok) ? out : { ok: false, method: 'magnet-copied' };
+                    }
                     if (out && out.ok) return out;
                     return { ok: false, method: 'none' };
                 };
@@ -19991,15 +20185,19 @@ State.ghxiAutoLoginStop = () => { submitted = true; scope.release(); };
                 ModuleRegistry.define({
                     id: 'pan-code',
                     name: '网盘提取码',
-                    settingKeys: ['panCodeAssistEnabled', 'panCodeLinkMergeEnabled', 'panCodeAutoFillEnabled', 'panCodeSmartSelectHotkey', 'panCodeSmartSelectHotkeyCustom', 'panCodeHistoryEnabled', 'panCodeFavoritesEnabled', 'panCodeHistoryLimit'],
+                    settingKeys: ['panCodeAssistEnabled', 'panCodeLinkMergeEnabled', 'panCodeAutoFillEnabled', 'panCodeSmartSelectHotkey', 'panCodeSmartSelectHotkeyCustom', 'panCodeActiveScanEnabled', 'panCodeHistoryEnabled', 'panCodeFavoritesEnabled', 'panCodeHistoryLimit'],
                     ignoreKey: IGNORE_PAN_KEY,
                     apply: (ctx) => {
                         const s = (ctx && ctx.settings) || Services.settings.current();
                         const excluded = Boolean(ctx && ctx.excluded);
-                        try { applyPanCodeAssist(!excluded && Boolean(s.panCodeAssistEnabled)); } catch (e) { DebugLogger.silentError('module:pan-code', e); }
-                        try { applyPanCodeSmartSelectHotkey(!excluded && Boolean(s.panCodeAssistEnabled), s); } catch (e2) { DebugLogger.silentError('module:pan-code', e2); }
+                        const host = getCurrentHost();
+                        const panIgnored = Boolean(host && isHostIgnored(IGNORE_PAN_KEY, host));
+                        const active = !excluded && Boolean(ctx && ctx.runtimeShouldActive !== false) && Boolean(s.panCodeAssistEnabled) && !panIgnored;
+                        try { applyPanCodeAssist(active); } catch (e) { DebugLogger.silentError('module:pan-code', e); }
+                        try { applyPanCodeSmartSelectHotkey(active, s); } catch (e2) { DebugLogger.silentError('module:pan-code', e2); }
+                        try { applyPanCodeActiveScan(active, s, host); } catch (e3) { DebugLogger.silentError('module:pan-code', e3); }
                     },
-                    stop: () => { try { stopPanCodeAssist(); } catch (e) {} try { stopPanCodeSmartSelectHotkey(); } catch (e2) {} },
+                    stop: () => { try { stopPanCodeAssist(); } catch (e) {} try { stopPanCodeSmartSelectHotkey(); } catch (e2) {} try { stopPanCodeActiveScan(); } catch (e3) {} },
                 });
                 ModuleRegistry.define({
                     id: 'login-assist',
@@ -21835,32 +22033,7 @@ ModuleRegistry.define({ id: '423down-auto-login', name: '423down 自动登录', 
                     const repairedHref = repairDoubleSchemeUrl(href);
                     if (repairedHref && repairedHref !== href) href = repairedHref;
 
-                    const panInfo = getPanCodeProviderInfoByHref(href);
-                    if (panInfo) {
-                        try {
-                            const sel = window.getSelection ? window.getSelection() : null;
-                            if (sel && !sel.isCollapsed && sel.rangeCount) {
-                                let hit = false;
-                                try {
-                                    const r = sel.getRangeAt(0);
-                                    if (r && typeof r.intersectsNode === 'function') hit = Boolean(r.intersectsNode(a));
-                                } catch (e2) {
-                                    hit = false;
-                                }
-                                if (hit) {
-                                    try {
-                                        e.preventDefault();
-                                        if (typeof e.stopImmediatePropagation === 'function') e.stopImmediatePropagation();
-                                        else if (typeof e.stopPropagation === 'function') e.stopPropagation();
-                                    } catch (e3) { DebugLogger.silentError('stopPropagation', e3); }
-                                    DebugLogger.info('panSelectionBypassOpen', () => ({ href, detail: typeof e.detail === 'number' ? e.detail : null, host: pageHost }), 'lifecycle');
-                                    return;
-                                }
-                            }
-                        } catch (e2) { DebugLogger.silentError('debugLog', e2); }
-                    }
-
-                    if (isManaged && isReferrerSensitiveLink(href)) {
+if (isManaged && isReferrerSensitiveLink(href)) {
                         DebugLogger.info('bypassOpen', () => ({ href, host: pageHost, reason: 'referrerSensitiveLink' }), 'lifecycle');
                         return;
                     }
