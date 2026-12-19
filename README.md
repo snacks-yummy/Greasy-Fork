@@ -162,6 +162,8 @@ Tampermonkey（5.3+）在 Chrome 系浏览器上需要额外允许“用户脚�
 
 - 维护规则：按版本号 **从新到旧** 排列；新增版本插入到本列表最上方；与 `CHANGELOG.md` 保持一致。
 
+- **v1.13.133**：优化新标签页与跳转优化联动，完善配置兼容迁移，修正部分链接打开与设置显示问题；+69行 (v1.13.132→v1.13.133)
+
 - **v1.13.132**：已访问链接显示与一致性最终批：跨标签清空同步、tombstone时间戳判断、GreasyFork stats base+delta并发合并；显示样式模式color/underline/muted、颜色与样式预览、站点Top5条形排行、单条记录显示GreasyFork次数；新增显示模式回归测试；+98行 (v1.13.131→v1.13.132)
 
 - **v1.13.131**：已访问链接Phase 3收尾：跨标签flush基于baseCounts+本地delta精确合并并保留删除tombstone；新增visitedLinkColorAutoAdjust颜色冲突自动换色开关与设置UI；新增跨标签计数合并回归测试；+42行 (v1.13.130→v1.13.131)

@@ -3,7 +3,7 @@
 // @namespace    https://github.com/snacks-yummy/Greasy-Fork
 // @supportURL   https://github.com/snacks-yummy/Greasy-Fork/issues
 // @homepageURL  https://github.com/snacks-yummy/Greasy-Fork
-// @version      1.13.132
+// @version      1.13.133
 // @author       零食怎么吃都不胖
 // @description  全站网页增强：新标签页打开/去重定向/短链还原/文本裸链转链接/网盘提取码识别填充/已访问变色统计/自动展开/通用登录遮挡/百度搜索增强（净化+深色+双列）/CSDN增强/广告与弹窗清理/登录辅助自动勾选/果核弹窗关闭/QQ邮箱VIP气泡清理/夸克弹窗关闭+广告引流屏蔽/百度网盘广告屏蔽/423down解锁弹窗屏蔽/置顶置底/设置面板与备份
 // @note         引用与致谢（参考脚本清单）：
@@ -731,6 +731,8 @@
                 pinScrollEnabled: true,
 
                 enableNewTabStrategy: true,
+                newTabCompatHosts: '',
+                newTabStayHosts: '',
                 enableNewTabStrategyExcludeHosts: '',
                 onlyExternalNewTab: false,
                 subdomainAsExternalMode: 'off',
@@ -1111,13 +1113,10 @@ const READING_GROUP = {
                 id: 'newtab',
                 title: '🌐 新标签页',
                 rows: rowsFromTuples([
-                    ['toggle', 'enableNewTabStrategy', '启用新标签页策略', '总开关。关闭后停止本分组所有子功能的策略规则：链接 target 管理（强制新标签/强制当前页）、Discuz 新窗勾选等。不影响「跳转优化」分组的去重定向清洗和短链还原功能。', { icon: '🌐' }],
-                    ['toggle', 'onlyExternalNewTab', '仅站外链接新标签页', '同域名链接保持当前页打开；不同域名链接新标签页打开。若希望所有链接都新标签打开，请关闭此选项。', { icon: '🌐' }],
-                    ['select', 'subdomainAsExternalMode', '子域名站外判定', '控制子域名（如 a.example.com → b.example.com）是否视为站外。配合"仅站外链接新标签页"使用。', SUBDOMAIN_AS_EXTERNAL_MODE_OPTIONS, { icon: '🧭' }],
-                    ['toggle', 'newTabExcludeForceSelf', '例外命中强制当前页打开', '当下方"新标签打开 URL 例外"中的规则命中时，若开启此选项，匹配的链接强制在当前页打开（_self）。关闭时仅跳过新标签策略注入。需开启「启用新标签页策略」总开关后生效，单独开启无效。', { icon: '🧷' }],
-                    ['toggle', 'backgroundOpenNewTab', '后台打开新标签页', '开启后所有新标签页在后台打开（不切换焦点）。关闭则前台打开。', { icon: '🖥️' }],
-                    ['field', 'enableNewTabStrategyExcludeHosts', '例外站点（一行一个）', '在此列表中的域名不会开启新标签页策略，但其他功能正常工作。支持通配符（*.example.com）和正则（/正则/flags）。', { placeholder: 'example.com\ncf-site.org', spellcheck: false }],
-                    ['field', 'newTabExcludeUrls', '新标签打开 URL 例外（一行一个）', '两层匹配：①当前页面 URL 命中时，整个页面停止新标签策略（保留跳转优化）；②单个链接 href 命中时，该链接强制当前页打开。需开启「启用新标签页策略」总开关后生效。与上方"例外站点"区别：此处按 URL 文本匹配（支持正则），而非按 hostname 匹配。', { placeholder: '保持默认即可', spellcheck: false }],
+                    ['toggle', 'enableNewTabStrategy', '启用新标签页打开', '开启后普通 http/https 链接统一在新标签页打开；#hash、非 http、download、显式 target=_self/_top/_parent/具名 target 以及站点自身 onclick 阻止跳转的链接保持当前页。', { icon: '🌐' }],
+                    ['toggle', 'backgroundOpenNewTab', '后台打开新标签页', '开启后新标签页在后台打开（不切换焦点）。', { icon: '🖥️' }],
+                    ['field', 'newTabCompatHosts', '兼容站点（一行一个）', 'VIP解析/需要保持完全原始行为的站点：不修改 target、不拦截点击、不做重定向清洗/短链还原/自动跳转。', { placeholder: 'example.com' }],
+                    ['field', 'newTabStayHosts', '禁止跳转站点（不新标签打开）', '命中域名不强制新标签打开、不设置 target；保持当前页/原站点打开方式，重定向清洗与中转页自动跳转仍按设置正常执行。', { placeholder: 'example.com' }],
                 ]),
             };
 
@@ -1128,7 +1127,7 @@ const READING_GROUP = {
                     ['toggle', 'smartRedirectEnabled', '启用智能去重定向', '尝试跳过常见统计/中转链接，直达目标页面。遇到站点异常时可以先关闭本功能测试。', { icon: '🚀' }],
                     ['toggle', 'smartRedirectCleanLink', '清理链接重定向', '在点击前解析常见重定向链接中的真实地址，仅对部分站点生效。', { icon: '🧹' }],
                     ['toggle', 'smartRedirectAutoJump', '中转页自动跳转', '在常见中转/等待页面上自动跳转到目标地址，可能与登录/验证页冲突；如遇异常可关闭。', { icon: '⏩' }],
-                    ['toggle', 'smartShortLinkEnabled', '短链自动还原', '对常见短链服务在后台解析一次真实地址，在新标签页直接打开目标页面，减少多次中转。', { icon: '🔗' }],
+                    ['toggle', 'smartShortLinkEnabled', '短链自动还原', '对常见短链服务在后台解析一次真实地址，在普通站点的新标签页直接打开目标页面，减少多次中转；禁止跳转站点/关闭新标签时不拦截点击。', { icon: '🔗' }],
                 ]),
             };
 
@@ -1429,7 +1428,7 @@ let settingsPanelOpeningAt = 0;
             let smartRedirectAutoJumpDone = false;
 
             const SCRIPT_LABEL = '新标签页Pro·全站网页增强工具箱';
-const SCRIPT_VERSION = '1.13.132';
+const SCRIPT_VERSION = '1.13.133';
             const SCRIPT_INSTALL_URL = 'https://update.greasyfork.org/scripts/563215/%E6%96%B0%E6%A0%87%E7%AD%BE%E9%A1%B5Pro-%E5%85%A8%E7%AB%99%E7%BD%91%E9%A1%B5%E5%A2%9E%E5%BC%BA%E5%B7%A5%E5%85%B7%E7%AE%B1.user.js';
             const SCRIPT_INFO_URL = 'https://greasyfork.org/zh-CN/scripts/563215-%E6%96%B0%E6%A0%87%E7%AD%BE%E9%A1%B5pro-%E5%85%A8%E7%AB%99%E7%BD%91%E9%A1%B5%E5%A2%9E%E5%BC%BA%E5%B7%A5%E5%85%B7%E7%AE%B1';
             const SCRIPT_UPDATE_URL = (function() {
@@ -3126,7 +3125,7 @@ const SCRIPT_VERSION = '1.13.132';
                             try { applyCsdnCleanPage(!excluded && Boolean(settings.csdnCleanPageEnabled)); } catch (e) { DebugLogger.silentError('applyCsdnStrongCopy', e); }
                             try { applyCsdnUnfreezeScroll(!excluded && Boolean(settings.csdnUnfreezeScrollEnabled)); } catch (e) { DebugLogger.silentError('applyCsdnCleanPage', e); }
                             try { applyCsdnLoginJumpGuard(active); } catch (e) { DebugLogger.silentError('applyCsdnUnfreezeScroll', e); }
-                            try { applyCsdnRedirectFastJump(!excluded && Boolean(settings.csdnRedirectFastJumpEnabled)); } catch (e) { DebugLogger.silentError('applyCsdnLoginJumpGuard', e); }
+                            try { applyCsdnRedirectFastJump(!excluded && getLinkPolicyForHost(getCurrentHost(), settings).redirect && Boolean(settings.csdnRedirectFastJumpEnabled)); } catch (e) { DebugLogger.silentError('applyCsdnLoginJumpGuard', e); }
                             try { tryCsdnExpandCodeBlocksOnce(); } catch (e) { DebugLogger.silentError('applyCsdnRedirectFastJump', e); }
                         }
                         // 自动展开：补偿一次（用于“按钮晚出现/晚渲染”的页面）
@@ -3349,12 +3348,34 @@ const SCRIPT_VERSION = '1.13.132';
             // ---------------------------------------------------------------------
             const LAST_RUN_VERSION_KEY = 'newtab-pro-last-run-version';
 
+            function migrateNewTabPolicyConfigV1() {
+                try {
+                    const version = Number(getValue('newTabPolicyMigrationVersion', 0) || 0);
+                    if (version >= 2) return;
+                    const oldHostsRaw = String(getValue('enableNewTabStrategyExcludeHosts', '') || '').trim();
+                    const newRaw = String(getValue('newTabCompatHosts', '') || '').trim();
+                    if (oldHostsRaw) {
+                        const merged = normalizeHostListRaw((newRaw ? newRaw + '\n' : '') + oldHostsRaw);
+                        if (merged) setValue('newTabCompatHosts', merged);
+                    }
+                    const legacyStay = String(getValue('newTabNoRedirectHosts', '') || '').trim();
+                    const curStay = String(getValue('newTabStayHosts', '') || '').trim();
+                    if (legacyStay) {
+                        const mergedStay = normalizeHostListRaw((curStay ? curStay + '\n' : '') + legacyStay);
+                        if (mergedStay) setValue('newTabStayHosts', mergedStay);
+                    }
+                    if (getValue('newTabStayHosts', null) == null) setValue('newTabStayHosts', '');
+                    setValue('newTabPolicyMigrationVersion', 2);
+                } catch (e) { DebugLogger.silentError('migrateNewTabPolicyConfigV1', e); }
+            }
+
             function runStartupMigrations(currentSettings) {
                 const s = currentSettings && typeof currentSettings === 'object' ? currentSettings : settings;
                 let last = '';
                 try { last = String(getValue(LAST_RUN_VERSION_KEY, '') || ''); } catch (e) {
                     last = '';
                 }
+                try { migrateNewTabPolicyConfigV1(); } catch (e) {}
                 const isFirstRunThisVersion = !last || last !== String(SCRIPT_VERSION);
                 if (!isFirstRunThisVersion) return;
 
@@ -4375,23 +4396,6 @@ GM_registerMenuCommand(`📌 置顶/置底按钮：${current.pinScrollEnabled ? 
 
                 // —— 完整菜单：补齐高级/维护/站点级项
 if (isFullMenu) {
-GM_registerMenuCommand('🌐 新标签打开URL例外：加入当前页规则（本页/本域名）', () => {
-                        const info = getSuggestedNewTabExcludeForLocation(location);
-                        const token = info && info.token ? String(info.token) : '';
-                        const label = info && info.label ? String(info.label) : token;
-                        if (!token) return safeShowMenuTip('添加失败：无法生成当前页规则');
-                        const raw = String(getValue('newTabExcludeUrls', defaults.newTabExcludeUrls || '') || '');
-                        const list = parseUrlListTokens(raw);
-                        if (list.includes(token)) return safeShowMenuTip('当前页规则已存在：' + label);
-                        list.push(token);
-                        try { setValue('newTabExcludeUrls', list.join('\n')); } catch (e) {
-                            return safeShowMenuTip('添加失败：写入失败');
-                        }
-                        safeShowMenuTip('已加入：' + label + '（刷新后生效）');
-                        try { location.reload(); } catch (e2) { DebugLogger.silentError('reload', e2); }
-                    });
-
-
                     GM_registerMenuCommand('⌨️ 设置快捷键：复制中文 URL', () => {
                         const mode = settings && settings.copyCurrentUrlHotkey ? String(settings.copyCurrentUrlHotkey) : 'off';
                         const custom = settings && settings.copyCurrentUrlHotkeyCustom ? String(settings.copyCurrentUrlHotkeyCustom) : '';
@@ -4581,7 +4585,7 @@ GM_registerMenuCommand('🌐 新标签打开URL例外：加入当前页规则（
             const PANEL_V2_SECTIONS = [
                 { key: 'basic', title: '基础', icon: '🏠', group: 'common', desc: '全局行为、无感提示与已访问链接记录。' },
                 { key: 'copyUrl', title: '复制与链接', icon: '📋', group: 'common', desc: '复制链接功能、快捷键与 URL 净化规则。' },
-                { key: 'newtab', title: '新标签页', icon: '🌐', group: 'common', desc: '链接打开策略、例外站点与 URL 例外。' },
+                { key: 'newtab', title: '新标签页', icon: '🌐', group: 'common', desc: '普通链接统一新标签、VIP解析兼容站点与禁止跳转站点。' },
                 { key: 'redirect', title: '跳转优化', icon: '🚀', group: 'common', desc: '智能去重定向、中转页跳转与短链还原。' },
                 { key: 'forum', title: '论坛增强', icon: '💬', group: 'common', desc: 'Discuz 新窗勾选与动态链接监听。' },
                 { key: 'text', title: '文本链接转换', icon: '✏️', group: 'common', desc: '将页面纯文本 URL 转换为可点击链接。' },
@@ -4971,8 +4975,8 @@ settingsPanelOpeningAt = Date.now();
                                 renderTextareaFieldV2('urlCleanAllowParams', 'URL 净化 allowlist（保留参数，一行一个）', '命中这些参数名时强制保留（优先级最高）；支持通配符 *（如 utm_*）或 /正则/。', '留空表示不额外保留') +
                                 renderTextareaFieldV2('urlCleanDenyParams', 'URL 净化 denylist（额外移除参数，一行一个）', '在内置追踪参数清单基础上额外移除这些参数名；支持通配符 * 或 /正则/。同时命中 allow 与 deny 时 allow 优先。', '留空表示仅使用内置 denylist');
                         case 'newtab':
-                        return renderRowsV2('enableNewTabStrategy onlyExternalNewTab backgroundOpenNewTab') + renderDetailsV2('newtabAdvanced', '⚙️ 高级与例外规则', renderRowsV2('subdomainAsExternalMode newTabExcludeForceSelf') + renderTextareaFieldV2('enableNewTabStrategyExcludeHosts', '例外站点（一行一个）', '在此列表中的域名不会开启新标签页策略，但其他功能正常工作。支持通配符（*.example.com）和正则（/正则/flags）。', 'example.com\ncf-site.org', '<button class="nsp-btn nsp-btnTiny" type="button" data-action="addCurrentExcludeHost">添加当前域名</button><button class="nsp-btn nsp-btnTiny nsp-btnDanger" type="button" data-action="clearExcludeHosts">清空</button>') +
-                                renderTextareaFieldV2('newTabExcludeUrls', '新标签打开 URL 例外（一行一个）', '两层匹配：当前页面 URL 命中时整页停止新标签策略；单个链接 href 命中时该链接强制当前页打开。', '保持默认即可', '<button class="nsp-btn nsp-btnTiny" type="button" data-action="addCurrentNewTabExclude">添加当前地址规则</button><button class="nsp-btn nsp-btnTiny nsp-btnDanger" type="button" data-action="clearNewTabExcludeUrls">清空</button>'));
+                        return renderRowsV2('enableNewTabStrategy backgroundOpenNewTab') + renderTextareaFieldV2('newTabCompatHosts', '兼容站点（一行一个）', 'VIP解析/需要保持完全原始行为的站点：不修改 target、不拦截点击、不做重定向清洗/短链还原/自动跳转。', 'example.com', '') + renderTextareaFieldV2('newTabStayHosts', '禁止跳转站点（不新标签打开）', '命中域名不强制新标签打开、不设置 target；保持当前页/原站点打开方式，重定向清洗与中转页自动跳转仍按设置正常执行。', 'example.com', '') + `<div class="nsp-subCard"><div class="nsp-muted">普通站点：普通 http/https 链接统一新标签打开；#hash、非 http、download、显式 target=_self/_top/_parent/具名 target 以及 onclick 阻止跳转的链接保持当前页。兼容站点不干预；禁止跳转站点只取消新标签打开，重定向清洗与中转页自动跳转仍正常执行。</div></div>`;
+
                     case 'redirect':
                             return renderGroupRowsV2('redirect');
                         case 'pin': {
@@ -5116,6 +5120,7 @@ renderDetailsV2('greasyfork-publish', '📝 GreasyFork 发布辅助', renderRows
                     let currentAuditFilter = 'all';
                     let currentAuditSearch = '';
 let currentDensityV2 = density;
+let visitedRenderLimitV2 = 120;
                     let lastUserScrollAtV2 = 0;
                     let panAutoTimerV2 = 0;
                     const PANEL_PAN_AUTO_REFRESH_MS = __NPT_TEST_TIMINGS__ && Number(__NPT_TEST_TIMINGS__.panelPanAutoRefreshMs) > 0 ? Number(__NPT_TEST_TIMINGS__.panelPanAutoRefreshMs) : 5000;
@@ -5572,7 +5577,13 @@ listEl.innerHTML = `<div class="nsp-listScroll">${panContent}</div>`;
                             }
                             const searchElB = root.querySelector('[data-role="visitedStatsSearch"]');
                             const allVisited = buildVisitedItemsV2(searchElB ? searchElB.value : '', 3000);
-                            listEl.innerHTML = `<div class="nsp-listScroll">${renderVisitedListV2(allVisited)}</div>`;
+                            const shownVisited = allVisited.slice(0, visitedRenderLimitV2);
+                            let listHtml = renderVisitedListV2(shownVisited);
+                            if (allVisited.length > shownVisited.length) {
+                                const remain = allVisited.length - shownVisited.length;
+                                listHtml += `<div class="nsp-toolbar" style="justify-content:center;margin-top:8px;"><button class="nsp-btn nsp-btnSmall" type="button" data-action="visitedMore">加载更多（剩余 ${escapeText(String(remain))} 条）</button></div>`;
+                            }
+                            listEl.innerHTML = `<div class="nsp-listScroll">${listHtml}</div>`;
                         } catch (e) { listEl.innerHTML = `<div class="nsp-empty">加载失败：${escapeText(e && e.message ? e.message : e)}</div>`; }
                     };
                     const refreshAutoUnfoldViewV2 = () => {
@@ -5903,6 +5914,9 @@ if (searchEmptyEl) searchEmptyEl.style.display = q && visibleCount === 0 ? '' : 
                                     if (entries.length > 3000) entries.length = 3000;
                                     setValue(VISITED_HISTORY_STORAGE_KEY, { v: 1, t: now, items: entries.map((it) => [it[0], it[1], countMap.get(it[0]) || 1]) });
                                     applied.push(`已访问记录 ${entries.length} 条`);
+                                    try { VisitedLinkState.loaded = false; VisitedLinkState.map.clear(); VisitedLinkState.counts.clear(); VisitedLinkState.baseCounts.clear(); VisitedLinkState.removedKeys.clear(); VisitedLinkState.sortedDirty = true; VisitedLinkState.sortedEntries = null; if (VisitedLinkState.saveTimer) { clearTimeout(VisitedLinkState.saveTimer); VisitedLinkState.saveTimer = 0; } VisitedLinkState.loaded = false; } catch (eResetVisited) {}
+                                    try { GreasyForkVisitStatsState.loaded = false; GreasyForkVisitStatsState.data = null; GreasyForkVisitStatsState.baseCounts = new Map(); if (GreasyForkVisitStatsState.saveTimer) { clearTimeout(GreasyForkVisitStatsState.saveTimer); GreasyForkVisitStatsState.saveTimer = 0; } } catch (eResetGf) {}
+                                    try { migrateNewTabPolicyConfigV1(); } catch (eMigNewTab) {}
                                 }
                                 if (include.configAuditLog && Object.prototype.hasOwnProperty.call(stores, 'configAuditLog')) {
                                     const raw = stores.configAuditLog;
@@ -6334,6 +6348,7 @@ if (searchEmptyEl) searchEmptyEl.style.display = q && visibleCount === 0 ? '' : 
                         panOpen: makeAttrActionV2({ getValue: (el) => getAttrAnyV2(el, ['data-pan-href', 'data-href']), runner: (href) => { try { Services.links.openInNewTab(href, { active: true }); } catch (e) {} } }),
                         panCopyLink: makeAttrActionV2({ getValue: (el) => getAttrAnyV2(el, ['data-pan-href', 'data-href']), runner: (href) => copyUrlToClipboardV2(href) }),
                         panCopyCode: makeAttrActionV2({ getValue: (el) => el.getAttribute('data-code') || '', runner: (code) => copyTextToClipboard(code).then((ok) => showToastV2(ok ? '已复制提取码。' : '复制失败，请检查浏览器权限。', ok ? 'info' : 'error')) }),
+                        visitedMore: () => { visitedRenderLimitV2 += 120; try { refreshVisitedViewV2(); } catch (eVM) {} },
                         visitedClear: makeConfirmRunnerV2({ confirmText: '确定要清空已访问链接记录吗？', runner: () => { try { ensureVisitedLinkStateLoaded(); VisitedLinkState.map.clear(); VisitedLinkState.counts.clear(); VisitedLinkState.baseCounts.clear(); VisitedLinkState.removedKeys.clear(); VisitedLinkState.loaded = true; VisitedLinkState.sortedDirty = true; VisitedLinkState.sortedEntries = null; if (VisitedLinkState.saveTimer) { clearTimeout(VisitedLinkState.saveTimer); VisitedLinkState.saveTimer = 0; } setValue(VISITED_HISTORY_STORAGE_KEY, { v: 1, t: Date.now(), items: [] }); refreshVisitedViewV2(); refreshDataManagerV2(); } catch (e) {} }, toast: { text: '已清空已访问记录。', type: 'info' }, shouldReload: false }),
                         visitedRemove: makeAttrActionV2({ stopClick: true, getValue: (el) => el.getAttribute('data-key') || '', runner: (key) => { ensureVisitedLinkStateLoaded(); if (VisitedLinkState.map.has(key)) { VisitedLinkState.map.delete(key); VisitedLinkState.counts.delete(key); VisitedLinkState.baseCounts.delete(key); VisitedLinkState.removedKeys.set(key, Date.now()); VisitedLinkState.sortedDirty = true; VisitedLinkState.sortedEntries = null; scheduleFlushVisitedLinkState(); refreshVisitedViewV2(); refreshDataManagerV2(); } } }),
                         visitedOpen: makeAttrActionV2({ getValue: (el) => el.getAttribute('data-url') || '', runner: (url) => { try { Services.links.openInNewTab(url, { active: true }); } catch (e) {} } }),
@@ -6426,7 +6441,7 @@ visitedCopyJson: () => {
                         }
                         if (role === 'configAuditSearch') { currentAuditSearch = String(t.value || ''); refreshAuditViewV2(); return; }
                         if (role === 'panHistorySearch' || role === 'panFavoritesSearch') { refreshPanViewsV2(); return; }
-                        if (role === 'visitedStatsSearch') { refreshVisitedViewV2(); return; }
+                        if (role === 'visitedStatsSearch') { visitedRenderLimitV2 = 120; refreshVisitedViewV2(); return; }
                         if (role === 'ignoreGlobalSearch') { refreshIgnoreGlobalViewV2(); return; }
                         setDirtyV2(true);
                     });
@@ -16329,7 +16344,47 @@ State.ghxiAutoLoginStop = () => { submitted = true; scope.release(); };
                 startCsdnStrongCopy();
             }
 
+            let panSelectionBypassGuardStop = null;
+            function startPanSelectionBypassGuard() {
+                if (panSelectionBypassGuardStop) return;
+                const onGuardClick = (e) => {
+                    try {
+                        let a = null;
+                        const path = e && typeof e.composedPath === 'function' ? e.composedPath() : null;
+                        if (path && path.length) { for (let i = 0; i < path.length; i++) { const n = path[i]; if (n && n.tagName === 'A') { a = n; break; } } }
+                        if (!a && e && e.target instanceof Element) a = e.target.closest && e.target.closest('a');
+                        if (!a || a.tagName !== 'A') return;
+                        const hrefAttr = a.getAttribute('href');
+                        const hrefRaw = hrefAttr == null ? '' : String(hrefAttr).trim();
+                        if (!hrefRaw) return;
+                        const href = resolveAbsoluteHref(hrefRaw, a);
+                        if (!href) return;
+                        const panInfo = getPanCodeProviderInfoByHref(href);
+                        if (!panInfo) return;
+                        const sel = window.getSelection ? window.getSelection() : null;
+                        if (!sel || sel.isCollapsed || !sel.rangeCount) return;
+                        let hit = false;
+                        try { const r = sel.getRangeAt(0); if (r && typeof r.intersectsNode === 'function') hit = Boolean(r.intersectsNode(a)); } catch (e2) { hit = false; }
+                        if (!hit) return;
+                        try { e.preventDefault(); if (typeof e.stopImmediatePropagation === 'function') e.stopImmediatePropagation(); else if (typeof e.stopPropagation === 'function') e.stopPropagation(); } catch (e3) {}
+                        DebugLogger.info('panSelectionBypassOpen', () => ({ href: href, detail: typeof e.detail === 'number' ? e.detail : null, host: getCurrentHost() }), 'lifecycle');
+                    } catch (e0) { DebugLogger.silentError('panSelectionBypassGuard', e0); }
+                };
+                window.addEventListener('click', onGuardClick, true);
+                window.addEventListener('auxclick', onGuardClick, true);
+                panSelectionBypassGuardStop = () => {
+                    try { window.removeEventListener('click', onGuardClick, true); } catch (e4) {}
+                    try { window.removeEventListener('auxclick', onGuardClick, true); } catch (e5) {}
+                };
+            }
+            function stopPanSelectionBypassGuard() {
+                if (!panSelectionBypassGuardStop) return;
+                try { panSelectionBypassGuardStop(); } catch (e6) { DebugLogger.silentError('stopPanSelectionBypassGuard', e6); }
+                panSelectionBypassGuardStop = null;
+            }
+
             function stopPanCodeAssist() {
+                try { stopPanSelectionBypassGuard(); } catch (eGuard) {}
                 if (!State.panCodeAssistStop) return;
                 try { State.panCodeAssistStop(); } catch (e) { DebugLogger.silentError('stopPanCodeAssist', e); }
                 State.panCodeAssistStop = null;
@@ -18319,8 +18374,10 @@ State.ghxiAutoLoginStop = () => { submitted = true; scope.release(); };
                 window.addEventListener('mouseup', onSmartSelection, true);
                 window.addEventListener('click', onClickCapture, true);
                 window.addEventListener('auxclick', onClickCapture, true);
+                try { startPanSelectionBypassGuard(); } catch (eGuardStart) {}
 
                 State.panCodeAssistStop = () => {
+                    try { stopPanSelectionBypassGuard(); } catch (eGuardStop) {}
                     try { window.removeEventListener('mouseup', onSmartSelection, true); } catch (e0) { DebugLogger.silentError('removeEventListener', e0); }
                     try { window.removeEventListener('click', onClickCapture, true); } catch (e) { DebugLogger.silentError('removeEventListener', e); }
                     try { window.removeEventListener('auxclick', onClickCapture, true); } catch (e2) { DebugLogger.silentError('removeEventListener', e2); }
@@ -19623,7 +19680,8 @@ State.ghxiAutoLoginStop = () => { submitted = true; scope.release(); };
                 if (smartRedirectAutoJumpDone) return;
                 const host = getCurrentHost();
                 if (host && isHostIgnored(IGNORE_REDIRECT_KEY, host)) return;
-                if (!currentSettings.smartRedirectEnabled || !currentSettings.smartRedirectAutoJump) return;
+                const policy = getLinkPolicyForHost(host, currentSettings);
+                if (!policy.autoJump || !currentSettings.smartRedirectEnabled || !currentSettings.smartRedirectAutoJump) return;
                 smartRedirectAutoJumpDone = true;
                 withErrorBoundary('smartRedirectAutoJump', () => {
                     const from = location.href;
@@ -19731,6 +19789,7 @@ State.ghxiAutoLoginStop = () => { submitted = true; scope.release(); };
                     shouldEnable: (ctx) =>
                         Boolean(ctx && ctx.runtimeShouldActive) &&
                         Boolean(ctx.settings && ctx.settings.enableTextLinkify) &&
+                        !getLinkPolicyForHost(ctx.host || getCurrentHost(), ctx.settings || settings).compat &&
                         shouldEnableTextLinkifyForPage(ctx && ctx.settings ? ctx.settings : settings),
             apply: (ctx) => { ModuleRegistry.apply('text-linkify', ctx); },
             stop: () => { ModuleRegistry.stop('text-linkify'); },
@@ -19829,7 +19888,7 @@ State.ghxiAutoLoginStop = () => { submitted = true; scope.release(); };
                 DebugLogger.info('startupCheckpoint', { phase: 'applyRuntimeSettings', excluded, runtimeShouldActive }, LOG_CATEGORY.LIFE_PHASE);
                 const newTabActive = runtimeShouldActive && Boolean(settings.enableNewTabStrategy);
                 // ModulesIndex runner：统一部分全站模块的启停与通用 metrics（首期与旧 pipeline 并存）
-                const bypassNewTabOpen = matchUrlList(location.href, settings.newTabExcludeUrls);
+                const bypassNewTabOpen = false;
                 const forceSelfOnBypass = bypassNewTabOpen && Boolean(settings.newTabExcludeForceSelf);
                 const ctx = {
                     settings,
@@ -19922,7 +19981,7 @@ State.ghxiAutoLoginStop = () => { submitted = true; scope.release(); };
                         run(() => applyCsdnBottomArticleControl(active));
                         run(() => applyCsdnUnfreezeScroll(!excluded && Boolean(s.csdnUnfreezeScrollEnabled)));
                         run(() => applyCsdnLoginJumpGuard(active));
-                        run(() => applyCsdnRedirectFastJump(!excluded && Boolean(s.csdnRedirectFastJumpEnabled)));
+                        run(() => applyCsdnRedirectFastJump(!excluded && getLinkPolicyForHost(getCurrentHost(), s).redirect && Boolean(s.csdnRedirectFastJumpEnabled)));
                     },
                     stop: () => {
                         [stopCsdnStrongCopy, stopCsdnCleanPage, stopCsdnCommentControl, stopCsdnBottomArticleControl, stopCsdnUnfreezeScroll, stopCsdnLoginJumpGuard, stopCsdnRedirectFastJump]
@@ -19981,7 +20040,7 @@ State.ghxiAutoLoginStop = () => { submitted = true; scope.release(); };
                     id: 'itsk',
                     name: 'ITSM 云查询跳转',
                     settingKeys: [],
-                    apply: (ctx) => applyItskCloudQueryAutoJump(Boolean(ctx && ctx.runtimeShouldActive)),
+                    apply: (ctx) => applyItskCloudQueryAutoJump(Boolean(ctx && ctx.runtimeShouldActive) && getLinkPolicyForHost(getCurrentHost(), (ctx && ctx.settings) || settings).redirect),
                     stop: () => stopItskCloudQueryAutoJump(),
                 });
                 ModuleRegistry.define({ id: 'login-popup-bypass', name: '登录弹窗遮挡', settingKeys: ['loginPopupBypassEnabled'], apply: (ctx) => applyLoginPopupBypass(Boolean(((ctx && ctx.settings) || Services.settings.current()).loginPopupBypassEnabled)), stop: () => stopLoginPopupBypass() });
@@ -20048,7 +20107,8 @@ ModuleRegistry.define({ id: '423down-auto-login', name: '423down 自动登录', 
                     if (!row) continue;
                     runStep(String(row[0] || ''), row[1]);
                 }
-                const smartRedirectActive = !excluded && Boolean(settings.smartRedirectEnabled);
+                const runtimeLinkPolicy = getLinkPolicyForHost(getCurrentHost(), settings);
+                const smartRedirectActive = !excluded && runtimeLinkPolicy.redirect;
                 SmartRedirectHintState.tipRecheckAllowed = smartRedirectActive;
                 if (!smartRedirectActive) stopSmartRedirectTipRecheck();
                 const smartRedirectTipShown =
@@ -20103,7 +20163,7 @@ ModuleRegistry.define({ id: '423down-auto-login', name: '423down 自动登录', 
                         if (overlayBecameVisible) tipMsg = '调试：悬浮窗已开启';
                         else if (goTBInjected || goTBBecameVisible) tipMsg = '置顶/置底：按钮已显示';
                         else if (runtimeBecameActive) {
-                            const bypassNewTabOpen = matchUrlList(location.href, settings.newTabExcludeUrls);
+                            const bypassNewTabOpen = false;
                             tipMsg = bypassNewTabOpen ? '新标签页Pro：已启用（本页不强制新标签打开）' : '新标签页Pro：新标签页打开已生效';
                         }
                         scheduleGenericActiveTip(tipMsg);
@@ -20118,16 +20178,17 @@ ModuleRegistry.define({ id: '423down-auto-login', name: '423down 自动登录', 
             function activateRuntime() {
                 DebugLogger.beginPhase('activate');
                 DebugLogger.info('activate', { url: location.href }, 'lifecycle');
-                const strategyBypass = !Boolean(settings.enableNewTabStrategy) || matchUrlList(location.href, settings.enableNewTabStrategyExcludeHosts);
-                const bypassNewTabOpen = matchUrlList(location.href, settings.newTabExcludeUrls);
-                const forceSelfOnBypass = bypassNewTabOpen && Boolean(settings.newTabExcludeForceSelf);
+                const activeLinkPolicy = getLinkPolicyForHost(getCurrentHost(), settings);
+                const strategyBypass = !activeLinkPolicy.newTab;
+                const bypassNewTabOpen = activeLinkPolicy.compat;
+                const forceSelfOnBypass = false;
 
-                const needBatch = !strategyBypass
-                    || (Boolean(settings.smartRedirectEnabled) && Boolean(settings.smartRedirectCleanLink))
-                    || Boolean(settings.visitedLinkColorEnabled);
+                const needBatch = !activeLinkPolicy.compat && (activeLinkPolicy.newTab
+                    || (activeLinkPolicy.redirect && Boolean(settings.smartRedirectCleanLink))
+                    || Boolean(settings.visitedLinkColorEnabled));
 
-                const needClickInterceptor = (!strategyBypass && !forceSelfOnBypass)
-                    || (Boolean(settings.smartRedirectEnabled) && Boolean(settings.smartShortLinkEnabled));
+                // 只有允许强制新标签打开的站点才启用点击拦截器；禁止跳转站点/关闭新标签时不拦截点击，避免短链逻辑把所有链接误开新标签
+                const needClickInterceptor = activeLinkPolicy.newTab;
 
                 DebugLogger.info('startupCheckpoint', { phase: 'activateRuntime', strategyBypass, needBatch, needClickInterceptor }, LOG_CATEGORY.LIFE_PHASE);
 
@@ -20264,7 +20325,7 @@ ModuleRegistry.define({ id: '423down-auto-login', name: '423down 自动登录', 
 
             function resolveApplyAllTargetsSig(currentSettings) {
                 const s = currentSettings || settings;
-                const bypassNewTabOpen = matchUrlList(location.href, s.newTabExcludeUrls);
+                const bypassNewTabOpen = false;
                 return [
                     location.href,
                     s.onlyExternalNewTab ? 1 : 0,
@@ -20333,6 +20394,20 @@ ModuleRegistry.define({ id: '423down-auto-login', name: '423down 自动登录', 
                 scheduleNext();
             }
 
+            function getLinkPolicyForHost(hostRaw, currentSettings) {
+                const s = currentSettings || (typeof settings !== 'undefined' ? settings : {});
+                const host = String(hostRaw || getCurrentHost() || '').toLowerCase();
+                const compat = Boolean(host && matchHostList(host, String(s.newTabCompatHosts || '')));
+                const stay = !compat && Boolean(host && matchHostList(host, String(s.newTabStayHosts || '')));
+                const redirectIgnored = Boolean(host && isHostIgnored(IGNORE_REDIRECT_KEY, host));
+                const newTab = !compat && !stay && Boolean(s.enableNewTabStrategy);
+                const redirect = !compat && !redirectIgnored && Boolean(s.smartRedirectEnabled);
+                const shortLink = redirect && Boolean(s.smartShortLinkEnabled);
+                const autoJump = redirect && Boolean(s.smartRedirectAutoJump);
+                const textLinkify = !compat && Boolean(s.enableTextLinkify);
+                return { host: host, compat: compat, stay: stay, redirectIgnored: redirectIgnored, newTab: newTab, redirect: redirect, shortLink: shortLink, autoJump: autoJump, textLinkify: textLinkify };
+            }
+
             function shouldKeepSelfForAnchor(anchor, currentSettings, pageHost) {
                 const hrefAttr = anchor.getAttribute('href');
                 const hrefRaw = hrefAttr == null ? '' : String(hrefAttr).trim();
@@ -20341,10 +20416,8 @@ ModuleRegistry.define({ id: '423down-auto-login', name: '423down 自动登录', 
                 if (true && !hasHrefAttr) return true;
                 if (true && hasHrefAttr && hrefRaw.startsWith('#')) return true;
 
-                if (currentSettings.newTabExcludeForceSelf && currentSettings.newTabExcludeUrls) {
-                    const abs = String(anchor.href || '').trim();
-                    if (abs && matchUrlList(abs, currentSettings.newTabExcludeUrls)) return true;
-                }
+                try { const targetAttr = String(anchor.getAttribute('target') || '').trim().toLowerCase(); if (targetAttr && targetAttr !== '_blank') return true; } catch (eTarget) {}
+
 
                 if (true) {
                     const onclickAttr = anchor.getAttribute('onclick');
@@ -20366,13 +20439,6 @@ ModuleRegistry.define({ id: '423down-auto-login', name: '423down 自动登录', 
                     }
                 }
 
-                if (currentSettings.onlyExternalNewTab) {
-                    try {
-                        const u = new URL(hrefRaw, location.href);
-                        const linkHost = String(u.hostname || '').toLowerCase();
-                        if (linkHost && pageHost && !isExternalHostEnhanced(pageHost, linkHost, currentSettings.subdomainAsExternalMode)) return true;
-                    } catch (e) { DebugLogger.silentError('toLowerCase', e); }
-                }
 
                 return false;
             }
@@ -20384,6 +20450,8 @@ ModuleRegistry.define({ id: '423down-auto-login', name: '423down 自动登录', 
                     const hasHrefAttr = hrefRaw !== '';
                     if (true && !hasHrefAttr) return 'emptyHref';
                     if (true && hasHrefAttr && hrefRaw.startsWith('#')) return 'hash';
+
+                    try { const targetAttr = String(anchor.getAttribute('target') || '').trim().toLowerCase(); if (targetAttr && targetAttr !== '_blank') return 'explicitTarget'; } catch (eTarget2) {}
 
                     if (true) {
                         const onclickAttr = anchor.getAttribute('onclick');
@@ -20405,18 +20473,16 @@ ModuleRegistry.define({ id: '423down-auto-login', name: '423down 自动登录', 
                         }
                     }
 
-                    if (currentSettings.onlyExternalNewTab) {
-                        try {
-                            const u = new URL(hrefRaw, location.href);
-                            const linkHost = String(u.hostname || '').toLowerCase();
-                            if (linkHost && pageHost && !isExternalHostEnhanced(pageHost, linkHost, currentSettings.subdomainAsExternalMode)) return 'sameHost';
-                        } catch (e) { DebugLogger.silentError('toLowerCase', e); }
-                    }
                 } catch (e) { DebugLogger.silentError('catch', e); }
                 return 'unknown';
             }
 
             function applyCleanRedirectToAnchor(anchor, currentSettings) {
+                const policy = getLinkPolicyForHost(getCurrentHost(), currentSettings);
+                if (!policy.redirect) {
+                    try { const orig = anchor.getAttribute('data-npt-original-href'); if (orig != null && anchor.getAttribute('href') !== orig) anchor.setAttribute('href', orig); if (orig != null) anchor.removeAttribute('data-npt-redirect-done'); } catch (eRestore) {}
+                    return;
+                }
                 if (!currentSettings.smartRedirectEnabled || !currentSettings.smartRedirectCleanLink) return;
                 try {
                     const hrefAttr = anchor.getAttribute('href');
@@ -20426,7 +20492,15 @@ ModuleRegistry.define({ id: '423down-auto-login', name: '423down 自动登录', 
                     if (!hrefAbs) return;
                     const match = resolveSmartRedirectChainFromUrl(hrefAbs, ['link', 'both']);
                     const cleaned = match && match.target ? match.target : null;
+                    try {
+                        if (cleaned) {
+                            const destHost = new URL(cleaned).hostname.toLowerCase();
+                            const compatList = String(currentSettings.newTabCompatHosts || '');
+                            if (compatList && matchHostList(destHost, compatList)) return;
+                        }
+                    } catch (eDestHost) {}
                     if (cleaned && cleaned !== hrefAbs && cleaned !== hrefRaw) {
+                        try { if (!anchor.hasAttribute('data-npt-original-href')) anchor.setAttribute('data-npt-original-href', hrefRaw); } catch (eSaveOrig) {}
                         anchor.setAttribute('href', cleaned);
                         anchor.setAttribute('data-npt-redirect-done', '1');
                     }
@@ -20435,10 +20509,10 @@ ModuleRegistry.define({ id: '423down-auto-login', name: '423down 自动登录', 
 
             function applyAnchorRules(anchor, currentSettings, pageHost) {
                 if (!anchor || anchor.tagName !== 'A') return;
+                const linkPolicy = getLinkPolicyForHost(pageHost, currentSettings);
+                if (linkPolicy.compat) return;
 
-                // enableNewTabStrategy=OFF 时，仅做 redirect cleaning + visited coloring，不做 target 管理
-                const strategyBypass = !Boolean(currentSettings.enableNewTabStrategy)
-                    || matchUrlList(location.href, currentSettings.enableNewTabStrategyExcludeHosts);
+                const strategyBypass = !linkPolicy.newTab;
 
                 if (strategyBypass) {
                     try {
@@ -20454,11 +20528,6 @@ ModuleRegistry.define({ id: '423down-auto-login', name: '423down 自动登录', 
                     return;
                 }
 
-                if (currentSettings.newTabExcludeForceSelf && matchUrlList(location.href, currentSettings.newTabExcludeUrls)) {
-                    setManagedTarget(anchor, '_self');
-                    syncVisitedAttrForAnchor(anchor, currentSettings, pageHost, null);
-                    return;
-                }
 
                 if (shouldKeepSelfForAnchor(anchor, currentSettings, pageHost)) {
                     setManagedTarget(anchor, '_self');
@@ -21614,11 +21683,11 @@ ModuleRegistry.define({ id: '423down-auto-login', name: '423down 自动登录', 
                 let lastOpenedAt = 0;
                 const preferNativeNewTabHosts = new Set(['greasyfork.org', 'sleazyfork.org']);
                 const preferNativeNewTab = preferNativeNewTabHosts.has(pageHost);
-                const smartRedirectEnabled = Boolean(currentSettings.smartRedirectEnabled);
+                const clickLinkPolicy = getLinkPolicyForHost(pageHost, currentSettings);
+                const smartRedirectEnabled = clickLinkPolicy.redirect;
                 const smartRedirectCleanLink = smartRedirectEnabled && Boolean(currentSettings.smartRedirectCleanLink);
                 const smartShortLinkEnabled = smartRedirectEnabled && Boolean(currentSettings.smartShortLinkEnabled);
-                const newTabStrategyEnabled = Boolean(currentSettings.enableNewTabStrategy)
-                    && !matchUrlList(location.href, currentSettings.enableNewTabStrategyExcludeHosts);
+                const newTabStrategyEnabled = clickLinkPolicy.newTab;
                 const isReferrerSensitiveLink = (href) => {
                     let u;
                     try { u = new URL(String(href || ''), location.href); } catch (e) {
