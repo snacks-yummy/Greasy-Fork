@@ -3,7 +3,7 @@
 // @namespace    https://github.com/snacks-yummy/Greasy-Fork
 // @supportURL   https://github.com/snacks-yummy/Greasy-Fork/issues
 // @homepageURL  https://github.com/snacks-yummy/Greasy-Fork
-// @version      1.13.135
+// @version      1.13.136
 // @author       零食怎么吃都不胖
 // @description  全站网页增强：新标签页打开/去重定向/短链还原/文本裸链转链接/网盘提取码识别填充/已访问变色统计/自动展开/通用登录遮挡/百度搜索增强（净化+深色+双列）/CSDN增强/广告与弹窗清理/登录辅助自动勾选/果核弹窗关闭/QQ邮箱VIP气泡清理/夸克弹窗关闭+广告引流屏蔽/百度网盘广告屏蔽/423down解锁弹窗屏蔽/置顶置底/设置面板与备份
 // @note         引用与致谢（参考脚本清单）：
@@ -1430,7 +1430,7 @@ let settingsPanelOpeningAt = 0;
             let smartRedirectAutoJumpDone = false;
 
             const SCRIPT_LABEL = '新标签页Pro·全站网页增强工具箱';
-const SCRIPT_VERSION = '1.13.135';
+const SCRIPT_VERSION = '1.13.136';
             const SCRIPT_INSTALL_URL = 'https://update.greasyfork.org/scripts/563215/%E6%96%B0%E6%A0%87%E7%AD%BE%E9%A1%B5Pro-%E5%85%A8%E7%AB%99%E7%BD%91%E9%A1%B5%E5%A2%9E%E5%BC%BA%E5%B7%A5%E5%85%B7%E7%AE%B1.user.js';
             const SCRIPT_INFO_URL = 'https://greasyfork.org/zh-CN/scripts/563215-%E6%96%B0%E6%A0%87%E7%AD%BE%E9%A1%B5pro-%E5%85%A8%E7%AB%99%E7%BD%91%E9%A1%B5%E5%A2%9E%E5%BC%BA%E5%B7%A5%E5%85%B7%E7%AE%B1';
             const SCRIPT_UPDATE_URL = (function() {
@@ -16426,6 +16426,8 @@ State.ghxiAutoLoginStop = () => { submitted = true; scope.release(); };
                 } catch (eSkip) { return true; }
             }
             function decoratePanActiveScanTextNode(textNode, settings) {
+                let scanPolicy = null;
+                try { scanPolicy = getLinkPolicyForHost(getCurrentHost(), settings); } catch (eScanPolicy) { scanPolicy = null; }
                 const text = String(textNode && textNode.nodeValue || '');
                 if (!text || text.length > 4000) return;
                 const re = /magnet:\?[^\s<>"']+|https?:\/\/[^\s<>"'，。；、）】]+/gi;
@@ -16447,7 +16449,7 @@ State.ghxiAutoLoginStop = () => { submitted = true; scope.release(); };
                     a.className = 'npt-pan-active-scan-link';
                     a.setAttribute('data-npt-pan-scan', '1');
                     a.setAttribute('data-npt-pan-provider', String(info.provider || '网盘'));
-                    if (!info.magnet) { a.target = '_blank'; a.rel = 'noopener noreferrer'; }
+                    if (!info.magnet && scanPolicy && scanPolicy.newTab) { a.target = '_blank'; a.rel = 'noopener noreferrer'; }
                     frag.appendChild(a);
                     const badge = document.createElement('span');
                     badge.className = 'npt-pan-active-scan-icon';
@@ -20701,7 +20703,7 @@ ModuleRegistry.define({ id: '423down-auto-login', name: '423down 自动登录', 
                         if (cleaned) {
                             const destHost = new URL(cleaned).hostname.toLowerCase();
                             const compatList = String(currentSettings.newTabCompatHosts || '');
-                            if (compatList && matchHostList(destHost, compatList)) return;
+                            if ((compatList && matchHostList(destHost, compatList)) || isHostIgnored(IGNORE_REDIRECT_KEY, destHost)) return;
                         }
                     } catch (eDestHost) {}
                     if (cleaned && cleaned !== hrefAbs && cleaned !== hrefRaw) {
@@ -21863,6 +21865,11 @@ ModuleRegistry.define({ id: '423down-auto-login', name: '423down 自动登录', 
                     const match = resolveSmartRedirectMatchFromUrl(current, allowedTypes);
                     const next = match && match.target ? String(match.target || '').trim() : '';
                     if (!next || next === current) break;
+                    try {
+                        const nextHost = new URL(next).hostname.toLowerCase();
+                        const curSettings = (typeof settings !== 'undefined' && settings) ? settings : {};
+                        if ((curSettings.newTabCompatHosts && matchHostList(nextHost, curSettings.newTabCompatHosts)) || isHostIgnored(IGNORE_REDIRECT_KEY, nextHost)) return null;
+                    } catch (eNextHost) {}
                     lastMatch = match;
                     if (match && match.provider) providers.push(match.provider);
                     if (seen.has(next)) break;
