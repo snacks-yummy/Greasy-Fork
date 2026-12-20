@@ -3,7 +3,7 @@
 // @namespace    https://github.com/snacks-yummy/Greasy-Fork
 // @supportURL   https://github.com/snacks-yummy/Greasy-Fork/issues
 // @homepageURL  https://github.com/snacks-yummy/Greasy-Fork
-// @version      1.13.136
+// @version      1.13.137
 // @author       零食怎么吃都不胖
 // @description  全站网页增强：新标签页打开/去重定向/短链还原/文本裸链转链接/网盘提取码识别填充/已访问变色统计/自动展开/通用登录遮挡/百度搜索增强（净化+深色+双列）/CSDN增强/广告与弹窗清理/登录辅助自动勾选/果核弹窗关闭/QQ邮箱VIP气泡清理/夸克弹窗关闭+广告引流屏蔽/百度网盘广告屏蔽/423down解锁弹窗屏蔽/置顶置底/设置面板与备份
 // @note         引用与致谢（参考脚本清单）：
@@ -1430,7 +1430,7 @@ let settingsPanelOpeningAt = 0;
             let smartRedirectAutoJumpDone = false;
 
             const SCRIPT_LABEL = '新标签页Pro·全站网页增强工具箱';
-const SCRIPT_VERSION = '1.13.136';
+const SCRIPT_VERSION = '1.13.137';
             const SCRIPT_INSTALL_URL = 'https://update.greasyfork.org/scripts/563215/%E6%96%B0%E6%A0%87%E7%AD%BE%E9%A1%B5Pro-%E5%85%A8%E7%AB%99%E7%BD%91%E9%A1%B5%E5%A2%9E%E5%BC%BA%E5%B7%A5%E5%85%B7%E7%AE%B1.user.js';
             const SCRIPT_INFO_URL = 'https://greasyfork.org/zh-CN/scripts/563215-%E6%96%B0%E6%A0%87%E7%AD%BE%E9%A1%B5pro-%E5%85%A8%E7%AB%99%E7%BD%91%E9%A1%B5%E5%A2%9E%E5%BC%BA%E5%B7%A5%E5%85%B7%E7%AE%B1';
             const SCRIPT_UPDATE_URL = (function() {
@@ -3819,6 +3819,9 @@ const SCRIPT_VERSION = '1.13.136';
                             try {
                                 return { enabled: Boolean(State.textLinkifyStop), hostAllowed: isTextLinkifyAllowedForHost(getCurrentHost(), settings), style: Boolean(document.getElementById(TEXT_LINKIFY_STYLE_ID)), tooltip: Boolean(document.getElementById(TEXT_LINKIFY_TOOLTIP_ID)) };
                             } catch (e) { return null; }
+                        },
+                        decideClickWhenNewTabDisabled: (href) => {
+                            try { return resolveClickDecisionWhenNewTabDisabled(getLinkPolicyForHost(getCurrentHost(), settings), settings, href); } catch (e) { return null; }
                         },
                         getLinkPolicyForHost: (host) => {
                             try { return getLinkPolicyForHost(host, settings); } catch (e) { return null; }
@@ -16449,7 +16452,9 @@ State.ghxiAutoLoginStop = () => { submitted = true; scope.release(); };
                     a.className = 'npt-pan-active-scan-link';
                     a.setAttribute('data-npt-pan-scan', '1');
                     a.setAttribute('data-npt-pan-provider', String(info.provider || '网盘'));
-                    if (!info.magnet && scanPolicy && scanPolicy.newTab) { a.target = '_blank'; a.rel = 'noopener noreferrer'; }
+                    let scanTargetDecision = null;
+                    try { scanTargetDecision = decideAnchorTarget(a, settings, getCurrentHost(), scanPolicy); } catch (eScanTarget) { scanTargetDecision = null; }
+                    if (!info.magnet && scanTargetDecision && scanTargetDecision.action === 'newTab') { a.target = '_blank'; a.rel = 'noopener noreferrer'; }
                     frag.appendChild(a);
                     const badge = document.createElement('span');
                     badge.className = 'npt-pan-active-scan-icon';
@@ -20395,7 +20400,7 @@ ModuleRegistry.define({ id: '423down-auto-login', name: '423down 自动登录', 
                     || Boolean(settings.visitedLinkColorEnabled));
 
                 // 新标签开启时需要点击拦截器；新标签关闭/禁止跳转站点仅在短链还原开启时启动（内部只处理短链，不拦截普通链接）
-                const needClickInterceptor = !activeLinkPolicy.compat && (activeLinkPolicy.newTab || (activeLinkPolicy.redirect && Boolean(settings.smartShortLinkEnabled)));
+                const needClickInterceptor = shouldEnableClickInterceptorForPolicy(activeLinkPolicy, settings);
 
                 DebugLogger.info('startupCheckpoint', { phase: 'activateRuntime', strategyBypass, needBatch, needClickInterceptor }, LOG_CATEGORY.LIFE_PHASE);
 
@@ -20615,6 +20620,28 @@ ModuleRegistry.define({ id: '423down-auto-login', name: '423down 自动登录', 
                 return { host: host, compat: compat, stay: stay, redirectIgnored: redirectIgnored, newTab: newTab, redirect: redirect, shortLink: shortLink, autoJump: autoJump, textLinkify: textLinkify };
             }
 
+            function decideAnchorTarget(anchor, currentSettings, pageHost, policyInput) {
+                const policy = policyInput || getLinkPolicyForHost(pageHost, currentSettings);
+                if (policy.compat) return { action: 'skip', reason: 'compat' };
+                if (!policy.newTab) return { action: 'bypass', reason: policy.stay ? 'stayHost' : 'newTabDisabled' };
+                if (shouldKeepSelfForAnchor(anchor, currentSettings, pageHost)) return { action: 'keepSelf', reason: getKeepSelfReasonForAnchor(anchor, currentSettings, pageHost) };
+                return { action: 'newTab', reason: 'default' };
+            }
+
+            function shouldEnableClickInterceptorForPolicy(policy, currentSettings) {
+                if (!policy || policy.compat) return false;
+                if (policy.newTab) return true;
+                return Boolean(policy.redirect && currentSettings && currentSettings.smartShortLinkEnabled);
+            }
+            function resolveClickDecisionWhenNewTabDisabled(policy, currentSettings, href) {
+                if (!policy || policy.compat) return { action: 'native', reason: 'compat' };
+                if (!policy.redirect || !currentSettings || !currentSettings.smartShortLinkEnabled) return { action: 'native', reason: 'shortLinkDisabled' };
+                let provider = null;
+                try { provider = detectSmartShortLinkProvider(href); } catch (e) { provider = null; }
+                if (provider) return { action: 'shortLinkCurrentTab', provider: provider, reason: 'shortLink' };
+                return { action: 'native', reason: 'notShortLink' };
+            }
+
             function shouldKeepSelfForAnchor(anchor, currentSettings, pageHost) {
                 const hrefAttr = anchor.getAttribute('href');
                 const hrefRaw = hrefAttr == null ? '' : String(hrefAttr).trim();
@@ -20714,14 +20741,24 @@ ModuleRegistry.define({ id: '423down-auto-login', name: '423down 自动登录', 
                 } catch (e) { DebugLogger.silentError('applyCleanRedirectToAnchor', e); }
             }
 
+            function applyAnchorTargetDecision(anchor, decision) {
+                if (!anchor || !decision) return;
+                if (decision.action === 'keepSelf') { setManagedTarget(anchor, '_self'); return; }
+                if (decision.action === 'newTab') {
+                    const targetAttr = anchor.getAttribute('target');
+                    const normalizedTarget = String(targetAttr || '').trim().toLowerCase();
+                    if (normalizedTarget === '_blank' && !anchor.hasAttribute(MANAGED_ATTR)) markManagedTarget(anchor);
+                    else setManagedTarget(anchor, '_blank');
+                }
+            }
+
             function applyAnchorRules(anchor, currentSettings, pageHost) {
                 if (!anchor || anchor.tagName !== 'A') return;
                 const linkPolicy = getLinkPolicyForHost(pageHost, currentSettings);
-                if (linkPolicy.compat) return;
+                const targetDecision = decideAnchorTarget(anchor, currentSettings, pageHost, linkPolicy);
+                if (targetDecision.action === 'skip') return;
 
-                const strategyBypass = !linkPolicy.newTab;
-
-                if (strategyBypass) {
+                if (targetDecision.action === 'bypass') {
                     try {
                         const hrefAttr = anchor.getAttribute('href');
                         const hrefRaw = hrefAttr == null ? '' : String(hrefAttr).trim();
@@ -20736,8 +20773,8 @@ ModuleRegistry.define({ id: '423down-auto-login', name: '423down 自动登录', 
                 }
 
 
-                if (shouldKeepSelfForAnchor(anchor, currentSettings, pageHost)) {
-                    setManagedTarget(anchor, '_self');
+                if (targetDecision.action === 'keepSelf') {
+                    applyAnchorTargetDecision(anchor, targetDecision);
                     syncVisitedAttrForAnchor(anchor, currentSettings, pageHost, null);
                     return;
                 }
@@ -20753,10 +20790,7 @@ ModuleRegistry.define({ id: '423down-auto-login', name: '423down 自动登录', 
 
                 applyCleanRedirectToAnchor(anchor, currentSettings);
 
-                const targetAttr = anchor.getAttribute('target');
-                const normalizedTarget = String(targetAttr || '').trim().toLowerCase();
-                if (normalizedTarget === '_blank' && !anchor.hasAttribute(MANAGED_ATTR)) markManagedTarget(anchor);
-                else setManagedTarget(anchor, '_blank');
+                applyAnchorTargetDecision(anchor, targetDecision);
                 syncVisitedAttrForAnchor(anchor, currentSettings, pageHost, null);
             }
 
@@ -21886,9 +21920,105 @@ ModuleRegistry.define({ id: '423down-auto-login', name: '423down 自动登录', 
                 };
             }
 
+            function collectClickAnchorFromEvent(e) {
+                if (!e) return null;
+                let a = null;
+                const path = typeof e.composedPath === 'function' ? e.composedPath() : null;
+                if (path && path.length) {
+                    for (let i = 0; i < path.length; i++) {
+                        const n = path[i];
+                        if (!(n instanceof Element)) continue;
+                        if (n.tagName === 'A') { a = n; break; }
+                    }
+                }
+                if (!a) {
+                    const t = e.target;
+                    if (!(t instanceof Element)) return null;
+                    if (t.isContentEditable) return null;
+                    a = t.closest && t.closest('a');
+                }
+                return (a && a.tagName === 'A') ? a : null;
+            }
+
             /**
              * 点击拦截器核心实现，统一在后台处理“新标签页打开”
              */
+            function isPrimaryClickEvent(e) {
+                if (!e) return false;
+                if (typeof e.button === 'number' && e.button !== 0) return false;
+                if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return false;
+                if (isEventFromSettingsPanel(e)) return false;
+                return true;
+            }
+
+            function resolveAnchorClickHref(anchor) {
+                if (!anchor || anchor.tagName !== 'A') return null;
+                const hrefAttr = anchor.getAttribute('href');
+                let hrefRaw = hrefAttr == null ? '' : String(hrefAttr).trim();
+                let href = '';
+                try {
+                    if (!hrefRaw) {
+                        const resolved = resolveAnchorHrefForHoverTitle(anchor) || '';
+                        if (resolved) hrefRaw = resolved;
+                        else {
+                            const role = String(anchor.getAttribute('role') || '').trim().toLowerCase();
+                            if (role === 'button' || hrefAttr == null) return null;
+                        }
+                    }
+                    if (!hrefRaw) throw new Error('emptyHref');
+                    const parsedUrl = new URL(hrefRaw, location.href);
+                    href = parsedUrl.href;
+                } catch (e2) {
+                    try {
+                        href = String(anchor.href || hrefRaw || '');
+                        if (!hrefRaw) hrefRaw = href;
+                    } catch (e3) { href = ''; }
+                }
+                return { hrefAttr: hrefAttr, hrefRaw: hrefRaw, href: href };
+            }
+
+            function collectClickContext(e) {
+                if (!isPrimaryClickEvent(e)) return null;
+                const anchor = collectClickAnchorFromEvent(e);
+                if (!anchor) return null;
+                if (anchor.isContentEditable) return null;
+                if (anchor.hasAttribute('download')) return null;
+                const hrefInfo = resolveAnchorClickHref(anchor);
+                if (!hrefInfo) return null;
+                return { event: e, anchor: anchor, hrefRaw: hrefInfo.hrefRaw, href: hrefInfo.href };
+            }
+
+            function resolveClickRedirectCleaning(currentSettings, anchor, href) {
+                let redirectMatch = null;
+                let cleaned = null;
+                if (currentSettings && currentSettings.smartRedirectCleanLink) {
+                    if (!anchor.getAttribute('data-npt-redirect-done')) {
+                        redirectMatch = resolveSmartRedirectChainFromUrl(href, ['link', 'both']);
+                        cleaned = redirectMatch && redirectMatch.target ? redirectMatch.target : null;
+                    } else cleaned = href;
+                }
+                if (cleaned) {
+                    const repairedCleaned = repairDoubleSchemeUrl(cleaned);
+                    if (repairedCleaned && repairedCleaned !== cleaned) cleaned = repairedCleaned;
+                }
+                return { redirectMatch: redirectMatch, cleaned: cleaned };
+            }
+
+            function preventClickEvent(e) {
+                if (!e) return;
+                try {
+                    e.preventDefault();
+                    if (typeof e.stopImmediatePropagation === 'function') e.stopImmediatePropagation();
+                    else if (typeof e.stopPropagation === 'function') e.stopPropagation();
+                } catch (e2) { DebugLogger.silentError('preventClickEvent', e2); }
+            }
+
+            function navigateCurrentTab(url) {
+                const u = String(url || '').trim();
+                if (!u) return;
+                try { location.assign(u); } catch (e) { try { location.href = u; } catch (e2) { DebugLogger.silentError('navigateCurrentTab', e2); } }
+            }
+
             function clickInterceptor(currentSettings) {
                 const pageHost = getCurrentHost();
                 let lastOpenedHref = '';
@@ -21923,64 +22053,17 @@ ModuleRegistry.define({ id: '423down-auto-login', name: '423down 自动登录', 
                 };
 
                 const onActivate = (e) => {
-                    if (!e) return;
-                    if (typeof e.button === 'number' && e.button !== 0) return;
-                    if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
-                    if (isEventFromSettingsPanel(e)) return;
-
-                    let a = null;
-                    const path = typeof e.composedPath === 'function' ? e.composedPath() : null;
-                    if (path && path.length) {
-                        for (let i = 0; i < path.length; i++) {
-                            const n = path[i];
-                            if (!(n instanceof Element)) continue;
-                            if (n.tagName === 'A') {
-                                a = n;
-                                break;
-                            }
-                        }
-                    }
-                    if (!a) {
-                        const t = e.target;
-                        if (!(t instanceof Element)) return;
-                        if (t.isContentEditable) return;
-                        a = t.closest && t.closest('a');
-                    }
-                    if (!a || a.tagName !== 'A') return;
+                    const clickContext = collectClickContext(e);
+                    if (!clickContext) return;
+                    const a = clickContext.anchor;
                     let isManaged = a.hasAttribute(MANAGED_ATTR);
                     if (!isManaged && !smartRedirectCleanLink && newTabStrategyEnabled) {
                         // 仅新标签策略开启时才标记 managed，避免禁止跳转/关闭新标签站点普通链接被写入属性
                         try { markManagedTarget(a); } catch (e0) { DebugLogger.silentError('hasAttribute', e0); }
                         isManaged = true;
                     }
-                    if (a.isContentEditable) return;
-                    if (a.hasAttribute('download')) return;
-
-                    const hrefAttr = a.getAttribute('href');
-                    let hrefRaw = hrefAttr == null ? '' : String(hrefAttr).trim();
-                    let href = '';
-                    try {
-                        if (!hrefRaw) {
-                            const resolved = resolveAnchorHrefForHoverTitle(a) || '';
-                            if (resolved) {
-                                hrefRaw = resolved;
-                            } else {
-                                const role = String(a.getAttribute('role') || '')
-                                    .trim()
-                                    .toLowerCase();
-                                if (role === 'button' || hrefAttr == null) return;
-                            }
-                        }
-                        if (!hrefRaw) throw new Error('emptyHref');
-                        const parsedUrl = new URL(hrefRaw, location.href); href = parsedUrl.href;
-                    } catch (e2) {
-                        try {
-                            href = String(a.href || hrefRaw || '');
-                            if (!hrefRaw) hrefRaw = href;
-                        } catch (e3) {
-                            href = '';
-                        }
-                    }
+                    let hrefRaw = clickContext.hrefRaw;
+                    let href = clickContext.href;
                     try {
                         if (SelectionClickSuppressState.until && Date.now() < SelectionClickSuppressState.until) {
                             let intersected = false;
@@ -22046,17 +22129,14 @@ ModuleRegistry.define({ id: '423down-auto-login', name: '423down 自动登录', 
                     if (!href) return;
                     if (!newTabStrategyEnabled) {
                         // 禁止跳转站点/关闭新标签：普通链接不拦截，只允许短链解析后在当前页打开
-                        if (!smartShortLinkEnabled) return;
-                        const slProvider = detectSmartShortLinkProvider(href);
+                        const stayDecision = resolveClickDecisionWhenNewTabDisabled(clickLinkPolicy, currentSettings, href);
+                        if (stayDecision.action !== 'shortLinkCurrentTab') return;
+                        const slProvider = stayDecision.provider;
                         if (!slProvider) return;
                         try { if (typeof DiagnosticCore !== 'undefined') DiagnosticCore.beginTrace('click', { href: String(href || '').slice(0, 200) }); } catch (eTrStay) {}
                         try { if (typeof DiagnosticCore !== 'undefined') DiagnosticCore.emit({ tsNum: Date.now(), level: 'info', type: 'clickDecision', cat: 'newtab', data: { href: String(href || '').slice(0, 300), host: pageHost, mode: 'shortLinkCurrentTab', provider: slProvider.name || null } }); } catch (eEmitStay) {}
                         DebugLogger.info('shortLinkResolveStart', () => ({ href: href, host: slProvider.host, provider: slProvider.name || '' }), 'lifecycle');
-                        try {
-                            e.preventDefault();
-                            if (typeof e.stopImmediatePropagation === 'function') e.stopImmediatePropagation();
-                            else if (typeof e.stopPropagation === 'function') e.stopPropagation();
-                        } catch (e3) { DebugLogger.silentError('stopPropagation', e3); }
+                        preventClickEvent(e);
                         resolveSmartShortLinkTarget(href, slProvider, (target, detail) => {
                             const info = detail || {};
                             const providerName = slProvider && slProvider.name ? String(slProvider.name) : '';
@@ -22075,7 +22155,7 @@ ModuleRegistry.define({ id: '423down-auto-login', name: '423down 自动登录', 
                                 } catch (eTipStay) {}
                             }
                             DebugLogger.info('open', () => ({ href: finalHref, ok: true, method: 'location', preferNativeNewTab: preferNativeNewTab, shortLink: true, shortLinkStatus: status, shortLinkProvider: providerName || null, stayHostCurrentTab: true }), 'lifecycle');
-                            try { location.assign(finalHref); } catch (e4) { try { location.href = finalHref; } catch (e5) { DebugLogger.silentError('locationCurrentTab', e5); } }
+                            navigateCurrentTab(finalHref);
                         });
                         return;
                     }
@@ -22111,20 +22191,9 @@ if (isManaged && isReferrerSensitiveLink(href)) {
                         targetTag: e.target && e.target.tagName ? String(e.target.tagName) : null,
                         anchorTarget: a.getAttribute('target'),
                     }), 'lifecycle');
-                    let redirectMatch = null;
-                    let cleaned = null;
-                    if (smartRedirectCleanLink) {
-                        if (!a.getAttribute('data-npt-redirect-done')) {
-                            redirectMatch = resolveSmartRedirectChainFromUrl(href, ['link', 'both']);
-                            cleaned = redirectMatch && redirectMatch.target ? redirectMatch.target : null;
-                        } else {
-                            cleaned = href;
-                        }
-                    }
-                    if (cleaned) {
-                        const repairedCleaned = repairDoubleSchemeUrl(cleaned);
-                        if (repairedCleaned && repairedCleaned !== cleaned) cleaned = repairedCleaned;
-                    }
+                    const redirectClickInfo = resolveClickRedirectCleaning(currentSettings, a, href);
+                    const redirectMatch = redirectClickInfo.redirectMatch;
+                    const cleaned = redirectClickInfo.cleaned;
                     try { if (typeof DiagnosticCore !== 'undefined') { DiagnosticCore.emit({ tsNum: Date.now(), level: 'info', type: 'ruleMatched', cat: 'newtab', data: { provider: redirectMatch && redirectMatch.provider ? redirectMatch.provider : 'none', redirect: !!(redirectMatch && redirectMatch.target) } }); if (cleaned && cleaned !== href) DiagnosticCore.emit({ tsNum: Date.now(), level: 'info', type: 'urlCleaned', cat: 'newtab', data: { before: String(href || '').slice(0, 200), after: String(cleaned || '').slice(0, 200) } }); } } catch (eTrSteps) {}
                     if (!isManaged) {
                         if (!cleaned || cleaned === href) {
@@ -22154,8 +22223,9 @@ if (isManaged && isReferrerSensitiveLink(href)) {
                         }
                     }
 
-                    if (newTabStrategyEnabled && shouldKeepSelfForAnchor(a, currentSettings, pageHost)) {
-                        const keepReason = getKeepSelfReasonForAnchor(a, currentSettings, pageHost);
+                    const clickTargetDecision = newTabStrategyEnabled ? decideAnchorTarget(a, currentSettings, pageHost, clickLinkPolicy) : null;
+                    if (clickTargetDecision && clickTargetDecision.action === 'keepSelf') {
+                        const keepReason = clickTargetDecision.reason;
                         const isOnclickKeep = keepReason === 'onclickAttr' || keepReason === 'onclickProp';
                         const canBypass = isOnclickKeep && cleaned && cleaned !== href;
                         if (!canBypass) {
@@ -22949,9 +23019,9 @@ if (isManaged && isReferrerSensitiveLink(href)) {
                     const a = document.createElement('a');
                     a.href = url;
                     a.textContent = text == null ? url : String(text);
-                    let anchorPolicy = null;
-                    try { anchorPolicy = getLinkPolicyForHost(pageHost, currentSettings); } catch (eAnchorPolicy) { anchorPolicy = null; }
-                    if (anchorPolicy && anchorPolicy.newTab) {
+                    let anchorTargetDecision = null;
+                    try { anchorTargetDecision = decideAnchorTarget(a, currentSettings, pageHost); } catch (eAnchorPolicy) { anchorTargetDecision = null; }
+                    if (anchorTargetDecision && anchorTargetDecision.action === 'newTab') {
                         a.target = '_blank';
                         a.rel = 'noopener noreferrer';
                     }
