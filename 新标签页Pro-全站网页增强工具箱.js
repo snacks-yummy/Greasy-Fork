@@ -3,7 +3,7 @@
 // @namespace    https://github.com/snacks-yummy/Greasy-Fork
 // @supportURL   https://github.com/snacks-yummy/Greasy-Fork/issues
 // @homepageURL  https://github.com/snacks-yummy/Greasy-Fork
-// @version      1.13.134
+// @version      1.13.135
 // @author       零食怎么吃都不胖
 // @description  全站网页增强：新标签页打开/去重定向/短链还原/文本裸链转链接/网盘提取码识别填充/已访问变色统计/自动展开/通用登录遮挡/百度搜索增强（净化+深色+双列）/CSDN增强/广告与弹窗清理/登录辅助自动勾选/果核弹窗关闭/QQ邮箱VIP气泡清理/夸克弹窗关闭+广告引流屏蔽/百度网盘广告屏蔽/423down解锁弹窗屏蔽/置顶置底/设置面板与备份
 // @note         引用与致谢（参考脚本清单）：
@@ -1430,7 +1430,7 @@ let settingsPanelOpeningAt = 0;
             let smartRedirectAutoJumpDone = false;
 
             const SCRIPT_LABEL = '新标签页Pro·全站网页增强工具箱';
-const SCRIPT_VERSION = '1.13.134';
+const SCRIPT_VERSION = '1.13.135';
             const SCRIPT_INSTALL_URL = 'https://update.greasyfork.org/scripts/563215/%E6%96%B0%E6%A0%87%E7%AD%BE%E9%A1%B5Pro-%E5%85%A8%E7%AB%99%E7%BD%91%E9%A1%B5%E5%A2%9E%E5%BC%BA%E5%B7%A5%E5%85%B7%E7%AE%B1.user.js';
             const SCRIPT_INFO_URL = 'https://greasyfork.org/zh-CN/scripts/563215-%E6%96%B0%E6%A0%87%E7%AD%BE%E9%A1%B5pro-%E5%85%A8%E7%AB%99%E7%BD%91%E9%A1%B5%E5%A2%9E%E5%BC%BA%E5%B7%A5%E5%85%B7%E7%AE%B1';
             const SCRIPT_UPDATE_URL = (function() {
@@ -3382,15 +3382,6 @@ const SCRIPT_VERSION = '1.13.134';
                 const isFirstRunThisVersion = !last || last !== String(SCRIPT_VERSION);
                 if (!isFirstRunThisVersion) return;
 
-                // 安全检查：防止历史 GM 存储污染导致核心开关失效
-                try {
-                    const curVal = getValue('enableNewTabStrategy');
-                    if (curVal === false || curVal === 'false' || curVal === 0) {
-                        setValue('enableNewTabStrategy', true);
-                        if (s) s.enableNewTabStrategy = true;
-                    }
-                } catch (e) { DebugLogger.silentError('runStartupMigrations', e); }
-
                 // 迁移 1：强制关闭一次“屏蔽AI回答”（用户要求）。后续默认也保持关闭。
                 try {
                     if (s && false /* migration removed */) {
@@ -3824,6 +3815,24 @@ const SCRIPT_VERSION = '1.13.134';
                 if (shouldExpose) {
                     // debug-only hooks：用于模拟测试与自检，不影响默认行为
                     Core.__debug = {
+                        getTextLinkifyRuntimeInfo: () => {
+                            try {
+                                return { enabled: Boolean(State.textLinkifyStop), hostAllowed: isTextLinkifyAllowedForHost(getCurrentHost(), settings), style: Boolean(document.getElementById(TEXT_LINKIFY_STYLE_ID)), tooltip: Boolean(document.getElementById(TEXT_LINKIFY_TOOLTIP_ID)) };
+                            } catch (e) { return null; }
+                        },
+                        getLinkPolicyForHost: (host) => {
+                            try { return getLinkPolicyForHost(host, settings); } catch (e) { return null; }
+                        },
+                        getRedirectRuntimeInfo: (host) => {
+                            try {
+                                const p = getLinkPolicyForHost(host, settings);
+                                return {
+                                    host: p.host, compat: p.compat, stay: p.stay, redirectIgnored: p.redirectIgnored,
+                                    newTab: p.newTab, redirect: p.redirect, shortLink: p.shortLink, autoJump: p.autoJump,
+                                    skipReason: p.compat ? 'compat' : (p.redirectIgnored ? 'ignored' : (!settings.smartRedirectEnabled ? 'disabled' : '')),
+                                };
+                            } catch (e) { return null; }
+                        },
                         getPanCodeProviderInfoByHref: (href) => {
                             try { return getPanCodeProviderInfoByHref(href); } catch (e) { return null; }
                         },
@@ -16424,7 +16433,7 @@ State.ghxiAutoLoginStop = () => { submitted = true; scope.release(); };
                 let last = 0;
                 let frag = null;
                 while ((match = re.exec(text)) !== null) {
-                    let raw = String(match[0] || '').replace(/[.,;:!?，。；：！？、】）}\]]+$/g, '');
+                    let raw = String(match[0] || '').replace(/[.,;:!?，。；：！？、】）)}\]\[]+$/g, '');
                     if (!raw) continue;
                     if (raw !== match[0] && match.index + raw.length < last) continue;
                     let info = null;
@@ -19982,9 +19991,7 @@ State.ghxiAutoLoginStop = () => { submitted = true; scope.release(); };
                     phase: 'core',
                     shouldEnable: (ctx) =>
                         Boolean(ctx && ctx.runtimeShouldActive) &&
-                        Boolean(ctx.settings && ctx.settings.enableTextLinkify) &&
-                        !getLinkPolicyForHost(ctx.host || getCurrentHost(), ctx.settings || settings).compat &&
-                        shouldEnableTextLinkifyForPage(ctx && ctx.settings ? ctx.settings : settings),
+                        getLinkPolicyForHost(ctx.host || getCurrentHost(), ctx.settings || settings).textLinkify,
             apply: (ctx) => { ModuleRegistry.apply('text-linkify', ctx); },
             stop: () => { ModuleRegistry.stop('text-linkify'); },
                 },
@@ -20259,7 +20266,7 @@ ModuleRegistry.define({ id: '423down-auto-login', name: '423down 自动登录', 
                 ModuleRegistry.define({ id: 'baidupan-adblock', name: '百度网盘广告屏蔽', apply: (ctx) => applyBaiduPanAdBlock(Boolean(ctx && ctx.runtimeShouldActive)) });
                 ModuleRegistry.define({ id: '423down-fc-block', name: '423down FC 弹窗清理', apply: (ctx) => apply423downFCBlock(Boolean(ctx && ctx.runtimeShouldActive)) });
                 ModuleRegistry.define({ id: 'observer', name: '全局链接 Observer', settingKeys: ['enableObserver'], apply: () => startObserver(), stop: () => stopObserver() });
-                ModuleRegistry.define({ id: 'text-linkify', name: '文本链接转换', settingKeys: ['enableTextLinkify'], apply: () => startTextLinkify(), stop: () => stopTextLinkify() });
+                ModuleRegistry.define({ id: 'text-linkify', name: '文本链接转换', settingKeys: ['enableTextLinkify', 'textLinkifyIncludeHosts', 'textLinkifyExcludeHosts'], ignoreKey: IGNORE_TEXTLINKIFY_KEY, apply: () => startTextLinkify(), stop: () => stopTextLinkify() });
                 ModuleRegistry.define({ id: 'auto-unfold', name: '自动展开', settingKeys: ['autoUnfoldEnabled'], apply: () => applyAutoUnfold(true), stop: () => stopAutoUnfold() });
                 ModuleRegistry.define({ id: 'debug-overlay', name: '调试悬浮窗', settingKeys: ['debugOverlay'], apply: () => applyDebugOverlay(), stop: () => stopDebugOverlay() });
                 ModuleRegistry.define({ id: 'visited', name: '已访问链接', settingKeys: ['visitedLinkColorEnabled', 'visitedLinkColor', 'visitedLinkDisplayMode', 'visitedLinkColorAutoAdjust', 'visitedLinkHistoryScope', 'greasyForkVisitStatsEnabled'], apply: (ctx) => { startVisitedLinkLifecycle(); applyVisitedLinkColor(true, (ctx && ctx.settings) || Services.settings.current()); }, stop: () => { applyVisitedLinkColor(false, settings); stopVisitedLinkLifecycle(); } });
@@ -20385,8 +20392,8 @@ ModuleRegistry.define({ id: '423down-auto-login', name: '423down 自动登录', 
                     || (activeLinkPolicy.redirect && Boolean(settings.smartRedirectCleanLink))
                     || Boolean(settings.visitedLinkColorEnabled));
 
-                // 只有允许强制新标签打开的站点才启用点击拦截器；禁止跳转站点/关闭新标签时不拦截点击，避免短链逻辑把所有链接误开新标签
-                const needClickInterceptor = activeLinkPolicy.newTab;
+                // 新标签开启时需要点击拦截器；新标签关闭/禁止跳转站点仅在短链还原开启时启动（内部只处理短链，不拦截普通链接）
+                const needClickInterceptor = !activeLinkPolicy.compat && (activeLinkPolicy.newTab || (activeLinkPolicy.redirect && Boolean(settings.smartShortLinkEnabled)));
 
                 DebugLogger.info('startupCheckpoint', { phase: 'activateRuntime', strategyBypass, needBatch, needClickInterceptor }, LOG_CATEGORY.LIFE_PHASE);
 
@@ -20602,7 +20609,7 @@ ModuleRegistry.define({ id: '423down-auto-login', name: '423down 自动登录', 
                 const redirect = !compat && !redirectIgnored && Boolean(s.smartRedirectEnabled);
                 const shortLink = redirect && Boolean(s.smartShortLinkEnabled);
                 const autoJump = redirect && Boolean(s.smartRedirectAutoJump);
-                const textLinkify = !compat && Boolean(s.enableTextLinkify);
+                const textLinkify = !compat && Boolean(s.enableTextLinkify) && isTextLinkifyAllowedForHost(host, s);
                 return { host: host, compat: compat, stay: stay, redirectIgnored: redirectIgnored, newTab: newTab, redirect: redirect, shortLink: shortLink, autoJump: autoJump, textLinkify: textLinkify };
             }
 
@@ -21934,8 +21941,8 @@ ModuleRegistry.define({ id: '423down-auto-login', name: '423down 自动登录', 
                     }
                     if (!a || a.tagName !== 'A') return;
                     let isManaged = a.hasAttribute(MANAGED_ATTR);
-                    if (!isManaged && !smartRedirectCleanLink) {
-                        // 未管理链接 → 标记并继续（即使没有 redirect cleaning）
+                    if (!isManaged && !smartRedirectCleanLink && newTabStrategyEnabled) {
+                        // 仅新标签策略开启时才标记 managed，避免禁止跳转/关闭新标签站点普通链接被写入属性
                         try { markManagedTarget(a); } catch (e0) { DebugLogger.silentError('hasAttribute', e0); }
                         isManaged = true;
                     }
@@ -22030,6 +22037,41 @@ ModuleRegistry.define({ id: '423down-auto-login', name: '423down 自动登录', 
                         }
                     } catch (e0) { DebugLogger.silentError('catch', e0); }
                     if (!href) return;
+                    if (!newTabStrategyEnabled) {
+                        // 禁止跳转站点/关闭新标签：普通链接不拦截，只允许短链解析后在当前页打开
+                        if (!smartShortLinkEnabled) return;
+                        const slProvider = detectSmartShortLinkProvider(href);
+                        if (!slProvider) return;
+                        try { if (typeof DiagnosticCore !== 'undefined') DiagnosticCore.beginTrace('click', { href: String(href || '').slice(0, 200) }); } catch (eTrStay) {}
+                        try { if (typeof DiagnosticCore !== 'undefined') DiagnosticCore.emit({ tsNum: Date.now(), level: 'info', type: 'clickDecision', cat: 'newtab', data: { href: String(href || '').slice(0, 300), host: pageHost, mode: 'shortLinkCurrentTab', provider: slProvider.name || null } }); } catch (eEmitStay) {}
+                        DebugLogger.info('shortLinkResolveStart', () => ({ href: href, host: slProvider.host, provider: slProvider.name || '' }), 'lifecycle');
+                        try {
+                            e.preventDefault();
+                            if (typeof e.stopImmediatePropagation === 'function') e.stopImmediatePropagation();
+                            else if (typeof e.stopPropagation === 'function') e.stopPropagation();
+                        } catch (e3) { DebugLogger.silentError('stopPropagation', e3); }
+                        resolveSmartShortLinkTarget(href, slProvider, (target, detail) => {
+                            const info = detail || {};
+                            const providerName = slProvider && slProvider.name ? String(slProvider.name) : '';
+                            const status = info.status || 'unknown';
+                            if (status === 'noGM') {
+                                safeTipOnceByCore('shortlink_no_gm', () => { try { showPassiveTip('短链还原依赖 GM_xmlhttpRequest：当前环境不可用，已回退为直接打开原链接。'); } catch (e) { DebugLogger.silentError('showPassiveTip', e); } });
+                            } else if (status && status !== 'ok') {
+                                safeTipOnceByCore('shortlink_restore_failed', () => { try { showPassiveTip('短链还原失败，已回退为直接打开原链接。'); } catch (e) { DebugLogger.silentError('showPassiveTip', e); } });
+                            }
+                            const finalHref = target && target !== href ? target : href;
+                            if (target && target !== href) {
+                                try {
+                                    const tip = SmartRedirectHintState && SmartRedirectHintState.anchorTip ? buildSmartRedirectTip({ provider: providerName }, 'cleanLink') : '';
+                                    if (tip) { stashSmartRedirectTipForUrl(tip, target); showPassiveTip(tip); }
+                                    if (typeof DiagnosticCore !== 'undefined') DiagnosticCore.emit({ tsNum: Date.now(), level: 'info', type: 'ruleMatched', cat: 'newtab', data: { provider: providerName || null, mode: 'shortLinkCurrentTab', from: String(href || '').slice(0, 160), to: String(target || '').slice(0, 160) } });
+                                } catch (eTipStay) {}
+                            }
+                            DebugLogger.info('open', () => ({ href: finalHref, ok: true, method: 'location', preferNativeNewTab: preferNativeNewTab, shortLink: true, shortLinkStatus: status, shortLinkProvider: providerName || null, stayHostCurrentTab: true }), 'lifecycle');
+                            try { location.assign(finalHref); } catch (e4) { try { location.href = finalHref; } catch (e5) { DebugLogger.silentError('locationCurrentTab', e5); } }
+                        });
+                        return;
+                    }
                     const repairedHref = repairDoubleSchemeUrl(href);
                     if (repairedHref && repairedHref !== href) href = repairedHref;
 
@@ -22523,14 +22565,15 @@ if (isManaged && isReferrerSensitiveLink(href)) {
                 return { token, label };
             }
 
-            function shouldEnableTextLinkifyForPage(currentSettings) {
-                const host = getCurrentHost();
+            function isTextLinkifyAllowedForHost(hostRaw, currentSettings) {
+                const host = String(hostRaw || getCurrentHost() || '').toLowerCase();
                 if (!host) return false;
+                const s = currentSettings || (typeof settings !== 'undefined' ? settings : {});
                 if (isHostIgnored(IGNORE_TEXTLINKIFY_KEY, host)) return false;
                 if (host === 'update.greasyfork.org' || host.endsWith('.update.greasyfork.org')) return true;
                 if (host === 'pagetual.hoothin.com' || host.endsWith('.pagetual.hoothin.com')) return false;
-                const includeRaw = currentSettings.textLinkifyIncludeHosts || '';
-                const excludeRaw = currentSettings.textLinkifyExcludeHosts || '';
+                const includeRaw = s.textLinkifyIncludeHosts || '';
+                const excludeRaw = s.textLinkifyExcludeHosts || '';
                 const hasInclude = String(includeRaw).trim() !== '';
                 const includeHit = hasInclude && matchHostList(host, includeRaw);
                 const excludeHit = String(excludeRaw).trim() !== '' && matchHostList(host, excludeRaw);
@@ -22538,6 +22581,9 @@ if (isManaged && isReferrerSensitiveLink(href)) {
                 if (hasInclude && !includeHit) return false;
                 if (excludeHit) return false;
                 return true;
+            }
+            function shouldEnableTextLinkifyForPage(currentSettings) {
+                return isTextLinkifyAllowedForHost(getCurrentHost(), currentSettings);
             }
 
             function startTextLinkify() {
@@ -22564,6 +22610,10 @@ if (isManaged && isReferrerSensitiveLink(href)) {
                     try { if (DebugState && DebugState.metrics) DebugState.metrics.stopTextLinkifyOk = (DebugState.metrics.stopTextLinkifyOk || 0) + 1; } catch (e1) { DebugLogger.silentError('stopTextLinkify', e1); }
                 } catch (e) { DebugLogger.silentError('stopTextLinkify', e); }
                 State.textLinkifyStop = null;
+                try { cancelTextLinkifyTooltip(); } catch (eTl1) { DebugLogger.silentError('stopTextLinkifyTooltip', eTl1); }
+                try { if (textLinkifyTooltipEl && textLinkifyTooltipEl.parentNode) textLinkifyTooltipEl.parentNode.removeChild(textLinkifyTooltipEl); textLinkifyTooltipEl = null; textLinkifyTooltipTarget = null; } catch (eTl2) { DebugLogger.silentError('stopTextLinkifyTooltipEl', eTl2); }
+                try { const tlTool = document.getElementById(TEXT_LINKIFY_TOOLTIP_ID); if (tlTool && tlTool.parentNode) tlTool.parentNode.removeChild(tlTool); } catch (eTl3) {}
+                try { const tlStyle = document.getElementById(TEXT_LINKIFY_STYLE_ID); if (tlStyle && tlStyle.parentNode) tlStyle.parentNode.removeChild(tlStyle); } catch (eTl4) {}
             }
 
             function ensureTextLinkifyStyle() {
@@ -22892,8 +22942,12 @@ if (isManaged && isReferrerSensitiveLink(href)) {
                     const a = document.createElement('a');
                     a.href = url;
                     a.textContent = text == null ? url : String(text);
-                    a.target = '_blank';
-                    a.rel = 'noopener noreferrer';
+                    let anchorPolicy = null;
+                    try { anchorPolicy = getLinkPolicyForHost(pageHost, currentSettings); } catch (eAnchorPolicy) { anchorPolicy = null; }
+                    if (anchorPolicy && anchorPolicy.newTab) {
+                        a.target = '_blank';
+                        a.rel = 'noopener noreferrer';
+                    }
                     a.className = 'newtab-open-links-textlink';
                     a.setAttribute('data-newtab-open-links-source', SCRIPT_LABEL);
                     a.setAttribute('data-newtab-open-links-kind', 'textLinkify');
@@ -23030,7 +23084,16 @@ if (isManaged && isReferrerSensitiveLink(href)) {
                     if (disposed) return;
                     for (let i = 0; i < mutations.length; i++) {
                         const mutation = mutations[i];
-                        if (!mutation || !mutation.addedNodes) continue;
+                        if (!mutation) continue;
+                        if (mutation.type === 'characterData') {
+                            const t = mutation.target;
+                            if (t && t.nodeType === 3) {
+                                processedTextNodes.delete(t);
+                                pendingNodesHigh.add(t);
+                            }
+                            continue;
+                        }
+                        if (!mutation.addedNodes) continue;
                         for (let j = 0; j < mutation.addedNodes.length; j++) {
                             const node = mutation.addedNodes[j];
                             if (!node) continue;
@@ -23049,7 +23112,7 @@ if (isManaged && isReferrerSensitiveLink(href)) {
 
                 const root = document.body || document.documentElement;
                 if (root) {
-                    observer.observe(root, { childList: true, subtree: true });
+                    observer.observe(root, { childList: true, subtree: true, characterData: true });
                     pendingNodesLow.add(root);
                     scheduleProcessing();
                 }
