@@ -3,7 +3,7 @@
 // @namespace    https://github.com/snacks-yummy/Greasy-Fork
 // @supportURL   https://github.com/snacks-yummy/Greasy-Fork/issues
 // @homepageURL  https://github.com/snacks-yummy/Greasy-Fork
-// @version      1.13.137
+// @version      1.13.138
 // @author       零食怎么吃都不胖
 // @description  全站网页增强：新标签页打开/去重定向/短链还原/文本裸链转链接/网盘提取码识别填充/已访问变色统计/自动展开/通用登录遮挡/百度搜索增强（净化+深色+双列）/CSDN增强/广告与弹窗清理/登录辅助自动勾选/果核弹窗关闭/QQ邮箱VIP气泡清理/夸克弹窗关闭+广告引流屏蔽/百度网盘广告屏蔽/423down解锁弹窗屏蔽/置顶置底/设置面板与备份
 // @note         引用与致谢（参考脚本清单）：
@@ -1430,7 +1430,7 @@ let settingsPanelOpeningAt = 0;
             let smartRedirectAutoJumpDone = false;
 
             const SCRIPT_LABEL = '新标签页Pro·全站网页增强工具箱';
-const SCRIPT_VERSION = '1.13.137';
+const SCRIPT_VERSION = '1.13.138';
             const SCRIPT_INSTALL_URL = 'https://update.greasyfork.org/scripts/563215/%E6%96%B0%E6%A0%87%E7%AD%BE%E9%A1%B5Pro-%E5%85%A8%E7%AB%99%E7%BD%91%E9%A1%B5%E5%A2%9E%E5%BC%BA%E5%B7%A5%E5%85%B7%E7%AE%B1.user.js';
             const SCRIPT_INFO_URL = 'https://greasyfork.org/zh-CN/scripts/563215-%E6%96%B0%E6%A0%87%E7%AD%BE%E9%A1%B5pro-%E5%85%A8%E7%AB%99%E7%BD%91%E9%A1%B5%E5%A2%9E%E5%BC%BA%E5%B7%A5%E5%85%B7%E7%AE%B1';
             const SCRIPT_UPDATE_URL = (function() {
@@ -3823,6 +3823,15 @@ const SCRIPT_VERSION = '1.13.137';
                         decideClickWhenNewTabDisabled: (href) => {
                             try { return resolveClickDecisionWhenNewTabDisabled(getLinkPolicyForHost(getCurrentHost(), settings), settings, href); } catch (e) { return null; }
                         },
+                        resolveLinkClickRoute: (input) => {
+                            try { return LinkClickRouter.resolveRoute(input || {}); } catch (e) { return null; }
+                        },
+                        getLinkClickRouterInfo: () => {
+                            try { return LinkClickRouter.getInfo(); } catch (e) { return null; }
+                        },
+                        getRecentLinkClickRoutes: (limit) => {
+                            try { return LinkClickRouter.getRecentRoutes(limit); } catch (e) { return []; }
+                        },
                         getLinkPolicyForHost: (host) => {
                             try { return getLinkPolicyForHost(host, settings); } catch (e) { return null; }
                         },
@@ -3859,6 +3868,9 @@ const SCRIPT_VERSION = '1.13.137';
                         },
                         getDiagnosticCore: () => {
                             try { return typeof DiagnosticCore !== 'undefined' ? DiagnosticCore : null; } catch (e) { return null; }
+                        },
+                        getDiagnosticRegistry: () => {
+                            try { return typeof DiagnosticRegistry !== 'undefined' ? DiagnosticRegistry : null; } catch (e) { return null; }
                         },
                         getDiagnosticUI: () => {
                             try { return typeof DiagnosticUI !== 'undefined' ? DiagnosticUI : null; } catch (e) { return null; }
@@ -6700,7 +6712,14 @@ try { DebugLogger.info('settingsPanelV2Open', { durationMs: Date.now() - __openN
                 function snapshotErrorGroups(limit) { var arr = []; errorGroups.forEach(function (count, fp) { var p = String(fp).split('|'); arr.push({ fingerprint: fp, module: p[0] || '', event: p[1] || '', message: p.slice(2).join('|') || '', count: count }); }); arr.sort(function (a, b) { return b.count - a.count; }); return arr.slice(0, Number(limit) > 0 ? Math.floor(Number(limit)) : 20); }
                 function exportBundle(extra) {
                     var env = { version: typeof SCRIPT_VERSION !== 'undefined' ? SCRIPT_VERSION : '', url: location.href, host: location.hostname, generatedAt: new Date().toISOString() };
-                    return redact({ env: env, events: snapshot(500), traces: snapshotTraces(50), errorGroups: snapshotErrorGroups(20), extra: extra || null });
+                    var ex = extra && typeof extra === 'object' ? Object.assign({}, extra) : (extra || null);
+                    try {
+                        if (ex && typeof ex === 'object' && typeof LinkClickRouter !== 'undefined' && LinkClickRouter && typeof LinkClickRouter.getInfo === 'function') {
+                            ex.linkClickRouter = LinkClickRouter.getInfo();
+                            try { ex.linkClickRouterRecent = LinkClickRouter.getRecentRoutes(10); } catch (eLrRecent) {}
+                        }
+                    } catch (eLrExport) {}
+                    return redact({ env: env, events: snapshot(500), traces: snapshotTraces(50), errorGroups: snapshotErrorGroups(20), extra: ex });
                 }
                 return { emit: emit, snapshot: snapshot, clear: clear, snapshotTraces: snapshotTraces, snapshotErrorGroups: snapshotErrorGroups, exportBundle: exportBundle, redact: redact, beginTrace: beginTrace, endTrace: endTrace, currentTraceId: currentTraceId, get capacity() { return capacity; } };
             })();
@@ -6782,6 +6801,26 @@ try { DebugLogger.info('settingsPanelV2Open', { durationMs: Date.now() - __openN
                     register({ id: 'ads', title: '广告与弹窗清理', icon: '🚫', check: function () { var s = (typeof settings !== 'undefined' && settings) ? settings : {}; var host = String(location.hostname || '').toLowerCase(); if (/(^|\.)qq\.com$/.test(host) && /mail\./.test(host)) { if (!s.qqMailCleanVipBubbleEnabled) return { status: 'blocked', summary: 'QQ 邮箱 VIP 气泡清理已关闭', items: [] }; return { status: 'pass', summary: 'QQ 邮箱 VIP 推广条/气泡清理已启用', items: [] }; } if (/(^|\.)ghxi\.com$/.test(host)) return { status: 'pass', summary: 'ghxi 广告/恰饭提示条清理规则已启用', items: [] }; return { status: 'na', summary: '当前页面未命中已适配的广告清理规则', items: [] }; } });
                     register({ id: 'visited', title: '已访问链接统计', icon: '📊', check: function () { var s = (typeof settings !== 'undefined' && settings) ? settings : {}; if (!s.visitedLinkColorEnabled) return { status: 'blocked', summary: '已访问链接变色已关闭', items: [] }; var n = 0; try { if (typeof VisitedLinkState !== 'undefined' && VisitedLinkState && VisitedLinkState.map) n = VisitedLinkState.map.size || 0; } catch (e) {} return { status: 'pass', summary: '已访问链接变色已启用', items: [{ level: 'ok', label: '已记录', detail: String(n) + ' 条' }] }; } });
                     register({ id: 'settings', title: '设置中心', icon: '⚙️', check: function () { return { status: 'pass', summary: '设置中心可用', items: [{ level: 'ok', label: '入口', detail: '油猴菜单「⚙ 打开设置中心」' }] }; } });
+                    register({
+                        id: 'linkClickRouter', title: '链接点击路由', icon: '🔀',
+                        check: function () {
+                            var info = null;
+                            try { if (typeof LinkClickRouter !== 'undefined' && LinkClickRouter && typeof LinkClickRouter.getInfo === 'function') info = LinkClickRouter.getInfo(); } catch (e) { info = null; }
+                            if (!info) return { status: 'warn', summary: '链接点击路由模块不可用', items: [] };
+                            if (!info.enabled) return { status: 'idle', summary: '链接点击路由未启用（当前页面不拦截点击）', items: [{ level: 'info', label: '模式', detail: String(info.mode || '') }] };
+                            var actionText = '';
+                            try { actionText = Object.keys(info.actions || {}).map(function (k) { return k + '×' + info.actions[k]; }).join(' / '); } catch (eA) {}
+                            var last = info.lastRoute || null;
+                            var items = [
+                                { level: 'ok', label: '模式', detail: String(info.mode || 'active') + '（唯一决策源）' },
+                                { level: 'ok', label: '本页已处理点击', detail: String(info.checks || 0) + ' 次（累计 ' + String(info.totalChecks || 0) + ' 次）' },
+                                { level: 'info', label: '路由分布', detail: actionText || '暂无点击' },
+                                { level: 'info', label: '最近路由', detail: last ? (String(last.action || '') + '/' + String(last.reason || '') + (last.href ? ' → ' + String(last.href).slice(0, 120) : '')) : '暂无' }
+                            ];
+                            if (info.errors > 0) items.push({ level: 'warn', label: '路由异常', detail: String(info.errors) + ' 次' });
+                            return { status: info.errors > 0 ? 'warn' : 'pass', summary: info.errors > 0 ? '链接点击路由运行中，但存在路由异常' : '链接点击路由运行中（active）', items: items, actions: [{ label: '打开新标签页设置', action: 'openSettingsSection', section: 'newtab' }] };
+                        }
+                    });
                 registerDefaults();
                 return { register: register, run: run, list: list };
             })();
@@ -6904,7 +6943,7 @@ try { DebugLogger.info('settingsPanelV2Open', { durationMs: Date.now() - __openN
 
                     }).join('');
                     var rows = events.slice(-6).reverse().map(function (x) { return `<div class="drow ${esc(x.level)}"><span class="time">${esc(fmtTime(x.ts))}</span><span class="mod">${esc(x.module || 'core')}</span><span class="ev">${esc(x.event)}</span></div>`; }).join('');
-                    return `<div class="dhero ${cls}"><div>${cls === 'err' ? '⛔' : (cls ? '⚠️' : '✅')}</div><div><b>${esc(title)}</b><small>${esc(location.hostname || '(空)')} · 版本 ${esc(typeof SCRIPT_VERSION !== 'undefined' ? SCRIPT_VERSION : '')} · 诊断内核 + 模块适配器</small></div></div><div class="dkpis"><div class="dkpi"><span>页面</span><b>${esc(location.hostname || '(空)')}</b></div><div class="dkpi"><span>结构化事件</span><b>${events.length}</b></div><div class="dkpi"><span>诊断模块 / 错误</span><b>${diag.length} / ${errors.length + adapterFail}</b></div></div><div class="dsection">健康分：${healthScore}</div><div class="dsection">模块诊断</div>${diagHtml || '<div class="dempty">暂无诊断适配器</div>'}<div class="dsection">错误分组</div>${errGroupHtml || '<div class="dempty">暂无错误记录</div>'}<div class="dsection">最近操作</div>${rows || '<div class="dempty">暂无诊断事件</div>'}<div style="margin-top:12px;display:flex;gap:8px;flex-wrap:wrap"><button class="dbtn" data-act="refresh">重新检查</button><button class="dbtn" data-act="copy">复制诊断报告</button><button class="dbtn" data-act="copyMd">复制 Markdown 报告</button></div><div class="dsection">说明</div><div style="color:#64748b;font-size:12px">当前已接入 10 个模块诊断适配器：新标签页策略、百度搜索增强、登录辅助、AutoUnfold、网盘提取码助手、跳转优化、CSDN 体验优化、广告与弹窗清理、已访问链接统计、设置中心。</div>`;
+                    return `<div class="dhero ${cls}"><div>${cls === 'err' ? '⛔' : (cls ? '⚠️' : '✅')}</div><div><b>${esc(title)}</b><small>${esc(location.hostname || '(空)')} · 版本 ${esc(typeof SCRIPT_VERSION !== 'undefined' ? SCRIPT_VERSION : '')} · 诊断内核 + 模块适配器</small></div></div><div class="dkpis"><div class="dkpi"><span>页面</span><b>${esc(location.hostname || '(空)')}</b></div><div class="dkpi"><span>结构化事件</span><b>${events.length}</b></div><div class="dkpi"><span>诊断模块 / 错误</span><b>${diag.length} / ${errors.length + adapterFail}</b></div></div><div class="dsection">健康分：${healthScore}</div><div class="dsection">模块诊断</div>${diagHtml || '<div class="dempty">暂无诊断适配器</div>'}<div class="dsection">错误分组</div>${errGroupHtml || '<div class="dempty">暂无错误记录</div>'}<div class="dsection">最近操作</div>${rows || '<div class="dempty">暂无诊断事件</div>'}<div style="margin-top:12px;display:flex;gap:8px;flex-wrap:wrap"><button class="dbtn" data-act="refresh">重新检查</button><button class="dbtn" data-act="copy">复制诊断报告</button><button class="dbtn" data-act="copyMd">复制 Markdown 报告</button></div><div class="dsection">说明</div><div style="color:#64748b;font-size:12px">当前已接入 11 个模块诊断适配器：新标签页策略、百度搜索增强、登录辅助、AutoUnfold、网盘提取码助手、跳转优化、CSDN 体验优化、广告与弹窗清理、已访问链接统计、设置中心、链接点击路由。</div>`;
                 }
                 function renderDebug(core, events) {
                     var kw = String(state.keyword || '').trim().toLowerCase();
@@ -20277,6 +20316,16 @@ ModuleRegistry.define({ id: '423down-auto-login', name: '423down 自动登录', 
                 ModuleRegistry.define({ id: 'auto-unfold', name: '自动展开', settingKeys: ['autoUnfoldEnabled'], apply: () => applyAutoUnfold(true), stop: () => stopAutoUnfold() });
                 ModuleRegistry.define({ id: 'debug-overlay', name: '调试悬浮窗', settingKeys: ['debugOverlay'], apply: () => applyDebugOverlay(), stop: () => stopDebugOverlay() });
                 ModuleRegistry.define({ id: 'visited', name: '已访问链接', settingKeys: ['visitedLinkColorEnabled', 'visitedLinkColor', 'visitedLinkDisplayMode', 'visitedLinkColorAutoAdjust', 'visitedLinkHistoryScope', 'greasyForkVisitStatsEnabled'], apply: (ctx) => { startVisitedLinkLifecycle(); applyVisitedLinkColor(true, (ctx && ctx.settings) || Services.settings.current()); }, stop: () => { applyVisitedLinkColor(false, settings); stopVisitedLinkLifecycle(); } });
+                ModuleRegistry.define({
+                    id: 'link-click-router',
+                    name: '链接点击路由',
+                    settingKeys: ['enableNewTabStrategy', 'newTabCompatHosts', 'newTabStayHosts', 'smartRedirectEnabled', 'smartRedirectCleanLink', 'smartShortLinkEnabled'],
+                    apply: (ctx) => {
+                        const s = (ctx && ctx.settings) || Services.settings.current();
+                        return LinkClickRouter.start(s, (ctx && ctx.policy) || getLinkPolicyForHost(getCurrentHost(), s));
+                    },
+                    stop: () => LinkClickRouter.stop(),
+                });
 
                 }
                 if (ModuleRegistry.get('copy-hotkey')) ModuleRegistry.get('copy-hotkey').state = CopyCurrentUrlHotkeyState;
@@ -20843,15 +20892,18 @@ ModuleRegistry.define({ id: '423down-auto-login', name: '423down 自动登录', 
                 const stop = clickInterceptor(settings);
                 if (typeof stop === 'function') clickInterceptorLifecycle.add(stop);
                 State.clickInterceptorStop = () => { if (clickInterceptorLifecycle) clickInterceptorLifecycle.release(); clickInterceptorLifecycle = null; };
+                try { ModuleRegistry.apply('link-click-router', { settings: settings, policy: getLinkPolicyForHost(getCurrentHost(), settings) }); } catch (eRouter) { DebugLogger.silentError('startLinkClickRouter', eRouter); }
             }
 
             /**
              * 停止点击拦截器
              */
             function stopClickInterceptor() {
-                if (!State.clickInterceptorStop) return;
-                try { State.clickInterceptorStop(); } catch (e) { DebugLogger.silentError('stopClickInterceptor', e); }
-                State.clickInterceptorStop = null;
+                if (State.clickInterceptorStop) {
+                    try { State.clickInterceptorStop(); } catch (e) { DebugLogger.silentError('stopClickInterceptor', e); }
+                    State.clickInterceptorStop = null;
+                }
+                try { ModuleRegistry.stop('link-click-router'); } catch (eRouter) { DebugLogger.silentError('stopLinkClickRouter', eRouter); }
             }
 
             function extractMicrosoftStoreProductIdFromPath(pathname) {
@@ -22019,6 +22071,384 @@ ModuleRegistry.define({ id: '423down-auto-login', name: '423down 自动登录', 
                 try { location.assign(u); } catch (e) { try { location.href = u; } catch (e2) { DebugLogger.silentError('navigateCurrentTab', e2); } }
             }
 
+            /**
+             * 选区点击抑制判定（纯读取）：返回抑制原因（selectionIntersect / selectionKeyHit），空串表示不抑制
+             */
+            function detectSelectionClickSuppression(anchor, href, hrefRaw) {
+                try {
+                    if (!SelectionClickSuppressState.until || Date.now() >= SelectionClickSuppressState.until) return '';
+                    let intersected = false;
+                    try {
+                        const sel = window.getSelection ? window.getSelection() : null;
+                        if (sel && !sel.isCollapsed && sel.rangeCount) {
+                            const r = sel.getRangeAt(0);
+                            if (r && typeof r.intersectsNode === 'function') intersected = Boolean(r.intersectsNode(anchor));
+                        }
+                    } catch (e0) {
+                        intersected = false;
+                    }
+                    if (intersected) return 'selectionIntersect';
+                    const keys = SelectionClickSuppressState.keys || [];
+                    let canon = href;
+                    try { canon = new URL(String(canon || ''), location.href).href; } catch (e0) {
+                        canon = href;
+                    }
+                    if (!canon) canon = hrefRaw || '';
+                    if (!canon) {
+                        try { canon = resolveAnchorHrefForHoverTitle(anchor) || ''; } catch (e0) {
+                            canon = '';
+                        }
+                    }
+                    let sanitized = '';
+                    try { sanitized = sanitizePanShareUrl(canon); } catch (e1) {
+                        sanitized = '';
+                    }
+                    const candidates = [];
+                    if (canon) candidates.push(canon);
+                    if (sanitized && sanitized !== canon) candidates.push(sanitized);
+                    try {
+                        const panKey = normalizePanCodeCacheKey(sanitized || canon);
+                        if (panKey) candidates.push(`pan:${panKey}`);
+                    } catch (e2) { DebugLogger.silentError('push', e2); }
+                    for (let i = 0; i < candidates.length; i++) {
+                        const v = String(candidates[i] || '');
+                        for (let j = 0; j < keys.length; j++) {
+                            if (v && v === String(keys[j] || '')) return 'selectionKeyHit';
+                        }
+                    }
+                } catch (e) { DebugLogger.silentError('detectSelectionClickSuppression', e); }
+                return '';
+            }
+
+            /**
+             * 引荐来源敏感链接（淘宝/阿里妈妈点击跳转）判定
+             */
+            function isReferrerSensitiveClickLink(href) {
+                let u;
+                try { u = new URL(String(href || ''), location.href); } catch (e) {
+                    u = null;
+                }
+                if (!u) return false;
+                const host = String(u.hostname || '').toLowerCase();
+                if (!host) return false;
+                if (host === 's.click.taobao.com') return true;
+                if (host === 'click.mz.simba.taobao.com') return true;
+                if (host.endsWith('.simba.taobao.com')) return true;
+                return false;
+            }
+
+            /**
+             * ITSK 云查询下载按钮判定：保持站点原生点击行为
+             */
+            function isItskCloudDownloadClickLink(anchor, pageHost, href) {
+                if (pageHost === 'itsk.com' || pageHost === 'www.itsk.com' || pageHost.endsWith('.itsk.com')) {
+                    try {
+                        const u = new URL(href);
+                        const host = String(u.hostname || '').toLowerCase();
+                        const path = String(u.pathname || '');
+                        const name = u.searchParams.get('name') || '';
+                        const isCloudBtn = anchor && anchor.classList && anchor.classList.contains('cloud-download-a');
+                        if ((host === 'itsk.com' || host.endsWith('.itsk.com')) && path === '/download' && (isCloudBtn || name)) return true;
+                    } catch (e2) { DebugLogger.silentError('endsWith', e2); }
+                }
+                return false;
+            }
+
+            /**
+             * 记录只读（Ctrl/修饰键点击、中键）事件 anchor 收集器
+             */
+            function collectRecordAnchorFromEvent(e) {
+                let a = null;
+                try {
+                    const path = e && typeof e.composedPath === 'function' ? e.composedPath() : null;
+                    if (path && path.length) { for (let i = 0; i < path.length; i++) { const n = path[i]; if (n && n.tagName === 'A') { a = n; break; } } }
+                    if (!a && e && e.target instanceof Element) a = e.target.closest && e.target.closest('a');
+                } catch (e0) {}
+                return a && a.tagName === 'A' ? a : null;
+            }
+
+            // ===== LinkClickRouter：链接点击路由模块（active 唯一决策源） =====
+            // - resolveRoute(input) 为纯决策函数：只消费 LinkPolicy / 设置 / 点击事实，返回路由描述（不做 DOM/导航/记录副作用）
+            // - active 模式：clickInterceptor.onActivate 以 LinkClickRouter.activate 返回的路由作为唯一决策来源并执行副作用
+            // - 记录只读（Ctrl/修饰键点击、中键）由 observeRecordOnly 决策，仅记录访问不拦截
+            // - 生命周期由 ModuleRegistry 模块 link-click-router 托管（见 startClickInterceptor / stopClickInterceptor）
+            const LinkClickRouter = (function() {
+                const LOG_CAPACITY = 30;
+                const ROUTE_MODE = 'active';
+                const state = {
+                    enabled: false,
+                    host: '',
+                    policy: null,
+                    checks: 0,
+                    totalChecks: 0,
+                    sessions: 0,
+                    stops: 0,
+                    errors: 0,
+                    actions: Object.create(null),
+                    reasons: Object.create(null),
+                    lastRoute: null,
+                    log: [],
+                };
+                function copyPolicy(policy) {
+                    if (!policy) return null;
+                    return { compat: Boolean(policy.compat), stay: Boolean(policy.stay), redirectIgnored: Boolean(policy.redirectIgnored), newTab: Boolean(policy.newTab), redirect: Boolean(policy.redirect), shortLink: Boolean(policy.shortLink), autoJump: Boolean(policy.autoJump), textLinkify: Boolean(policy.textLinkify) };
+                }
+                function buildRoute(action, reason, base, extra) {
+                    return Object.assign({
+                        action: action,
+                        reason: reason,
+                        href: base.href,
+                        originalHref: base.originalHref,
+                        cleaned: base.cleaned,
+                        provider: base.provider,
+                        providerInfo: base.providerInfo || null,
+                        managed: base.managed,
+                        repairedHref: base.repairedHref || base.href,
+                        redirectInfo: base.redirectInfo || null,
+                        keepReason: base.keepReason || '',
+                        keepSelfBypass: Boolean(base.keepSelfBypass),
+                    }, extra || {});
+                }
+                function resolveRoute(input) {
+                    const inp = input || {};
+                    const policy = inp.policy || {};
+                    const settings = inp.settings || {};
+                    const href0 = String(inp.href == null ? '' : inp.href);
+                    const base = { href: href0, originalHref: href0, cleaned: null, provider: '', providerInfo: null, managed: Boolean(inp.isManaged), repairedHref: href0, redirectInfo: null, keepReason: '', keepSelfBypass: false };
+                    if (inp.contextInvalid) return buildRoute('pass', inp.invalidReason || 'invalidContext', base);
+                    if (inp.selectionReason) return buildRoute('suppress', String(inp.selectionReason), base);
+                    if (policy.compat) return buildRoute('pass', 'compat', base);
+                    if (!href0) return buildRoute('pass', 'noHref', base);
+                    if (!policy.newTab) {
+                        const stayDecision = resolveClickDecisionWhenNewTabDisabled(policy, settings, href0);
+                        if (stayDecision && stayDecision.action === 'shortLinkCurrentTab') {
+                            return buildRoute('shortLinkCurrentTab', 'shortLink', base, { provider: stayDecision.provider && stayDecision.provider.name ? String(stayDecision.provider.name) : '', providerInfo: stayDecision.provider || null });
+                        }
+                        return buildRoute('pass', (stayDecision && stayDecision.reason) || 'newTabDisabled', base);
+                    }
+                    let href = repairDoubleSchemeUrl(href0) || href0;
+                    let managed = Boolean(inp.isManaged);
+                    base.href = href;
+                    base.repairedHref = href;
+                    if (managed && inp.referrerSensitive) return buildRoute('pass', 'referrerSensitive', base);
+                    if (inp.itskCloudDownload) return buildRoute('pass', 'itskCloudDownload', base);
+                    const redirectInfo = inp.redirectInfo || null;
+                    const cleaned = redirectInfo && redirectInfo.cleaned ? String(redirectInfo.cleaned) : null;
+                    base.cleaned = cleaned;
+                    base.redirectInfo = redirectInfo;
+                    const keepSelf = Boolean(inp.keepSelf);
+                    const keepReason = keepSelf ? String(inp.keepReason || 'unknown') : '';
+                    base.keepReason = keepReason;
+                    if (!managed) {
+                        if (!cleaned || cleaned === href) {
+                            managed = true;
+                            base.managed = true;
+                        } else {
+                            if (keepSelf) return buildRoute('currentTab', 'redirectCleanKeepSelf', base, { href: cleaned });
+                            href = cleaned;
+                            base.href = href;
+                        }
+                    }
+                    let bypassedKeepSelf = false;
+                    if (keepSelf) {
+                        const isOnclickKeep = keepReason === 'onclickAttr' || keepReason === 'onclickProp';
+                        const canBypass = isOnclickKeep && Boolean(cleaned) && cleaned !== href;
+                        if (!canBypass) return buildRoute('pass', 'keepSelf:' + keepReason, base);
+                        bypassedKeepSelf = true;
+                        base.keepSelfBypass = true;
+                    }
+                    if (policy.redirect && settings.smartRedirectCleanLink && cleaned && cleaned !== href) {
+                        href = cleaned;
+                        base.href = href;
+                    }
+                    if (policy.redirect && settings.smartShortLinkEnabled) {
+                        let provider = inp.shortLinkProvider;
+                        if (provider === undefined) {
+                            try { provider = detectSmartShortLinkProvider(href); } catch (e) { provider = null; }
+                        }
+                        if (provider) return buildRoute('shortLinkNewTab', 'shortLink', base, { provider: String(provider.name || ''), providerInfo: provider && typeof provider === 'object' ? provider : null });
+                    }
+                    return buildRoute('newTab', bypassedKeepSelf ? 'onclickKeepSelfBypass' : 'default', base);
+                }
+                function snapshotRoute(route) {
+                    return {
+                        action: String(route && route.action || ''),
+                        reason: String(route && route.reason || ''),
+                        href: String(route && route.href || ''),
+                        originalHref: String(route && route.originalHref || ''),
+                        cleaned: route && route.cleaned ? String(route.cleaned) : '',
+                        provider: route && route.provider ? String(route.provider) : '',
+                        managed: Boolean(route && route.managed),
+                        ts: Date.now(),
+                    };
+                }
+                function bump(bucket, key) {
+                    const k = String(key || '');
+                    if (!k) return;
+                    bucket[k] = (bucket[k] || 0) + 1;
+                }
+                function recordRoute(route) {
+                    const snap = snapshotRoute(route);
+                    state.checks++;
+                    state.totalChecks++;
+                    bump(state.actions, snap.action);
+                    bump(state.reasons, snap.action + ':' + snap.reason);
+                    state.lastRoute = snap;
+                    state.log.push(snap);
+                    if (state.log.length > LOG_CAPACITY) state.log.shift();
+                    return snap;
+                }
+                function start(settingsArg, policyArg) {
+                    state.sessions++;
+                    state.enabled = true;
+                    state.host = String((policyArg && policyArg.host) || '');
+                    state.policy = copyPolicy(policyArg);
+                    state.checks = 0;
+                    state.errors = 0;
+                    state.actions = Object.create(null);
+                    state.reasons = Object.create(null);
+                    state.lastRoute = null;
+                    state.log = [];
+                    return true;
+                }
+                function stop() {
+                    if (state.enabled) state.stops++;
+                    state.enabled = false;
+                    state.host = '';
+                    state.policy = null;
+                    state.checks = 0;
+                    state.errors = 0;
+                    state.actions = Object.create(null);
+                    state.reasons = Object.create(null);
+                    state.lastRoute = null;
+                    state.log = [];
+                    return true;
+                }
+                function getInfo() {
+                    const actions = {};
+                    const reasons = {};
+                    Object.keys(state.actions).forEach((k) => { actions[k] = state.actions[k]; });
+                    Object.keys(state.reasons).forEach((k) => { reasons[k] = state.reasons[k]; });
+                    return {
+                        enabled: state.enabled,
+                        mode: ROUTE_MODE,
+                        host: state.host,
+                        policy: state.policy ? Object.assign({}, state.policy) : null,
+                        checks: state.checks,
+                        totalChecks: state.totalChecks,
+                        sessions: state.sessions,
+                        stops: state.stops,
+                        errors: state.errors,
+                        actions: actions,
+                        reasons: reasons,
+                        lastRoute: state.lastRoute ? Object.assign({}, state.lastRoute) : null,
+                        logCapacity: LOG_CAPACITY,
+                        logCount: state.log.length,
+                    };
+                }
+                function getRecentRoutes(limit) {
+                    const n = Number(limit);
+                    const max = Number.isFinite(n) && n > 0 ? Math.min(Math.floor(n), LOG_CAPACITY) : LOG_CAPACITY;
+                    return state.log.slice(-max).map((r) => Object.assign({}, r));
+                }
+                /**
+                 * 采集一次点击的路由事实并解析路由（只读 DOM/状态，无副作用）
+                 */
+                function resolveForClick(clickContext, opts) {
+                    const o = opts || {};
+                    const policy = o.policy || {};
+                    const settings = o.settings || {};
+                    const host = String(o.host || policy.host || '').toLowerCase();
+                    const anchor = clickContext && clickContext.anchor;
+                    const href = String(clickContext && clickContext.href || '');
+                    const hrefRaw = String(clickContext && clickContext.hrefRaw || '');
+                    const input = { policy: policy, settings: settings, host: host, href: href, hrefRaw: hrefRaw, isManaged: Boolean(o.isManaged), selectionReason: '' };
+                    if (anchor) {
+                        try { input.selectionReason = detectSelectionClickSuppression(anchor, href, hrefRaw); } catch (eSel) { input.selectionReason = ''; }
+                    }
+                    if (policy.newTab && anchor) {
+                        let repaired = href;
+                        try { repaired = repairDoubleSchemeUrl(href) || href; } catch (eRepair) { repaired = href; }
+                        try { input.referrerSensitive = isReferrerSensitiveClickLink(repaired); } catch (eRef) { input.referrerSensitive = false; }
+                        try { input.itskCloudDownload = isItskCloudDownloadClickLink(anchor, host, repaired); } catch (eItsk) { input.itskCloudDownload = false; }
+                        try { input.redirectInfo = resolveClickRedirectCleaning(settings, anchor, repaired); } catch (eRedir) { input.redirectInfo = null; }
+                        try {
+                            input.keepSelf = shouldKeepSelfForAnchor(anchor, settings, host);
+                            input.keepReason = input.keepSelf ? getKeepSelfReasonForAnchor(anchor, settings, host) : '';
+                        } catch (eKeep) { input.keepSelf = false; input.keepReason = ''; }
+                    }
+                    return resolveRoute(input);
+                }
+                /**
+                 * 主点击激活路由：解析并记录路由，返回完整路由供 clickInterceptor 执行副作用；未启用/异常时返回 null（保持原生）
+                 */
+                function activate(clickContext, opts) {
+                    if (!state.enabled) return null;
+                    try {
+                        const route = resolveForClick(clickContext, opts);
+                        recordRoute(route);
+                        return route;
+                    } catch (e) {
+                        state.errors++;
+                        DebugLogger.silentError('linkClickRouterActivate', e);
+                        return null;
+                    }
+                }
+                /**
+                 * 记录只读手势识别：返回 '' 表示非记录只读手势（普通主点击/右键等）
+                 */
+                function classifyRecordOnlyGesture(e) {
+                    if (!e) return '';
+                    if (e.type === 'auxclick') return e.button === 1 ? 'middleClick' : '';
+                    if (e.type === 'click') {
+                        if (typeof e.button === 'number' && e.button !== 0) return '';
+                        if (!(e.metaKey || e.ctrlKey || e.shiftKey || e.altKey)) return '';
+                        return e.ctrlKey ? 'ctrlClick' : 'modifierClick';
+                    }
+                    return '';
+                }
+                /**
+                 * 记录只读路由（纯读取）：决定修饰键/中键点击是否仅记录访问，不拦截原生行为
+                 */
+                function resolveRecordOnly(e, opts, gestureInput) {
+                    const o = opts || {};
+                    const settings = o.settings || {};
+                    const gesture = gestureInput || classifyRecordOnlyGesture(e);
+                    const base = { action: 'pass', reason: '', href: '', originalHref: '', cleaned: null, provider: '', providerInfo: null, managed: false, repairedHref: '', redirectInfo: null, keepReason: '', anchor: null };
+                    const pass = (reason) => Object.assign({}, base, { reason: reason });
+                    if (o.seen) return pass('seen');
+                    if (!settings || (!settings.visitedLinkColorEnabled && !settings.greasyForkVisitStatsEnabled)) return pass('disabled');
+                    const anchor = collectRecordAnchorFromEvent(e);
+                    if (!anchor) return pass('noAnchor');
+                    if (anchor.isContentEditable || anchor.hasAttribute('download')) return pass('anchorIneligible');
+                    const hrefAttr = anchor.getAttribute('href');
+                    const hrefRaw = hrefAttr == null ? '' : String(hrefAttr).trim();
+                    if (!hrefRaw) return pass('noHref');
+                    const targetHref = resolveAbsoluteHref(hrefRaw, anchor);
+                    if (!targetHref) return pass('invalidHref');
+                    if (!isVisitedColorEligibleAnchor(anchor, targetHref)) return pass('notEligible');
+                    return Object.assign({}, base, { action: 'recordOnly', reason: gesture, href: targetHref, originalHref: targetHref, managed: Boolean(anchor.hasAttribute(MANAGED_ATTR)), anchor: anchor });
+                }
+                /**
+                 * 记录只读入口：非记录只读手势直接返回 null（不写遥测）；返回 recordOnly 路由时由 clickInterceptor 执行记录
+                 */
+                function observeRecordOnly(e, opts) {
+                    if (!state.enabled) return null;
+                    const gesture = classifyRecordOnlyGesture(e);
+                    if (!gesture) return null;
+                    try {
+                        const route = resolveRecordOnly(e, opts, gesture);
+                        recordRoute(route);
+                        return route;
+                    } catch (err) {
+                        state.errors++;
+                        DebugLogger.silentError('linkClickRouterRecordOnly', err);
+                        return null;
+                    }
+                }
+                return { mode: ROUTE_MODE, resolveRoute, resolveForClick, activate, classifyRecordOnlyGesture, resolveRecordOnly, observeRecordOnly, start, stop, getInfo, getRecentRoutes };
+            })();
+
             function clickInterceptor(currentSettings) {
                 const pageHost = getCurrentHost();
                 let lastOpenedHref = '';
@@ -22030,19 +22460,6 @@ ModuleRegistry.define({ id: '423down-auto-login', name: '423down 自动登录', 
                 const smartRedirectCleanLink = smartRedirectEnabled && Boolean(currentSettings.smartRedirectCleanLink);
                 const smartShortLinkEnabled = smartRedirectEnabled && Boolean(currentSettings.smartShortLinkEnabled);
                 const newTabStrategyEnabled = clickLinkPolicy.newTab;
-                const isReferrerSensitiveLink = (href) => {
-                    let u;
-                    try { u = new URL(String(href || ''), location.href); } catch (e) {
-                        u = null;
-                    }
-                    if (!u) return false;
-                    const host = String(u.hostname || '').toLowerCase();
-                    if (!host) return false;
-                    if (host === 's.click.taobao.com') return true;
-                    if (host === 'click.mz.simba.taobao.com') return true;
-                    if (host.endsWith('.simba.taobao.com')) return true;
-                    return false;
-                };
                 const openInNewTab = (url) => {
                     const u = String(url || '').trim();
                     if (!u) return { ok: false, method: 'none' };
@@ -22056,88 +22473,29 @@ ModuleRegistry.define({ id: '423down-auto-login', name: '423down 自动登录', 
                     const clickContext = collectClickContext(e);
                     if (!clickContext) return;
                     const a = clickContext.anchor;
+                    const hrefRaw = clickContext.hrefRaw;
                     let isManaged = a.hasAttribute(MANAGED_ATTR);
                     if (!isManaged && !smartRedirectCleanLink && newTabStrategyEnabled) {
                         // 仅新标签策略开启时才标记 managed，避免禁止跳转/关闭新标签站点普通链接被写入属性
                         try { markManagedTarget(a); } catch (e0) { DebugLogger.silentError('hasAttribute', e0); }
                         isManaged = true;
                     }
-                    let hrefRaw = clickContext.hrefRaw;
-                    let href = clickContext.href;
-                    try {
-                        if (SelectionClickSuppressState.until && Date.now() < SelectionClickSuppressState.until) {
-                            let intersected = false;
-                            try {
-                                const sel = window.getSelection ? window.getSelection() : null;
-                                if (sel && !sel.isCollapsed && sel.rangeCount) {
-                                    const r = sel.getRangeAt(0);
-                                    if (r && typeof r.intersectsNode === 'function') intersected = Boolean(r.intersectsNode(a));
-                                }
-                            } catch (e0) {
-                                intersected = false;
-                            }
-                            if (intersected) {
-                                try {
-                                    e.preventDefault();
-                                    if (typeof e.stopImmediatePropagation === 'function') e.stopImmediatePropagation();
-                                    else if (typeof e.stopPropagation === 'function') e.stopPropagation();
-                                } catch (e3) { DebugLogger.silentError('stopPropagation', e3); }
-                                return;
-                            }
-                            const keys = SelectionClickSuppressState.keys || [];
-                            let canon = href;
-                            try { canon = new URL(String(canon || ''), location.href).href; } catch (e0) {
-                                canon = href;
-                            }
-                            if (!canon) canon = hrefRaw || '';
-                            if (!canon) {
-                                try { canon = resolveAnchorHrefForHoverTitle(a) || ''; } catch (e0) {
-                                    canon = '';
-                                }
-                            }
-                            let sanitized = '';
-                            try { sanitized = sanitizePanShareUrl(canon); } catch (e1) {
-                                sanitized = '';
-                            }
-                            const candidates = [];
-                            if (canon) candidates.push(canon);
-                            if (sanitized && sanitized !== canon) candidates.push(sanitized);
-                            try {
-                                const panKey = normalizePanCodeCacheKey(sanitized || canon);
-                                if (panKey) candidates.push(`pan:${panKey}`);
-                            } catch (e2) { DebugLogger.silentError('push', e2); }
-                            let hit = false;
-                            for (let i = 0; i < candidates.length && !hit; i++) {
-                                const v = String(candidates[i] || '');
-                                for (let j = 0; j < keys.length; j++) {
-                                    if (v && v === String(keys[j] || '')) {
-                                        hit = true;
-                                        break;
-                                    }
-                                }
-                            }
-                            if (hit) {
-                                try {
-                                    e.preventDefault();
-                                    if (typeof e.stopImmediatePropagation === 'function') e.stopImmediatePropagation();
-                                    else if (typeof e.stopPropagation === 'function') e.stopPropagation();
-                                } catch (e3) { DebugLogger.silentError('stopPropagation', e3); }
-                                return;
-                            }
-                        }
-                    } catch (e0) { DebugLogger.silentError('catch', e0); }
-                    if (!href) return;
+                    const wasManagedAtStart = isManaged;
+                    // LinkClickRouter 为唯一决策源：解析并记录路由；未启用/异常时返回 null，不做任何拦截（保持原生）
+                    const route = LinkClickRouter.activate(clickContext, { settings: currentSettings, policy: clickLinkPolicy, host: pageHost, isManaged: isManaged });
+                    if (!route) return;
+                    if (route.action === 'suppress') { preventClickEvent(e); return; }
                     if (!newTabStrategyEnabled) {
                         // 禁止跳转站点/关闭新标签：普通链接不拦截，只允许短链解析后在当前页打开
-                        const stayDecision = resolveClickDecisionWhenNewTabDisabled(clickLinkPolicy, currentSettings, href);
-                        if (stayDecision.action !== 'shortLinkCurrentTab') return;
-                        const slProvider = stayDecision.provider;
+                        if (route.action !== 'shortLinkCurrentTab') return;
+                        const slProvider = route.providerInfo;
                         if (!slProvider) return;
-                        try { if (typeof DiagnosticCore !== 'undefined') DiagnosticCore.beginTrace('click', { href: String(href || '').slice(0, 200) }); } catch (eTrStay) {}
-                        try { if (typeof DiagnosticCore !== 'undefined') DiagnosticCore.emit({ tsNum: Date.now(), level: 'info', type: 'clickDecision', cat: 'newtab', data: { href: String(href || '').slice(0, 300), host: pageHost, mode: 'shortLinkCurrentTab', provider: slProvider.name || null } }); } catch (eEmitStay) {}
-                        DebugLogger.info('shortLinkResolveStart', () => ({ href: href, host: slProvider.host, provider: slProvider.name || '' }), 'lifecycle');
+                        const slHref = route.href;
+                        try { if (typeof DiagnosticCore !== 'undefined') DiagnosticCore.beginTrace('click', { href: String(slHref || '').slice(0, 200) }); } catch (eTrStay) {}
+                        try { if (typeof DiagnosticCore !== 'undefined') DiagnosticCore.emit({ tsNum: Date.now(), level: 'info', type: 'clickDecision', cat: 'newtab', data: { href: String(slHref || '').slice(0, 300), host: pageHost, mode: 'shortLinkCurrentTab', provider: slProvider.name || null } }); } catch (eEmitStay) {}
+                        DebugLogger.info('shortLinkResolveStart', () => ({ href: slHref, host: slProvider.host, provider: slProvider.name || '' }), 'lifecycle');
                         preventClickEvent(e);
-                        resolveSmartShortLinkTarget(href, slProvider, (target, detail) => {
+                        resolveSmartShortLinkTarget(slHref, slProvider, (target, detail) => {
                             const info = detail || {};
                             const providerName = slProvider && slProvider.name ? String(slProvider.name) : '';
                             const status = info.status || 'unknown';
@@ -22146,12 +22504,12 @@ ModuleRegistry.define({ id: '423down-auto-login', name: '423down 自动登录', 
                             } else if (status && status !== 'ok') {
                                 safeTipOnceByCore('shortlink_restore_failed', () => { try { showPassiveTip('短链还原失败，已回退为直接打开原链接。'); } catch (e) { DebugLogger.silentError('showPassiveTip', e); } });
                             }
-                            const finalHref = target && target !== href ? target : href;
-                            if (target && target !== href) {
+                            const finalHref = target && target !== slHref ? target : slHref;
+                            if (target && target !== slHref) {
                                 try {
                                     const tip = SmartRedirectHintState && SmartRedirectHintState.anchorTip ? buildSmartRedirectTip({ provider: providerName }, 'cleanLink') : '';
                                     if (tip) { stashSmartRedirectTipForUrl(tip, target); showPassiveTip(tip); }
-                                    if (typeof DiagnosticCore !== 'undefined') DiagnosticCore.emit({ tsNum: Date.now(), level: 'info', type: 'ruleMatched', cat: 'newtab', data: { provider: providerName || null, mode: 'shortLinkCurrentTab', from: String(href || '').slice(0, 160), to: String(target || '').slice(0, 160) } });
+                                    if (typeof DiagnosticCore !== 'undefined') DiagnosticCore.emit({ tsNum: Date.now(), level: 'info', type: 'ruleMatched', cat: 'newtab', data: { provider: providerName || null, mode: 'shortLinkCurrentTab', from: String(slHref || '').slice(0, 160), to: String(target || '').slice(0, 160) } });
                                 } catch (eTipStay) {}
                             }
                             DebugLogger.info('open', () => ({ href: finalHref, ok: true, method: 'location', preferNativeNewTab: preferNativeNewTab, shortLink: true, shortLinkStatus: status, shortLinkProvider: providerName || null, stayHostCurrentTab: true }), 'lifecycle');
@@ -22159,31 +22517,25 @@ ModuleRegistry.define({ id: '423down-auto-login', name: '423down 自动登录', 
                         });
                         return;
                     }
-                    const repairedHref = repairDoubleSchemeUrl(href);
-                    if (repairedHref && repairedHref !== href) href = repairedHref;
-
-if (isManaged && isReferrerSensitiveLink(href)) {
-                        DebugLogger.info('bypassOpen', () => ({ href, host: pageHost, reason: 'referrerSensitiveLink' }), 'lifecycle');
-                        return;
+                    if (route.action === 'pass') {
+                        if (route.reason === 'referrerSensitive') {
+                            DebugLogger.info('bypassOpen', () => ({ href: route.href, host: pageHost, reason: 'referrerSensitiveLink' }), 'lifecycle');
+                            return;
+                        }
+                        if (route.reason === 'itskCloudDownload') return;
+                        if (!route.reason || route.reason.indexOf('keepSelf:') !== 0) return;
                     }
-
-                    if (pageHost === 'itsk.com' || pageHost === 'www.itsk.com' || pageHost.endsWith('.itsk.com')) {
-                        try {
-                            const u = new URL(href);
-                            const host = String(u.hostname || '').toLowerCase();
-                            const path = String(u.pathname || '');
-                            const name = u.searchParams.get('name') || '';
-                            const isCloudBtn = a.classList && a.classList.contains('cloud-download-a');
-                            if ((host === 'itsk.com' || host.endsWith('.itsk.com')) && path === '/download' && (isCloudBtn || name)) return;
-                        } catch (e2) { DebugLogger.silentError('endsWith', e2); }
-                    }
-
-                    try { if (typeof DiagnosticCore !== 'undefined') DiagnosticCore.beginTrace('click', { href: String(href || '').slice(0, 200) }); } catch (eTrClick) {}
-                    try { if (typeof DiagnosticCore !== 'undefined') DiagnosticCore.emit({ tsNum: Date.now(), level: 'info', type: 'clickDecision', cat: 'newtab', data: { href: String(href || '').slice(0, 300), host: pageHost, target: a.getAttribute('target') } }); } catch (eTrEmit) {}
+                    // 新标签策略路径：诊断日志（与既有输出保持一致）
+                    const repairedHref = String(route.repairedHref || clickContext.href || '');
+                    const redirectClickInfo = route.redirectInfo || { redirectMatch: null, cleaned: null };
+                    const redirectMatch = redirectClickInfo.redirectMatch;
+                    const cleaned = redirectClickInfo.cleaned;
+                    try { if (typeof DiagnosticCore !== 'undefined') DiagnosticCore.beginTrace('click', { href: String(repairedHref || '').slice(0, 200) }); } catch (eTrClick) {}
+                    try { if (typeof DiagnosticCore !== 'undefined') DiagnosticCore.emit({ tsNum: Date.now(), level: 'info', type: 'clickDecision', cat: 'newtab', data: { href: String(repairedHref || '').slice(0, 300), host: pageHost, target: a.getAttribute('target') } }); } catch (eTrEmit) {}
                     DebugLogger.info('click', () => ({
                         type: e.type,
-                        href,
-                        hrefRaw,
+                        href: repairedHref,
+                        hrefRaw: hrefRaw,
                         prevented: Boolean(e.defaultPrevented),
                         host: pageHost,
                         button: typeof e.button === 'number' ? e.button : null,
@@ -22191,69 +22543,46 @@ if (isManaged && isReferrerSensitiveLink(href)) {
                         targetTag: e.target && e.target.tagName ? String(e.target.tagName) : null,
                         anchorTarget: a.getAttribute('target'),
                     }), 'lifecycle');
-                    const redirectClickInfo = resolveClickRedirectCleaning(currentSettings, a, href);
-                    const redirectMatch = redirectClickInfo.redirectMatch;
-                    const cleaned = redirectClickInfo.cleaned;
-                    try { if (typeof DiagnosticCore !== 'undefined') { DiagnosticCore.emit({ tsNum: Date.now(), level: 'info', type: 'ruleMatched', cat: 'newtab', data: { provider: redirectMatch && redirectMatch.provider ? redirectMatch.provider : 'none', redirect: !!(redirectMatch && redirectMatch.target) } }); if (cleaned && cleaned !== href) DiagnosticCore.emit({ tsNum: Date.now(), level: 'info', type: 'urlCleaned', cat: 'newtab', data: { before: String(href || '').slice(0, 200), after: String(cleaned || '').slice(0, 200) } }); } } catch (eTrSteps) {}
-                    if (!isManaged) {
-                        if (!cleaned || cleaned === href) {
-                            // 未管理链接且无重定向可清洗 → 标记为已管理，走新标签打开流程
-                            try { markManagedTarget(a); } catch (e) { DebugLogger.silentError('repairDoubleSchemeUrl', e); }
-                            isManaged = true;
-                        } else {
-                        DebugLogger.info('redirectClean', () => ({ from: href, to: cleaned, host: pageHost, provider: redirectMatch && redirectMatch.provider ? redirectMatch.provider : null }), 'lifecycle');
+                    try { if (typeof DiagnosticCore !== 'undefined') { DiagnosticCore.emit({ tsNum: Date.now(), level: 'info', type: 'ruleMatched', cat: 'newtab', data: { provider: redirectMatch && redirectMatch.provider ? redirectMatch.provider : 'none', redirect: !!(redirectMatch && redirectMatch.target) } }); if (cleaned && cleaned !== repairedHref) DiagnosticCore.emit({ tsNum: Date.now(), level: 'info', type: 'urlCleaned', cat: 'newtab', data: { before: String(repairedHref || '').slice(0, 200), after: String(cleaned || '').slice(0, 200) } }); } } catch (eTrSteps) {}
+                    if (route.action === 'currentTab') {
+                        // 未管理链接清洗后需保持自身：当前页打开清洗结果（提示/日志保持一致）
+                        const currentTarget = String(route.href || cleaned || '');
+                        DebugLogger.info('redirectClean', () => ({ from: repairedHref, to: currentTarget, host: pageHost, provider: redirectMatch && redirectMatch.provider ? redirectMatch.provider : null }), 'lifecycle');
+                        const tip = buildSmartRedirectTip(redirectMatch, 'cleanLink');
+                        stashSmartRedirectTipForUrl(tip, currentTarget);
+                        showPassiveTip(tip);
+                        preventClickEvent(e);
+                        DebugLogger.info('open', () => ({ href: currentTarget, ok: true, method: 'location', preferNativeNewTab }), 'lifecycle');
+                        navigateCurrentTab(currentTarget);
+                        return;
+                    }
+                    if (!isManaged && (!cleaned || cleaned === repairedHref)) {
+                        // 未管理链接且无重定向可清洗 → 标记为已管理，走新标签打开流程
+                        try { markManagedTarget(a); } catch (e) { DebugLogger.silentError('repairDoubleSchemeUrl', e); }
+                        isManaged = true;
+                    }
+                    if (route.action === 'pass') {
+                        DebugLogger.info('keepSelf', () => ({ href: route.href, reason: route.keepReason || 'unknown' }), 'lifecycle');
+                        return;
+                    }
+                    if (route.keepSelfBypass) {
+                        DebugLogger.info('keepSelfBypass', () => ({ href: repairedHref, to: cleaned, reason: route.keepReason || 'onclickAttr', provider: redirectMatch && redirectMatch.provider ? redirectMatch.provider : null }), 'lifecycle');
+                    }
+                    // 清洗提示/日志：未管理+清洗结果不同（5b）或 已管理+cleanLink 生效（step7）
+                    const cleanTipNeeded = Boolean(cleaned) && cleaned !== repairedHref && (!wasManagedAtStart || smartRedirectCleanLink);
+                    if (cleanTipNeeded) {
+                        DebugLogger.info('redirectClean', () => ({ from: repairedHref, to: cleaned, host: pageHost, provider: redirectMatch && redirectMatch.provider ? redirectMatch.provider : null }), 'lifecycle');
                         const tip = buildSmartRedirectTip(redirectMatch, 'cleanLink');
                         stashSmartRedirectTipForUrl(tip, cleaned);
                         showPassiveTip(tip);
-
-                        const keepSelf = newTabStrategyEnabled ? shouldKeepSelfForAnchor(a, currentSettings, pageHost) : false;
-                        if (keepSelf) {
-                            try {
-                                e.preventDefault();
-                                if (typeof e.stopImmediatePropagation === 'function') e.stopImmediatePropagation();
-                                else if (typeof e.stopPropagation === 'function') e.stopPropagation();
-                            } catch (e2) { DebugLogger.silentError('stopPropagation', e2); }
-                            DebugLogger.info('open', () => ({ href: cleaned, ok: true, method: 'location', preferNativeNewTab }), 'lifecycle');
-                            try { location.assign(cleaned); } catch (e3) {
-                                try { location.href = cleaned; } catch (e4) { DebugLogger.silentError('catch', e4); }
-                            }
-                            return;
-                        }
-                        href = cleaned;
-                        }
                     }
-
-                    const clickTargetDecision = newTabStrategyEnabled ? decideAnchorTarget(a, currentSettings, pageHost, clickLinkPolicy) : null;
-                    if (clickTargetDecision && clickTargetDecision.action === 'keepSelf') {
-                        const keepReason = clickTargetDecision.reason;
-                        const isOnclickKeep = keepReason === 'onclickAttr' || keepReason === 'onclickProp';
-                        const canBypass = isOnclickKeep && cleaned && cleaned !== href;
-                        if (!canBypass) {
-                            DebugLogger.info('keepSelf', () => ({ href, reason: keepReason }), 'lifecycle');
-                            return;
-                        }
-                        DebugLogger.info('keepSelfBypass', () => ({ href, to: cleaned, reason: keepReason, provider: redirectMatch && redirectMatch.provider ? redirectMatch.provider : null }), 'lifecycle');
-                    }
-
-                    if (smartRedirectCleanLink && cleaned && cleaned !== href) {
-                        DebugLogger.info('redirectClean', () => ({ from: href, to: cleaned, host: pageHost, provider: redirectMatch && redirectMatch.provider ? redirectMatch.provider : null }), 'lifecycle');
-                        const tip = buildSmartRedirectTip(redirectMatch, 'cleanLink');
-                        stashSmartRedirectTipForUrl(tip, cleaned);
-                        showPassiveTip(tip);
-                        href = cleaned;
-                    }
-
                     const openWithFinalHref = (finalHref, extra) => {
-                        const targetHref = String(finalHref || href || '').trim();
+                        const targetHref = String(finalHref || route.href || repairedHref || '').trim();
                         if (!targetHref) return;
                         const now = Date.now();
                         const isDuplicate = targetHref === lastOpenedHref && now - lastOpenedAt < getShortLinkDebounceMs(settings);
                         if (isDuplicate) {
-                            try {
-                                e.preventDefault();
-                                if (typeof e.stopImmediatePropagation === 'function') e.stopImmediatePropagation();
-                                else if (typeof e.stopPropagation === 'function') e.stopPropagation();
-                            } catch (e2) { DebugLogger.silentError('openWithFinalHref', e2); }
+                            preventClickEvent(e);
                             DebugLogger.info('duplicate', () => ({ href: targetHref }), 'lifecycle');
                             return;
                         }
@@ -22270,6 +22599,8 @@ if (isManaged && isReferrerSensitiveLink(href)) {
                         if (!opened || !opened.ok) {
                             const reason = resolveOpenFailureReason(opened, targetHref);
                             markOpenFailure(targetHref, reason);
+                            // 防止原生默认行为（如 base target=_blank）在回退当前页之外再派生新标签
+                            preventClickEvent(e);
                             // 兜底：新标签打开失败时回退为当前页跳转
                             try { location.assign(targetHref); } catch (e3) { try { location.href = targetHref; } catch (e4) { DebugLogger.silentError('markOpenFailure', e4); } }
                             return;
@@ -22284,32 +22615,24 @@ if (isManaged && isReferrerSensitiveLink(href)) {
                         }
                         lastOpenedHref = targetHref;
                         lastOpenedAt = now;
-                        try {
-                            e.preventDefault();
-                            if (typeof e.stopImmediatePropagation === 'function') e.stopImmediatePropagation();
-                            else if (typeof e.stopPropagation === 'function') e.stopPropagation();
-                        } catch (e3) { DebugLogger.silentError('stopPropagation', e3); }
+                        preventClickEvent(e);
                         if (DebugState.failureMap.has(targetHref)) {
                             DebugState.failureMap.delete(targetHref);
                             ensureFailuresRendered();
                             DebugLogger.info('openRecovered', () => ({ href: targetHref }), 'lifecycle');
                         }
                     };
-
-                    if (smartShortLinkEnabled) {
-                        const provider = detectSmartShortLinkProvider(href);
+                    if (route.action === 'shortLinkNewTab') {
+                        const provider = route.providerInfo || detectSmartShortLinkProvider(route.href);
                         if (provider) {
+                            const resolveHref = route.href;
                             DebugLogger.info('shortLinkResolveStart', () => ({
-                                    href,
+                                    href: resolveHref,
                                     host: provider.host,
                                     provider: provider.name || '',
                                 }), 'lifecycle');
-                            try {
-                                e.preventDefault();
-                                if (typeof e.stopImmediatePropagation === 'function') e.stopImmediatePropagation();
-                                else if (typeof e.stopPropagation === 'function') e.stopPropagation();
-                            } catch (e2) { DebugLogger.silentError('stopPropagation', e2); }
-                            resolveSmartShortLinkTarget(href, provider, (target, detail) => {
+                            preventClickEvent(e);
+                            resolveSmartShortLinkTarget(resolveHref, provider, (target, detail) => {
                                 const info = detail || {};
                                 const providerName = provider && provider.name ? String(provider.name) : '';
                                 const status = info.status || 'unknown';
@@ -22322,10 +22645,10 @@ if (isManaged && isReferrerSensitiveLink(href)) {
                                         try { showPassiveTip('短链还原失败，已回退为直接打开原链接。'); } catch (e) { DebugLogger.silentError('showPassiveTip', e); }
                                     });
                                 }
-                                const finalHref = target && target !== href ? target : href;
-                                if (target && target !== href) {
+                                const finalHref = target && target !== resolveHref ? target : resolveHref;
+                                if (target && target !== resolveHref) {
                                     DebugLogger.info('shortLinkResolved', () => ({
-                                            from: href,
+                                            from: resolveHref,
                                             to: target,
                                             provider: providerName,
                                             status,
@@ -22338,7 +22661,7 @@ if (isManaged && isReferrerSensitiveLink(href)) {
                                     }
                                 } else {
                                     DebugLogger.debug('shortLinkResolveFallback', () => ({
-                                            href,
+                                            href: resolveHref,
                                             provider: providerName,
                                             status,
                                         }), 'lifecycle');
@@ -22352,38 +22675,18 @@ if (isManaged && isReferrerSensitiveLink(href)) {
                             return;
                         }
                     }
-
-                    openWithFinalHref(href, null);
+                    openWithFinalHref(route.href, null);
                 };
 
                 const recordOnlySeen = new WeakSet();
-                const findAnchorFromEventForRecord = (e) => {
-                    let a = null;
-                    try {
-                        const path = e && typeof e.composedPath === 'function' ? e.composedPath() : null;
-                        if (path && path.length) { for (let i = 0; i < path.length; i++) { const n = path[i]; if (n && n.tagName === 'A') { a = n; break; } } }
-                        if (!a && e && e.target instanceof Element) a = e.target.closest && e.target.closest('a');
-                    } catch (e0) {}
-                    return a && a.tagName === 'A' ? a : null;
-                };
                 const onRecordOnlyActivate = (e) => {
                     try {
                         if (!e) return;
-                        if (e.type === 'auxclick') { if (e.button !== 1) return; }
-                        else {
-                            if (typeof e.button === 'number' && e.button !== 0) return;
-                            if (!(e.metaKey || e.ctrlKey || e.shiftKey || e.altKey)) return;
-                        }
-                        if (recordOnlySeen.has(e)) return;
-                        if (!currentSettings || (!currentSettings.visitedLinkColorEnabled && !currentSettings.greasyForkVisitStatsEnabled)) return;
-                        const a = findAnchorFromEventForRecord(e);
-                        if (!a || a.isContentEditable || a.hasAttribute('download')) return;
-                        const hrefAttr = a.getAttribute('href');
-                        const hrefRaw = hrefAttr == null ? '' : String(hrefAttr).trim();
-                        if (!hrefRaw) return;
-                        const targetHref = resolveAbsoluteHref(hrefRaw, a);
-                        if (!targetHref) return;
-                        if (!isVisitedColorEligibleAnchor(a, targetHref)) return;
+                        const route = LinkClickRouter.observeRecordOnly(e, { settings: currentSettings, host: pageHost, seen: recordOnlySeen.has(e) });
+                        if (!route || route.action !== 'recordOnly') return;
+                        const a = route.anchor;
+                        if (!a) return;
+                        const targetHref = route.href;
                         recordOnlySeen.add(e);
                         if (currentSettings.greasyForkVisitStatsEnabled) recordGreasyForkVisitIfEnabled(targetHref, currentSettings, Date.now());
                         if (currentSettings.visitedLinkColorEnabled) {
@@ -22394,6 +22697,7 @@ if (isManaged && isReferrerSensitiveLink(href)) {
                         }
                     } catch (e3) { DebugLogger.silentError('onRecordOnlyActivate', e3); }
                 };
+
                 addListener(window, 'click', onActivate, { passive: false, capture: true });
                 addListener(window, 'click', onRecordOnlyActivate, { passive: true, capture: true });
                 addListener(window, 'auxclick', onRecordOnlyActivate, { passive: true, capture: true });
