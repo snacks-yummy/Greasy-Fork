@@ -3,7 +3,7 @@
 // @namespace    https://github.com/snacks-yummy/Greasy-Fork
 // @supportURL   https://github.com/snacks-yummy/Greasy-Fork/issues
 // @homepageURL  https://github.com/snacks-yummy/Greasy-Fork
-// @version      1.13.139
+// @version      1.13.140
 // @author       零食怎么吃都不胖
 // @description  全站网页增强：新标签页打开/去重定向/短链还原/文本裸链转链接/网盘提取码识别填充/已访问变色统计/自动展开/通用登录遮挡/百度搜索增强（净化+深色+双列）/CSDN增强/广告与弹窗清理/登录辅助自动勾选/果核弹窗关闭/QQ邮箱VIP气泡清理/夸克弹窗关闭+广告引流屏蔽/百度网盘广告屏蔽/423down解锁弹窗屏蔽/置顶置底/设置面板与备份
 // @note         引用与致谢（参考脚本清单）：
@@ -1430,7 +1430,7 @@ let settingsPanelOpeningAt = 0;
             let smartRedirectAutoJumpDone = false;
 
             const SCRIPT_LABEL = '新标签页Pro·全站网页增强工具箱';
-const SCRIPT_VERSION = '1.13.139';
+const SCRIPT_VERSION = '1.13.140';
             const SCRIPT_INSTALL_URL = 'https://update.greasyfork.org/scripts/563215/%E6%96%B0%E6%A0%87%E7%AD%BE%E9%A1%B5Pro-%E5%85%A8%E7%AB%99%E7%BD%91%E9%A1%B5%E5%A2%9E%E5%BC%BA%E5%B7%A5%E5%85%B7%E7%AE%B1.user.js';
             const SCRIPT_INFO_URL = 'https://greasyfork.org/zh-CN/scripts/563215-%E6%96%B0%E6%A0%87%E7%AD%BE%E9%A1%B5pro-%E5%85%A8%E7%AB%99%E7%BD%91%E9%A1%B5%E5%A2%9E%E5%BC%BA%E5%B7%A5%E5%85%B7%E7%AE%B1';
             const SCRIPT_UPDATE_URL = (function() {
@@ -2780,7 +2780,7 @@ const SCRIPT_VERSION = '1.13.139';
             function resolveAbsoluteHref(hrefRaw, anchorEl) {
                 const raw = hrefRaw == null ? '' : String(hrefRaw).trim();
                 if (!raw) return '';
-                if (raw.indexOf('://') !== -1) return repairDoubleSchemeUrl(raw);
+                if (/^[a-zA-Z][a-zA-Z0-9+.-]*:\/\//.test(raw)) return repairDoubleSchemeUrl(raw);
                 if (raw.startsWith('//')) return `${location.protocol}${repairDoubleSchemeUrl(raw)}`;
                 if (raw[0] === '/') return `${location.origin}${repairDoubleSchemeUrl(raw)}`;
                 if (raw[0] === '?') return `${location.origin}${location.pathname}${repairDoubleSchemeUrl(raw)}`;
@@ -3826,6 +3826,9 @@ const SCRIPT_VERSION = '1.13.139';
                         resolveLinkClickRoute: (input) => {
                             try { return LinkClickRouter.resolveRoute(input || {}); } catch (e) { return null; }
                         },
+                        resolveSmartRedirectChain: (href) => {
+                            try { return resolveSmartRedirectChainFromUrl(String(href || ''), ['link', 'both']); } catch (e) { return null; }
+                        },
                         getLinkClickRouterInfo: () => {
                             try { return LinkClickRouter.getInfo(); } catch (e) { return null; }
                         },
@@ -4320,7 +4323,8 @@ const SCRIPT_VERSION = '1.13.139';
                     ['code: 1a2b', '1a2b'],
                     ['pwd- a1b2', 'a1b2'],
                     ['提取码：abc', 'abc'],
-                    ['提取码：abcd123456', ''],
+                    ['提取码：abcd123456', 'abcd123456'],
+                    ['提取码：请复制后打开百度网盘App', ''],
                     ['没有提取码的文本', ''],
                 ];
                 const results = [];
@@ -16640,6 +16644,26 @@ State.ghxiAutoLoginStop = () => { submitted = true; scope.release(); };
                 return null;
             }
 
+            function unwrapItskOutboundLinkHref(hrefRaw) {
+                const raw = String(hrefRaw || '').trim();
+                if (!raw) return '';
+                let u;
+                try { u = new URL(raw, location.href); } catch (e) { return ''; }
+                const host = String(u.hostname || '').toLowerCase();
+                if (!(host === 'itsk.com' || host.endsWith('.itsk.com'))) return '';
+                if (String(u.pathname || '') !== '/link') return '';
+                let target = '';
+                try { target = String(u.searchParams.get('target') || u.searchParams.get('url') || u.searchParams.get('u') || '').trim(); } catch (e1) { target = ''; }
+                if (!target) return '';
+                try {
+                    const tu = new URL(target, 'https://www.itsk.com/');
+                    if (tu.protocol !== 'http:' && tu.protocol !== 'https:') return '';
+                    const th = String(tu.hostname || '').toLowerCase();
+                    if (th === 'itsk.com' || th === 'www.itsk.com' || th.endsWith('.itsk.com')) return '';
+                    return tu.href;
+                } catch (e2) { return ''; }
+            }
+
             function getPanCodeProviderInfoByHref(href) {
                 const raw = String(href || '').trim();
                 if (/^magnet:\?/i.test(raw) && /(?:^|[?&])xt=urn:(?:btih|btmh):/i.test(raw)) return PAN_CODE_MAGNET_INFO;
@@ -16647,7 +16671,11 @@ State.ghxiAutoLoginStop = () => { submitted = true; scope.release(); };
                 try { u = new URL(raw, location.href); } catch (e) {
                     return null;
                 }
-                return getPanCodeProviderInfoByHost(u.hostname);
+                const direct = getPanCodeProviderInfoByHost(u.hostname);
+                if (direct) return direct;
+                const unwrapped = unwrapItskOutboundLinkHref(u.href);
+                if (!unwrapped) return null;
+                try { return getPanCodeProviderInfoByHost(new URL(unwrapped).hostname); } catch (e2) { return null; }
             }
 
             function sanitizePanShareUrl(hrefRaw) {
@@ -16799,8 +16827,18 @@ State.ghxiAutoLoginStop = () => { submitted = true; scope.release(); };
                 try { u = new URL(String(href || ''), location.href); } catch (e) {
                     return '';
                 }
-                const host = String(u.hostname || '').toLowerCase();
-                const info = getPanCodeProviderInfoByHost(host);
+                let host = String(u.hostname || '').toLowerCase();
+                let info = getPanCodeProviderInfoByHost(host);
+                if (!info) {
+                    const unwrappedHref = unwrapItskOutboundLinkHref(u.href);
+                    if (unwrappedHref) {
+                        try {
+                            const tu = new URL(unwrappedHref);
+                            const tInfo = getPanCodeProviderInfoByHost(tu.hostname);
+                            if (tInfo) { u = tu; host = String(tu.hostname || '').toLowerCase(); info = tInfo; }
+                        } catch (eUnwrapKey) {}
+                    }
+                }
                 if (!info) return '';
                 let path = String(u.pathname || '');
                 if (path.length > 1 && path.endsWith('/')) path = path.slice(0, -1);
@@ -17457,8 +17495,8 @@ State.ghxiAutoLoginStop = () => { submitted = true; scope.release(); };
                     button: ['form .button--fep7l', 'form button[type="submit"]'],
                 },
                 weiyun: {
-                    input: ['.mod-card-s input[type=password]', 'input.pw-input'],
-                    button: ['.mod-card-s .btn-main', '.pw-btn-wrap button.btn'],
+                    input: ['.mod-form-s input.input-txt', '.mod-card-s input.input-txt', '.mod-card-s input[type=password]', '.mod-form-s input[type=text]', 'input.pw-input'],
+                    button: ['.mod-card-s .btn-main', '.mod-form-s .btn-main', '.pw-btn-wrap button.btn'],
                 },
                 lanzou: { input: ['#pwd'], button: ['.passwddiv-btn', '#sub'] },
                 '189': {
@@ -17893,6 +17931,65 @@ State.ghxiAutoLoginStop = () => { submitted = true; scope.release(); };
                     const merged = parts.join(' ').replace(/\s+/g, ' ').trim();
                     if (!merged) return '';
                     return merged.length > 1200 ? merged.slice(0, 1200) : merged;
+                };
+
+                const extractPanCodeForAnchor = (a) => {
+                    if (!a || !(a instanceof Element)) return '';
+                    try {
+                        const own = extractPanCodeFromText(`${a.textContent || ''} ${(a.getAttribute && a.getAttribute('title')) || ''}`);
+                        if (own) return own;
+                    } catch (eOwn) {}
+                    let container = a.parentElement;
+                    while (container && container !== document.body && container !== document.documentElement && !/^(?:P|LI|TD|TH|DD|DT|DIV|SECTION|ARTICLE|H[1-6]|TR|PRE|BLOCKQUOTE)$/.test(String(container.tagName || ''))) {
+                        container = container.parentElement;
+                    }
+                    if (!container) container = a.parentElement;
+                    const blockRe = /^(?:P|DIV|LI|UL|OL|TD|TH|TR|SECTION|ARTICLE|H[1-6]|PRE|BLOCKQUOTE|BR|TABLE|TBODY|THEAD|TFOOT|FORM|HEADER|FOOTER|NAV|ASIDE|MAIN)$/;
+                    const collect = (forward) => {
+                        if (!container) return '';
+                        let out = '';
+                        let cur = a;
+                        for (let steps = 0; steps < 400 && cur && cur !== container; steps++) {
+                            if (cur !== a && cur.nodeType === 3) {
+                                out += ' ' + String(cur.nodeValue || '');
+                                if (out.length > 220) break;
+                            }
+                            let next = null;
+                            if (cur !== a && cur.nodeType === 1) {
+                                const tag = String(cur.tagName || '').toUpperCase();
+                                if (tag === 'A' || blockRe.test(tag)) break;
+                                if (forward && cur.firstChild) next = cur.firstChild;
+                                else if (!forward && cur.lastChild) next = cur.lastChild;
+                            }
+                            if (!next) {
+                                let p = cur;
+                                while (p && p !== container && (forward ? !p.nextSibling : !p.previousSibling)) p = p.parentNode;
+                                if (!p || p === container) break;
+                                next = forward ? p.nextSibling : p.previousSibling;
+                            }
+                            cur = next;
+                        }
+                        return out.replace(/\s+/g, ' ').trim();
+                    };
+                    try {
+                        const afterText = collect(true);
+                        if (afterText) {
+                            const c1 = extractPanCodeFromText(afterText);
+                            if (c1) return c1;
+                        }
+                    } catch (eAfter) {}
+                    try {
+                        const beforeText = collect(false);
+                        if (beforeText) {
+                            const c2 = extractPanCodeFromText(beforeText);
+                            if (c2) return c2;
+                        }
+                    } catch (eBefore) {}
+                    try {
+                        const nearby = getNearbyText(a);
+                        if (nearby) return extractPanCodeFromText(nearby);
+                    } catch (eNearby) {}
+                    return '';
                 };
 
                 const openInNewTab = (url) => {
@@ -18387,10 +18484,7 @@ State.ghxiAutoLoginStop = () => { submitted = true; scope.release(); };
                             let et = e.target;
                             if (et && et.nodeType === 3) et = et.parentElement;
                             const a = resolved.anchor || (et && et.closest ? et.closest('a') : null);
-                            if (a) {
-                                const nearby = getNearbyText(a);
-                                if (nearby) code = extractPanCodeFromText(nearby);
-                            }
+                            if (a) code = extractPanCodeForAnchor(a);
                         } catch (e2) { DebugLogger.silentError('getNearbyText', e2); }
                         if (!code) {
                             try {
@@ -18564,6 +18658,11 @@ State.ghxiAutoLoginStop = () => { submitted = true; scope.release(); };
                     const href = rawHref && !/^https?:\/\//i.test(rawHref) ? String(a.href || rawHref) : rawHref;
                     if (!href || /^javascript:/i.test(href)) return;
                     let resolvedHref = href;
+                    let itskUnwrappedHref = '';
+                    try {
+                        const unwrapped = unwrapItskOutboundLinkHref(resolvedHref);
+                        if (unwrapped && unwrapped !== resolvedHref) { itskUnwrappedHref = unwrapped; resolvedHref = unwrapped; }
+                    } catch (eUnwrapClick) { itskUnwrappedHref = ''; }
                     try {
                         const sanitized = sanitizePanShareUrl(resolvedHref);
                         if (sanitized && sanitized !== resolvedHref) resolvedHref = sanitized;
@@ -18589,13 +18688,16 @@ State.ghxiAutoLoginStop = () => { submitted = true; scope.release(); };
                         }
                     }
                     if (!info) return;
+                    if (itskUnwrappedHref) {
+                        try { a.setAttribute('href', resolvedHref); } catch (eUnwrapSet) { DebugLogger.silentError('unwrapItskHref', eUnwrapSet); }
+                        try { a.href = resolvedHref; } catch (eUnwrapSet2) { DebugLogger.silentError('unwrapItskHref', eUnwrapSet2); }
+                    }
                     const existing = extractPanCodeFromUrl(resolvedHref);
                     if (existing) {
                         recordPanCodeForHref(resolvedHref, existing);
                         return;
                     }
-                    const nearbyText = getNearbyText(a);
-                    const code = extractPanCodeFromText(nearbyText);
+                    const code = extractPanCodeForAnchor(a);
                     if (!code) {
                         try {
                             const pageHost = getCurrentHost();
@@ -19860,14 +19962,14 @@ State.ghxiAutoLoginStop = () => { submitted = true; scope.release(); };
                     const base = root && root.nodeType === 1 ? root : document.body || document.documentElement;
                     if (!base || !(base instanceof Element)) return;
                     let candidates = [];
-                    try { candidates = base.querySelectorAll('[role="dialog"], .el-dialog__wrapper, .el-dialog, .ant-modal, .modal, .dialog'); } catch (e) {
+                    try { candidates = base.querySelectorAll('[role="dialog"], .el-dialog__wrapper, .el-dialog, .ant-modal, .modal, .dialog, .link-box'); } catch (e) {
                         candidates = [];
                     }
                     for (let i = 0; i < candidates.length; i++) handleDialog(candidates[i]);
                     try {
                         if (
                             base.matches &&
-                            base.matches('[role="dialog"], .el-dialog__wrapper, .el-dialog, .ant-modal, .modal, .dialog')
+                            base.matches('[role="dialog"], .el-dialog__wrapper, .el-dialog, .ant-modal, .modal, .dialog, .link-box')
                         ) {
                             handleDialog(base);
                         }
@@ -21080,6 +21182,14 @@ ModuleRegistry.define({ id: '423down-auto-login', name: '423down 自动登录', 
                     hashParams: [],
                 },
                 {
+                    name: 'IT天空外链',
+                    type: 'both',
+                    hosts: ['www.itsk.com', 'itsk.com'],
+                    pathPrefix: '/link',
+                    queryParams: ['target', 'url', 'u'],
+                    hashParams: [],
+                },
+                {
                     name: '423down 外链',
                     type: 'both',
                     hosts: ['www.423down.com', '423down.com'],
@@ -21519,6 +21629,8 @@ ModuleRegistry.define({ id: '423down-auto-login', name: '423down 自动登录', 
                 '://www.zhihu.com/redirect',
                 '://link.juejin.cn',
                 '://link.csdn.net',
+                '://www.itsk.com/link?',
+                '://itsk.com/link?',
                 '://www.423down.com/go.php?url=',
                 '://423down.com/go.php?url=',
                 '://www.baidu.com/link',
@@ -22336,7 +22448,7 @@ ModuleRegistry.define({ id: '423down-auto-login', name: '423down 自动登录', 
                         policy: state.policy ? Object.assign({}, state.policy) : null,
                         checks: state.checks,
                         totalChecks: state.totalChecks,
-                        sessions: state.sessions,
+                        startCount: state.sessions,
                         stops: state.stops,
                         errors: state.errors,
                         actions: actions,
