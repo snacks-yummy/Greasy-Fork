@@ -3,7 +3,7 @@
 // @namespace    https://github.com/snacks-yummy/Greasy-Fork
 // @supportURL   https://github.com/snacks-yummy/Greasy-Fork/issues
 // @homepageURL  https://github.com/snacks-yummy/Greasy-Fork
-// @version      1.13.147
+// @version      1.13.148
 // @author       零食怎么吃都不胖
 // @description  全站网页增强：新标签页打开/去重定向/短链还原/文本裸链转链接/网盘提取码识别填充/已访问变色统计/自动展开/通用登录遮挡/百度搜索增强（净化+深色+双列）/CSDN增强/广告与弹窗清理/登录辅助自动勾选/果核弹窗关闭/QQ邮箱VIP气泡清理/夸克弹窗关闭+广告引流屏蔽/百度网盘广告屏蔽/423down解锁弹窗屏蔽/置顶置底/设置面板与备份
 // @note         引用与致谢（参考脚本清单）：
@@ -245,10 +245,8 @@
                     };
                     return match;
                 };
-
                 const allowMatch = _urlCleanCache.allowMatch != null ? _urlCleanCache.allowMatch : (_urlCleanCache.allowMatch = buildMatcher(opts && opts.allow));
                 const denyMatch = _urlCleanCache.denyMatch != null ? _urlCleanCache.denyMatch : (_urlCleanCache.denyMatch = buildMatcher(opts && opts.deny));
-
                 try {
                     const u = new URL(raw, location.href);
                     if (!u.search && !String(u.hash || '').includes('?')) return `${u.origin}${u.pathname}${u.hash || ''}`;
@@ -287,13 +285,11 @@
                     return raw;
                 }
             }
-
             function isTopWindow() {
                 try { return window.top === window.self; } catch (e) {
                     return false;
                 }
             }
-
             function isEventFromSettingsPanel(e) {
                 if (!e) return false;
                 let t = e.target;
@@ -316,9 +312,7 @@
                 }
                 return false;
             }
-
             const STORAGE_PREFIX = 'newtab_open_links__';
-
             const LOGIN_POPUP_BYPASS_IGNORED_KEY = 'loginPopupBypassIgnoredSites';
             // ---------------------------------------------------------------------
             // [Phase3] host ignore lists（默认都为空 => 默认行为不变）
@@ -441,7 +435,6 @@
                 try { TimerRegistry.clearAll(); } catch (e2) { DebugLogger.silentError('disposeAll', e2); }
                 try { EventRegistry.removeAll(); } catch (e3) { DebugLogger.silentError('disposeAll', e3); }
             }
-
             function stopModulesIndex() {
                 let list = null;
                 try { list = ModulesIndex; } catch (e) {
@@ -460,9 +453,7 @@
                 }
                 try { DebugState.startupChain.push({ phase: 'modulesIndexEnd', moduleCount: list.length, enabledCount: enabledCount, time: Date.now() }); } catch(e) {}
                 DebugLogger.info('startupCheckpoint', { phase: 'modulesIndexEnd', moduleCount: list.length, enabledCount: enabledCount }, LOG_CATEGORY.LIFE_PHASE);
-
             }
-
             function stopAllModules() {
                 try { stopModulesIndex(); } catch (e) { DebugLogger.silentError('stopAllModules', e); }
                 try { disposeAll(); } catch (e) { DebugLogger.silentError('stopAllModules', e); }
@@ -491,7 +482,6 @@
                 try { stopTextLinkify(); } catch (e20) { DebugLogger.silentError('stopTextLinkify', e20); }
             }
             try { EventRegistry.add(window, 'beforeunload', stopAllModules, true); } catch (e) { DebugLogger.silentError('add', e); }
-
             function upsertStyleText(styleId, cssText) {
                 const id = String(styleId || '').trim();
                 if (!id) return null;
@@ -507,7 +497,6 @@
                 }
                 return style;
             }
-
             function removeElementById(id) {
                 const key = String(id || '').trim();
                 if (!key) return;
@@ -516,7 +505,6 @@
                     if (el) el.remove();
                 } catch (e) { DebugLogger.silentError('removeElementById', e); }
             }
-
             function readLoginPopupBypassIgnoredSites() {
                 let list = getValue(LOGIN_POPUP_BYPASS_IGNORED_KEY, []);
                 if (!Array.isArray(list)) list = [];
@@ -530,7 +518,6 @@
                     )
                 );
             }
-
             function normalizeIgnoreHost(host) {
                 const h = String(host || '')
                     .trim()
@@ -538,7 +525,6 @@
                 if (!h) return '';
                 return h.replace(/:\d+$/, '');
             }
-
             /**
              * 读取某个模块的 ignore host 列表（GM 存储），默认返回空数组
              */
@@ -553,14 +539,12 @@
                 const normalized = list.map((x) => normalizeIgnoreHost(x)).filter(Boolean);
                 return Array.from(new Set(normalized));
             }
-
             function isHostIgnored(key, host) {
                 const h = normalizeIgnoreHost(host || getCurrentHost());
                 if (!h) return false;
                 const list = readIgnoreHosts(key);
                 return list.indexOf(h) !== -1;
             }
-
             /**
              * 切换指定模块在某 host 上的忽略状态，返回切换后的状态
              */
@@ -576,7 +560,6 @@
                 setValue(k, next);
                 return { ok: true, host: h, ignored: set.has(h), list: next };
             }
-
             /**
              * 从指定 ignore key 的列表中移除 host（若存在），返回是否发生变更
              * - 用于设置面板 UI 的“取消禁用”
@@ -602,7 +585,6 @@
                 setValue(k, next);
                 return true;
             }
-
             /**
              * 清除当前 host 在所有 ignore keys 下的禁用状态，返回发生变更的 key 数量
              * - 用于设置面板 UI 的“一键恢复本站全部禁用”
@@ -617,7 +599,6 @@
                 }
                 return changed;
             }
-
             /**
              * 清空所有 ignore keys（清除所有站点禁用记录），返回发生变更的 key 数量
              * - 用于数据管理页的“清空全部禁用”
@@ -637,7 +618,6 @@
                 }
                 return changed;
             }
-
             /**
              * 清空指定 ignore key（清除该模块在所有站点的禁用记录），返回是否发生变更
              */
@@ -653,7 +633,6 @@
                     return false;
                 }
             }
-
             // =====================================================================
             // [Schema] 设置结构/默认值/UI 分组
             // =====================================================================
@@ -751,7 +730,6 @@
                 overlayCleanerAllowHosts: '',
                 debugOverlay: false,
                 pinScrollEnabled: true,
-
                 enableNewTabStrategy: true,
                 newTabCompatHosts: '',
                 newTabStayHosts: '',
@@ -787,7 +765,6 @@
                 lanzouGuardFallbackSniff: true,
                 lanzouGuardDirectAction: 'copy',
             };
-
             const PASSIVE_TIP_DURATION_OPTIONS = [
                 [600, '0.6 秒'],
                 [800, '0.8 秒'],
@@ -799,7 +776,6 @@
                 [6000, '6 秒'],
                 [8000, '8 秒'],
             ];
-
             const COPY_CURRENT_URL_HOTKEY_OPTIONS = [
                 ['off', '关闭'],
                 ['altShiftC', 'Alt + Shift + C（默认）'],
@@ -810,7 +786,6 @@
             ];
             const COPY_URL_FAB_POSITION_OPTIONS = [['br', '右下（默认）'], ['bl', '左下'], ['tr', '右上'], ['tl', '左上']];
             const COPY_URL_MODE_OPTIONS = [['cleanChinese', '净化 + 中文解码（默认）'], ['decodeChinese', '仅中文解码（不净化）'], ['raw', '原始 URL（不净化）']];
-
             const PAN_CODE_SMART_SELECT_HOTKEY_OPTIONS = [
                 ['off', '关闭'],
                 ['altShiftP', 'Alt + Shift + P'],
@@ -819,7 +794,6 @@
                 ['ctrlAltN', 'Ctrl + Alt + N'],
                 ['custom', '自定义（在油猴菜单中设置）'],
             ];
-
             const VISITED_LINK_COLOR_OPTIONS = [
                 ['#8b5cf6', '紫色（默认）'],
                 ['#3b82f6', '蓝色'],
@@ -829,23 +803,19 @@
                 ['#ef4444', '红色'],
                 ['#6b7280', '灰色'],
             ];
-
             const VISITED_LINK_HISTORY_SCOPE_OPTIONS = [
                 ['global', '全局（跨站点）'],
                 ['site', '当前站点（推荐）'],
             ];
-
             const VISITED_LINK_DISPLAY_MODE_OPTIONS = [
                 ['color', '仅变色（默认）'],
                 ['underline', '变色 + 下划线'],
                 ['muted', '变色 + 弱化透明度'],
             ];
-
             const SUBDOMAIN_AS_EXTERNAL_MODE_OPTIONS = [
                 ['off', '子域名视为站内（默认）'],
                 ['on', '子域名视为站外'],
             ];
-
             const PAN_CODE_HISTORY_LIMIT_OPTIONS = [
                 [30, '30 条'],
                 [50, '50 条'],
@@ -856,7 +826,6 @@
                 [800, '800 条'],
                 [1000, '1000 条'],
             ];
-
             const AUTO_UNFOLD_INTERVAL_OPTIONS = [
                 ['50', '50ms（更耗资源）'],
                 ['100', '100ms（默认）'],
@@ -865,7 +834,6 @@
                 ['350', '350ms'],
                 ['500', '500ms'],
             ];
-
             const AUTO_UNFOLD_MAX_TICKS_OPTIONS = [
                 ['50', '约 5 秒'],
                 ['100', '约 10 秒（默认）'],
@@ -873,7 +841,6 @@
                 ['200', '约 20 秒'],
                 ['300', '约 30 秒'],
             ];
-
             const AUTO_UNFOLD_AUTO_UPDATE_INTERVAL_OPTIONS = [
                 ['0', '从不'],
                 ['60', '每 1 小时'],
@@ -881,32 +848,26 @@
                 ['720', '每 12 小时'],
                 ['1440', '每天'],
             ];
-
             const LOGIN_POPUP_BYPASS_MODE_OPTIONS = [
                 ['relaxed', '未知站点也尝试恢复滚动'],
                 ['knownOnly', '仅已适配站点生效（默认）'],
             ];
-
             const UI_THEME_OPTIONS = [
                 ['auto', '跟随系统'],
                 ['dark', '深色'],
                 ['light', '浅色'],
             ];
-
             const SETTINGS_LAYOUT_MODE_OPTIONS = [
                 ['classic', '经典布局'],
             ];
-
         const SETTINGS_LAYOUT_STYLE_OPTIONS = [
             ['comfortable', '舒适（推荐）'],
             ['compact', '紧凑'],
         ];
-
             const MENU_DISPLAY_MODE_OPTIONS = [
                 ['simple', '精简（推荐）'],
                 ['full', '完整（所有开关）'],
             ];
-
             const DEBUG_LOG_LEVEL_OPTIONS = [
                 ['OFF', 'OFF - 关闭调试日志'],
                 ['DEBUG', 'DEBUG - 全部日志'],
@@ -914,7 +875,6 @@
                 ['WARN', 'WARN - 警告与错误'],
                 ['ERROR', 'ERROR - 仅错误'],
             ];
-
             const DEBUG_SYNC_INTERVAL_OPTIONS = [
                 ['0', '实时（更耗资源）'],
                 ['100', '100ms'],
@@ -923,7 +883,6 @@
                 ['500', '500ms'],
                 ['1000', '1000ms'],
             ];
-
             function toggleRow(key, label, desc, extra) {
                 const base = {
                     type: 'toggle',
@@ -936,7 +895,6 @@
                 }
                 return base;
             }
-
             function selectRow(key, label, desc, options, extra) {
                 const base = {
                     type: 'select',
@@ -950,7 +908,6 @@
                 }
                 return base;
             }
-
             function rowsFromTuples(tuples) {
                 const rows = [];
                 for (let i = 0; i < tuples.length; i++) {
@@ -987,7 +944,6 @@
                     ['select', 'copyUrlMode', '复制链接模式', '默认复制净化+中文解码后的链接；可改为仅中文解码（不净化）或原始 URL。', COPY_URL_MODE_OPTIONS, { icon: '📋' }],
                 ]),
             };
-
 const READING_GROUP = {
                 id: 'reading',
                 title: '📖 阅读增强',
@@ -1003,7 +959,6 @@ const READING_GROUP = {
                     ['toggle', 'overlayCleanerEnabled', '轻量遮罩/弹窗助手', '提供“本页清理/撤销”入口，尝试移除明显遮挡阅读的遮罩/弹窗（默认关闭；建议搭配白名单按需启用）。', { iconOn: '🧹', iconOff: '🚫' }],
                 ]),
             };
-
             const SEARCH_GROUP = {
                 id: 'search',
                 title: '🔍 百度搜索',
@@ -1042,7 +997,6 @@ const READING_GROUP = {
                     return rows;
                 })(),
             };
-
             const CSDN_GROUP = {
                 id: 'csdn',
                 title: '🍃 CSDN',
@@ -1062,13 +1016,11 @@ const READING_GROUP = {
                     ['toggle', 'csdnRedirectFastJumpEnabled', '中转页秒跳（仅 CSDN）', '仅在 link.csdn.net 这类中转页生效：自动跳转到真实目标地址，避免二次确认。', { icon: '⏩' }],
                 ]),
             };
-
                                         const ADBLOCK_GROUP = {
                                             id: 'adblock',
                                             title: '🚫 广告与弹窗',
                                             rows: rowsFromTuples([
                                                 ['toggle', 'qqMailCleanVipBubbleEnabled', 'QQ邮箱去广告（VIP 气泡）', '隐藏“开通 VIP 会员，让邮箱更好用”等悬浮推广气泡（仅 QQ 邮箱页面生效）。', { icon: '✉️' }],
-
                                                 ['toggle', 'ghxiDialogCloseEnabled', '果核剥壳自动关闭弹窗', '自动点击“知道了”或“X”关闭 ghxi.com 通知弹窗。', { icon: '🛑' }],
                                                 ['toggle', 'quarkLoginDialogCloseEnabled', '夸克网盘自动关闭登录弹窗', '自动关闭 pan.quark.cn 的扫码登录弹窗，不影响手动登录。', { icon: '🚪' }],
                                                 ['toggle', 'quarkShareAdBlockEnabled', '夸克网盘下载页屏蔽广告引流', '屏蔽 pan.quark.cn 分享/下载页右侧的伪装下载广告（点击会下载客户端）。', { icon: '🚫' }],
@@ -1077,7 +1029,6 @@ const READING_GROUP = {
                                                 ['toggle', 'baiduBaikeAdBlockEnabled', '百度百科去广告', '屏蔽百度百科页面的底部推荐、联盟广告等推广内容。', { icon: '📖' }],
                                             ]),
                                         };
-
                                         const CLOUD_GUARD_GROUP = {
                                             id: 'cloudGuard',
                                             title: '☁️ 云盘下载防护',
@@ -1090,7 +1041,6 @@ const READING_GROUP = {
                                                 ['toggle', 'lanzouGuardHighlightSafe', '高亮安全下载按钮', '在第三方软件库页面自动标注下载按钮安全性（绿色=安全/红色=陷阱）。', {}],
                                             ]),
                                         };
-
                                         const LOGIN_ASSIST_GROUP = {
                                             id: 'loginAssist',
                                             title: '🔑 登录辅助',
@@ -1105,7 +1055,6 @@ const READING_GROUP = {
                                                 ['toggle', 'greasyForkSyntaxHighlightEnabled', 'GreasyFork 语法高亮', '在 GreasyFork 发布新版本页面自动勾选代码编辑器"语法高亮"。', { icon: '💡' }],
                                             ]),
                                         };
-
             const PAN_GROUP = {
                 id: 'pan',
                 title: '💾 网盘提取码',
@@ -1120,7 +1069,6 @@ const READING_GROUP = {
                     ['select', 'panCodeHistoryLimit', '历史容量', '控制网盘历史记录的最大条数（超出会自动淘汰最旧的）。', PAN_CODE_HISTORY_LIMIT_OPTIONS, { icon: '📌' }],
                 ]),
             };
-
             const HOVER_GROUP = {
                 id: 'hover',
                 title: '💡 悬浮提示',
@@ -1129,7 +1077,6 @@ const READING_GROUP = {
                     ['toggle', 'textLinkHoverFullUrlEnabled', '悬浮显示完整 URL', '与“悬浮显示真实链接（仅网盘）”共用同一机制，优先级更低；用于标题链接快速识别目标地址。此功能独立运作，不受新标签页总开关影响。', { icon: '🧷' }],
                 ]),
             };
-
             const PIN_GROUP = {
                 id: 'pin',
                 title: '📌 置顶 / 置底',
@@ -1137,7 +1084,6 @@ const READING_GROUP = {
                     ['toggle', 'pinScrollEnabled', '置顶/置底按钮', '在页面右下角显示可拖拽的上下滚动按钮，方便长页面快速回到顶部或滚动到底部。', { icon: '🧷' }],
                 ]),
             };
-
             const NEWTAB_GROUP = {
                 id: 'newtab',
                 title: '🌐 新标签页',
@@ -1148,7 +1094,6 @@ const READING_GROUP = {
                     ['field', 'newTabStayHosts', '禁止跳转站点（不新标签打开）', '命中域名不强制新标签打开、不设置 target；保持当前页/原站点打开方式，重定向清洗与中转页自动跳转仍按设置正常执行。', { placeholder: 'example.com' }],
                 ]),
             };
-
             const REDIRECT_GROUP = {
                 id: 'redirect',
                 title: '🚀 跳转优化',
@@ -1159,18 +1104,15 @@ const READING_GROUP = {
                     ['toggle', 'smartShortLinkEnabled', '短链自动还原', '对常见短链服务在后台解析一次真实地址，在普通站点的新标签页直接打开目标页面，减少多次中转；禁止跳转站点/关闭新标签时不拦截点击。', { icon: '🔗' }],
                 ]),
             };
-
             const APPEARANCE_GROUP = {
                 id: 'appearance',
                 title: '🎨 外观',
                 rows: rowsFromTuples([
                     ['select', 'uiTheme', '设置面板主题', '只影响本设置面板的深色/浅色外观，不会修改网页本身的主题。', UI_THEME_OPTIONS, { icon: '🌓' }],
-                    ['select', 'settingsLayoutMode', '设置面板布局', '控制设置面板分组的显示顺序（当前仅保留经典布局）。', SETTINGS_LAYOUT_MODE_OPTIONS, { icon: '🧭' }],
                     ['select', 'settingsLayoutStyle', '设置面板密度', '舒适模式更清晰易读；紧凑模式更省空间，适合小屏或重度使用。', SETTINGS_LAYOUT_STYLE_OPTIONS, { icon: '📐' }],
                     ['select', 'menuDisplayMode', '油猴菜单显示', '精简模式减少菜单项，避免列表过长；完整模式展示更多快速开关。', MENU_DISPLAY_MODE_OPTIONS, { icon: '📋' }],
                 ]),
             };
-
             const TEXT_GROUP = {
                 id: 'text',
                 title: '✏️ 文本链接转换',
@@ -1178,7 +1120,6 @@ const READING_GROUP = {
                     ['toggle', 'enableTextLinkify', '文本链接转换器', '将纯文本中的 URL 自动转换为可点击链接，适合攻略、说明文档等出现裸链接的页面。', { icon: '🔗' }],
                 ]),
             };
-
             const FORUM_GROUP = {
                 id: 'forum',
                 title: '💬 论坛增强',
@@ -1187,7 +1128,6 @@ const READING_GROUP = {
                     ['toggle', 'enableObserver', '监听动态加载链接', '对 AJAX/瀑布流等动态插入的链接同样应用脚本规则，适合长列表、评论区等不断加载内容的页面。', { icon: '👀' }],
                 ]),
             };
-
             const DEBUG_GROUP = {
                 id: 'debug',
                 title: '🐞 调试',
@@ -1198,7 +1138,6 @@ const READING_GROUP = {
                     ['number', 'debugLogMax', '日志容量上限', '调试日志缓冲区最大条数。默认200条，增大可保留更多历史日志（增加内存占用）。', { icon: '📋', min: 50, max: 2000, step: 50 }],
                 ]),
             };
-
             const SETTINGS_UI_GROUPS = [
                 BASIC_GROUP,
                 COPY_URL_GROUP,
@@ -1218,7 +1157,6 @@ const READING_GROUP = {
                 FORUM_GROUP,
                 DEBUG_GROUP,
             ];
-
             function findSettingRow(key) {
                 const k = String(key);
                 for (let i = 0; i < SETTINGS_UI_GROUPS.length; i++) {
@@ -1232,7 +1170,6 @@ const READING_GROUP = {
                 }
                 return null;
             }
-
             // =====================================================================
             // [Runtime] 设置校验/迁移/加载 & 启动入口
             // =====================================================================
@@ -1313,7 +1250,6 @@ const READING_GROUP = {
                     }
                 } catch (e) { DebugLogger.silentError('warn', e); }
             }
-
             function migrateLegacyLocalStorageOnce() {
                 if (migrateLegacyLocalStorageOnce.ran) return;
                 migrateLegacyLocalStorageOnce.ran = true;
@@ -1374,13 +1310,11 @@ const READING_GROUP = {
                 try { migrateKey('configAuditLog', (v) => Array.isArray(v)); } catch (e) { DebugLogger.silentError('migrateKey', e); }
                 try { migrateLocalStorageKey('domainVisitCounts', `${STORAGE_PREFIX}domainVisitCounts`, (v) => v && typeof v === 'object' && !Array.isArray(v)); } catch (e) { DebugLogger.silentError('migrateLocalStorageKey', e); }
             }
-
             migrateLegacyLocalStorageOnce();
             validateSettingsSchema(DEFAULT_SETTINGS, SETTINGS_UI_GROUPS);
             const settings = loadSettings(DEFAULT_SETTINGS);
             try { runStartupMigrations(settings); } catch (e) { DebugLogger.silentError('runStartupMigrations', e); }
             registerMenus(settings, DEFAULT_SETTINGS);
-
             // =====================================================================
             // [Features] 功能模块状态与实现
             // =====================================================================
@@ -1456,9 +1390,8 @@ let settingsPanelOpeningAt = 0;
             let settingsPanelSectionsCacheV2 = { key: '', html: '' };
             let settingsPanelLastOpenAt = 0;
             let smartRedirectAutoJumpDone = false;
-
             const SCRIPT_LABEL = '新标签页Pro·全站网页增强工具箱';
-const SCRIPT_VERSION = '1.13.147';
+const SCRIPT_VERSION = '1.13.148';
             const SCRIPT_INSTALL_URL = 'https://update.greasyfork.org/scripts/563215/%E6%96%B0%E6%A0%87%E7%AD%BE%E9%A1%B5Pro-%E5%85%A8%E7%AB%99%E7%BD%91%E9%A1%B5%E5%A2%9E%E5%BC%BA%E5%B7%A5%E5%85%B7%E7%AE%B1.user.js';
             const SCRIPT_INFO_URL = 'https://greasyfork.org/zh-CN/scripts/563215-%E6%96%B0%E6%A0%87%E7%AD%BE%E9%A1%B5pro-%E5%85%A8%E7%AB%99%E7%BD%91%E9%A1%B5%E5%A2%9E%E5%BC%BA%E5%B7%A5%E5%85%B7%E7%AE%B1';
             const SCRIPT_UPDATE_URL = (function() {
@@ -1471,15 +1404,11 @@ const SCRIPT_VERSION = '1.13.147';
                 } catch (e) { DebugLogger.silentError('function', e); }
                 return SCRIPT_INSTALL_URL || '';
             })();
-
-
-
             const CONFIG_VERSION = 1;
             const A_OBSERVER_MAX_NODES_PER_FLUSH = 200;
             const A_OBSERVER_MAX_PENDING_NODES = 1200;
             const PASSIVE_TIP_STYLE_ID = 'newtab-pro-passive-tip-style';
             const PASSIVE_TIP_ROOT_ID = 'newtab-pro-passive-tip-root';
-
             const PassiveTipState = {
                 root: null,
                 lastSig: '',
@@ -1669,7 +1598,6 @@ const SCRIPT_VERSION = '1.13.147';
             let shortLinkCacheCleanupTimer = 0;
             let shortLinkInFlightCount = 0;
             const shortLinkQueue = [];
-
             function flushShortLinkQueue() {
                 try {
                     while (shortLinkInFlightCount < SHORTLINK_MAX_CONCURRENCY && shortLinkQueue.length) {
@@ -1687,7 +1615,6 @@ const SCRIPT_VERSION = '1.13.147';
                     }
                 } catch (e) { DebugLogger.silentError('flushShortLinkQueue', e); }
             }
-
             function acquireShortLinkSlot() {
                 return new Promise((resolve) => {
                     try {
@@ -1700,7 +1627,6 @@ const SCRIPT_VERSION = '1.13.147';
                             return;
                         }
                     } catch (e) { DebugLogger.silentError('acquireShortLinkSlot', e); }
-
                     const req = { resolve, timer: 0 };
                     try {
                         req.timer = setTimeout(() => {
@@ -1773,7 +1699,6 @@ const SCRIPT_VERSION = '1.13.147';
                 if (p && typeof p.pendingLimit === 'number' && p.pendingLimit > 0) return p.pendingLimit;
                 return A_OBSERVER_MAX_PENDING_NODES;
             }
-
             function getTextLinkifyRunLimit() {
                 try {
                     const n = (document && document.body && document.body.childElementCount) ? document.body.childElementCount : 0;
@@ -1795,7 +1720,6 @@ const SCRIPT_VERSION = '1.13.147';
                     return 200;
                 }
             }
-
             const SMART_REDIRECT_TIP_STORAGE_KEY = 'newtab-pro-smart-redirect-tip';
             const SMART_REDIRECT_TIP_CROSS_KEY = 'smartRedirectTipCross';
             const PAN_CODE_CACHE_STORAGE_KEY = 'newtab-pro-pan-code-cache';
@@ -1900,7 +1824,6 @@ const SCRIPT_VERSION = '1.13.147';
                 tipRecheckAllowed: false,
                 tipRecheckCleanup: null,
             };
-
             function stashSmartRedirectTip(message) {
                 if (!isTopWindow()) return;
                 const msg = String(message || '').trim();
@@ -1909,7 +1832,6 @@ const SCRIPT_VERSION = '1.13.147';
                     sessionStorage.setItem(SMART_REDIRECT_TIP_STORAGE_KEY, JSON.stringify({ msg, t: Date.now() }));
                 } catch (e) { DebugLogger.silentError('stashSmartRedirectTip', e); }
             }
-
             function consumeSmartRedirectTip(shouldShow) {
                 if (!isTopWindow()) return false;
                 let raw = '';
@@ -1927,7 +1849,6 @@ const SCRIPT_VERSION = '1.13.147';
                 showPassiveTip(msg);
                 return true;
             }
-
             function normalizeTipUrl(href) {
                 const raw = String(href || '').trim();
                 if (!raw) return '';
@@ -1935,7 +1856,6 @@ const SCRIPT_VERSION = '1.13.147';
                     return raw;
                 }
             }
-
             function buildTipUrlVariants(href) {
                 const base = normalizeTipUrl(href);
                 if (!base) return [];
@@ -1954,7 +1874,6 @@ const SCRIPT_VERSION = '1.13.147';
                     addHref(base);
                     return Array.from(set);
                 }
-
                 const trackingKey = (k) => {
                     const key = String(k || '');
                     if (!key) return false;
@@ -2034,18 +1953,15 @@ const SCRIPT_VERSION = '1.13.147';
                     n.hostname = `www.${host}`;
                     addUrl(n);
                 };
-
                 addUrl(u);
                 addUrl(withNoHash(u));
                 addUrl(withNoSearch(u));
-
                 const sorted = withSortedSearch(u);
                 if (sorted) {
                     addUrl(sorted);
                     addUrl(withNoHash(sorted));
                     addUrl(withNoSearch(sorted));
                 }
-
                 const cleaned = withCleanTracking(u);
                 if (cleaned) {
                     addUrl(cleaned);
@@ -2058,11 +1974,9 @@ const SCRIPT_VERSION = '1.13.147';
                         addUrl(withNoSearch(cleanedSorted));
                     }
                 }
-
                 addSlashVariants(u);
                 if (sorted) addSlashVariants(sorted);
                 if (cleaned) addSlashVariants(cleaned);
-
                 const snapshot = Array.from(set);
                 for (let i = 0; i < snapshot.length && set.size < 18; i++) {
                     let v;
@@ -2074,13 +1988,11 @@ const SCRIPT_VERSION = '1.13.147';
                 }
                 return Array.from(set);
             }
-
             function stopSmartRedirectTipRecheck() {
                 if (!SmartRedirectHintState.tipRecheckCleanup) return;
                 try { SmartRedirectHintState.tipRecheckCleanup(); } catch (e) { DebugLogger.silentError('stopSmartRedirectTipRecheck', e); }
                 SmartRedirectHintState.tipRecheckCleanup = null;
             }
-
             function ensureSmartRedirectTipRecheck() {
                 if (!isTopWindow()) return;
                 if (SmartRedirectHintState.tipRecheckCleanup) return;
@@ -2089,7 +2001,6 @@ const SCRIPT_VERSION = '1.13.147';
                 const origPushState = historyObj && typeof historyObj.pushState === 'function' ? historyObj.pushState : null;
                 const origReplaceState = historyObj && typeof historyObj.replaceState === 'function' ? historyObj.replaceState : null;
                 let stopped = false;
-
                 const tryConsume = () => {
                     if (stopped) return;
                     if (!SmartRedirectHintState.tipRecheckAllowed) return;
@@ -2097,7 +2008,6 @@ const SCRIPT_VERSION = '1.13.147';
                     if (consumeSmartRedirectTipForUrl(location.href, true)) return cleanup();
                 };
                 const onChange = () => setTimeout(tryConsume, 0);
-
                 const timers = [];
                 const schedule = (ms) => {
                     try {
@@ -2987,9 +2897,9 @@ const SCRIPT_VERSION = '1.13.147';
                     #${PASSIVE_TIP_ROOT_ID}{position:fixed;top:12px;left:50%;transform:translateX(-50%);z-index:2147483645;pointer-events:none;display:flex;flex-direction:column;align-items:center;gap:8px;max-width:min(560px,calc(100vw - 24px));}
                     #${PASSIVE_TIP_ROOT_ID} .nptip{font:12px/1.2 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,"PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;padding:6px 10px;border-radius:999px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;opacity:0;transform:translateY(-6px);transition:opacity .18s ease,transform .18s ease;background:rgba(17,18,20,.78);color:#f3f4f6;box-shadow:0 6px 18px rgba(0,0,0,.22);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);}
                     #${PASSIVE_TIP_ROOT_ID} .nptip[data-visible="1"]{opacity:1;transform:translateY(0);}
-                    @media (prefers-color-scheme: light){
-                        #${PASSIVE_TIP_ROOT_ID} .nptip{background:rgba(255,255,255,.82);color:#111214;box-shadow:0 6px 18px rgba(0,0,0,.12);}
-                    }
+                    html[data-npt-ui-theme="light"] #${PASSIVE_TIP_ROOT_ID} .nptip{background:rgba(255,255,255,.82);color:#111214;box-shadow:0 6px 18px rgba(0,0,0,.12);}
+
+
                 `;
                 try { (document.head || document.documentElement || document.body || document).appendChild(style); } catch (e) { DebugLogger.silentError('ensurePassiveTipStyle', e); }
             }
@@ -3109,7 +3019,7 @@ const SCRIPT_VERSION = '1.13.147';
                             if (k) schemaKeys.add(k);
                         }
                     }
-                    const manualKeys = new Set(['excludeDomains', 'newTabExcludeUrls', 'textLinkifyIncludeHosts', 'textLinkifyExcludeHosts', 'loginPopupBypassAllowHosts', 'enabled', 'urlCleanAllowParams', 'urlCleanDenyParams', 'copyCurrentUrlHotkeyCustom', 'urlCleanSkipHosts', 'urlCleanEnabled', 'panCodeSmartSelectHotkeyCustom', 'globalCopyUnlockAllowHosts', 'overlayCleanerAllowHosts', 'enableNewTabStrategyExcludeHosts', 'debugLogMax']);
+                    const manualKeys = new Set(['excludeDomains', 'newTabExcludeUrls', 'textLinkifyIncludeHosts', 'textLinkifyExcludeHosts', 'loginPopupBypassAllowHosts', 'enabled', 'urlCleanAllowParams', 'urlCleanDenyParams', 'copyCurrentUrlHotkeyCustom', 'urlCleanSkipHosts', 'urlCleanEnabled', 'panCodeSmartSelectHotkeyCustom', 'globalCopyUnlockAllowHosts', 'overlayCleanerAllowHosts', 'enableNewTabStrategyExcludeHosts', 'debugLogMax', 'settingsLayoutMode']);
                     const missing = [];
                     for (let i = 0; i < defaultsKeys.length; i++) {
                         const k = defaultsKeys[i];
@@ -4131,6 +4041,28 @@ const SCRIPT_VERSION = '1.13.147';
                 }
             }
 
+            const APPEARANCE_THEME_STYLE_ID = 'npt-ui-theme-tokens';
+            let appearanceThemeMqCleanup = null;
+            function ensureAppearanceThemeStyle() {
+                if (document.getElementById(APPEARANCE_THEME_STYLE_ID)) return;
+                const st = document.createElement('style'); st.id = APPEARANCE_THEME_STYLE_ID;
+                st.textContent = ':root{--npt-ui-bg:#ffffff;--npt-ui-surface:rgba(255,255,255,.95);--npt-ui-surface-2:#f6f7fc;--npt-ui-border:#e8eaf3;--npt-ui-text:#1b2233;--npt-ui-muted:#6f7890;--npt-ui-primary:#5b5ff0;--npt-ui-primary-2:#8b5cf6;--npt-ui-baidu:#3b82f6;--npt-ui-baidu-2:#6366f1;--npt-ui-shadow:0 16px 36px rgba(23,31,64,.16),0 2px 6px rgba(23,31,64,.08);}' + ':root[data-npt-ui-theme="dark"]{--npt-ui-bg:#111420;--npt-ui-surface:rgba(22,26,41,.96);--npt-ui-surface-2:#1b2032;--npt-ui-border:#272d43;--npt-ui-text:#eef1f9;--npt-ui-muted:#98a2ba;--npt-ui-primary:#8b93ff;--npt-ui-primary-2:#a78bfa;--npt-ui-baidu:#60a5fa;--npt-ui-baidu-2:#818cf8;--npt-ui-shadow:0 18px 40px rgba(0,0,0,.5);}';
+                try { (document.head || document.documentElement || document.body || document).appendChild(st); } catch (e) {}
+            }
+            function applyAppearanceTheme(value) {
+                const theme = resolveUiTheme(value);
+                try { ensureAppearanceThemeStyle(); document.documentElement.setAttribute('data-npt-ui-theme', theme); } catch (e) {}
+                try { const host = document.getElementById('newtab-open-links-settings-panel'); const bd = host && host.shadowRoot && host.shadowRoot.querySelector('.nsp-backdrop'); if (bd) bd.setAttribute('data-theme', theme); } catch (e2) {}
+            }
+            function stopAppearanceTheme() { if (appearanceThemeMqCleanup) { try { appearanceThemeMqCleanup(); } catch (e) {} appearanceThemeMqCleanup = null; } }
+            function startAppearanceTheme(currentSettings) {
+                stopAppearanceTheme();
+                const s = currentSettings || (typeof settings !== 'undefined' && settings) || {};
+                applyAppearanceTheme(s.uiTheme);
+                if (String(s.uiTheme || 'auto').toLowerCase() !== 'auto') return;
+                try { const mq = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)'); if (!mq) return; const onChange = () => applyAppearanceTheme('auto'); if (mq.addEventListener) mq.addEventListener('change', onChange); else if (mq.addListener) mq.addListener(onChange); appearanceThemeMqCleanup = () => { try { if (mq.removeEventListener) mq.removeEventListener('change', onChange); else if (mq.removeListener) mq.removeListener(onChange); } catch (e) {} }; } catch (e) {}
+            }
+
             let themeUnitTestsRan = false;
 
             function runThemeSyncUnitTestsOnce() {
@@ -4685,6 +4617,7 @@ if (isFullMenu) {
                 :host { all: initial; }
                 .nsp-backdrop { --panel: #ffffff; --surface: #ffffff; --surface-2: #f6f7fc; --border: #e8eaf3; --text: #1b2233; --muted: #6f7890; --primary: #5b5ff0; --primary-2: #8b5cf6; --primary-soft: #eef0ff; --primary-border: #d9dcff; --success: #16a34a; --danger: #ef4444; --toggle-off: #d8dce9; --shadow: 0 32px 80px rgba(23,31,64,.22), 0 8px 24px rgba(23,31,64,.10); position: absolute; inset: 0; z-index: 1; display: flex; align-items: center; justify-content: center; padding: 24px; box-sizing: border-box; color: var(--text); font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Microsoft YaHei", "PingFang SC", sans-serif; font-size: 13px; line-height: 1.45; background: rgba(8, 12, 24, .46); }
                 .nsp-backdrop[data-theme="dark"] { --panel: #111420; --surface: #161a29; --surface-2: #1b2032; --border: #272d43; --text: #eef1f9; --muted: #98a2ba; --primary: #8b93ff; --primary-2: #a78bfa; --primary-soft: #1e2440; --primary-border: #343c68; --success: #4ade80; --danger: #f87171; --toggle-off: #343a52; --shadow: 0 36px 90px rgba(0,0,0,.55), 0 8px 24px rgba(0,0,0,.35); background: rgba(0, 0, 0, .62); }
+                .nsp-backdrop[data-density="compact"] .nsp-header{height:58px;flex:0 0 58px;padding-left:18px;padding-right:18px;} .nsp-backdrop[data-density="compact"] .nsp-search{padding:6px 9px;} .nsp-backdrop[data-density="compact"] .nsp-content{padding:16px 20px 22px;} .nsp-backdrop[data-density="compact"] .nsp-row{padding:9px 0;} .nsp-backdrop[data-density="compact"] .nsp-navGroup{margin-top:6px;} .nsp-backdrop[data-density="compact"] .nsp-navItem{padding:4px 8px;font-size:12px;} .nsp-backdrop[data-density="compact"] .nsp-section{margin-bottom:18px;} .nsp-backdrop[data-density="compact"] .nsp-sectionHead{margin-bottom:10px;}
                 .nsp-backdrop *, .nsp-backdrop *::before, .nsp-backdrop *::after { box-sizing: border-box; }
                 .nsp-panel { width: min(1180px, 100%); height: min(860px, 100%); background: var(--panel); border: 1px solid var(--border); border-radius: 24px; box-shadow: var(--shadow); display: flex; flex-direction: column; overflow: hidden; outline: none; }
                 .nsp-header { height: 74px; flex: 0 0 74px; display: flex; align-items: center; gap: 16px; padding: 0 22px 0 24px; border-bottom: 1px solid var(--border); background: var(--panel); }
@@ -6537,7 +6470,7 @@ visitedCopyJson: () => {
                         if (role === 'configAuditFilter') { currentAuditFilter = t.value || 'all'; refreshAuditViewV2(); return; }
                         const field = String(t.getAttribute('data-field') || '');
                         if (field === 'uiTheme' && backdrop) {
-                            try { backdrop.setAttribute('data-theme', resolveUiTheme(t.value)); } catch (e2) {}
+                            try { backdrop.setAttribute('data-theme', resolveUiTheme(t.value)); applyAppearanceTheme(t.value); } catch (e2) {}
                         }
                         if (field === 'settingsLayoutStyle') {
                             currentDensityV2 = String(t.value || '') === 'compact' ? 'compact' : 'comfortable';
@@ -7953,7 +7886,7 @@ try { DebugLogger.info('settingsPanelV2Open', { durationMs: Date.now() - __openN
                 const path = document.createElementNS('http://www.w3.org/2000/svg', 'path'); path.setAttribute('d', 'M5 15V5a2 2 0 0 1 2-2h10'); icon.appendChild(path);
                 btn.appendChild(icon);
                 const labelEl = document.createElement('span'); labelEl.className = 'npt-copy-label'; labelEl.textContent = '复制链接'; btn.appendChild(labelEl);
-                btn.style.cssText = 'position:fixed;' + posCss + 'z-index:2147483646;display:flex;align-items:center;justify-content:center;gap:6px;height:36px;padding:0 14px 0 11px;border:1px solid rgba(255,255,255,.22);border-radius:999px;background:linear-gradient(135deg,#5b5ff0,#8b5cf6);color:#fff;font:650 12px/1 -apple-system,BlinkMacSystemFont,"Segoe UI","Microsoft YaHei",sans-serif;cursor:pointer;box-shadow:0 10px 24px rgba(91,95,240,.32),inset 0 1px 0 rgba(255,255,255,.18);opacity:.95;transition:transform .16s ease,box-shadow .16s ease,filter .16s ease;backdrop-filter:blur(12px);';
+                btn.style.cssText = 'position:fixed;' + posCss + 'z-index:2147483646;display:flex;align-items:center;justify-content:center;gap:6px;height:36px;padding:0 14px 0 11px;border:1px solid rgba(255,255,255,.22);border-radius:999px;background:linear-gradient(135deg,var(--npt-ui-primary,#5b5ff0),var(--npt-ui-primary-2,#8b5cf6));color:#fff;font:650 12px/1 -apple-system,BlinkMacSystemFont,"Segoe UI","Microsoft YaHei",sans-serif;cursor:pointer;box-shadow:0 10px 24px rgba(91,95,240,.32),inset 0 1px 0 rgba(255,255,255,.18);opacity:.95;transition:transform .16s ease,box-shadow .16s ease,filter .16s ease;backdrop-filter:blur(12px);';
                 btn.addEventListener('mouseenter', function () { btn.style.transform = 'translateY(-1px) scale(1.03)'; btn.style.filter = 'brightness(1.06)'; btn.style.boxShadow = '0 14px 30px rgba(91,95,240,.42),inset 0 1px 0 rgba(255,255,255,.22)'; });
                 btn.addEventListener('mouseleave', function () { btn.style.transform = ''; btn.style.filter = ''; btn.style.boxShadow = '0 10px 24px rgba(91,95,240,.32),inset 0 1px 0 rgba(255,255,255,.18)'; });
                 const label = btn.querySelector('.npt-copy-label');
@@ -9339,16 +9272,16 @@ try { DebugLogger.info('settingsPanelV2Open', { durationMs: Date.now() - __openN
                         '#goTopBottom .t-btn svg{width:22px !important;height:22px !important;display:block !important;pointer-events:none !important;}' +
                         '#goTopBottom .t-btn path{pointer-events:none !important;}' +
                         '#goTopBottom .bottom{opacity:1 !important;}' +
-                        '#goTopBottom{bottom:75px !important;right:15px !important;row-gap:8px !important;padding:6px !important;border:1px solid rgba(232,234,243,.95) !important;border-radius:18px !important;background:rgba(255,255,255,.94) !important;box-shadow:0 16px 36px rgba(23,31,64,.16),0 2px 6px rgba(23,31,64,.08) !important;backdrop-filter:blur(14px) !important;-webkit-backdrop-filter:blur(14px) !important;opacity:.96 !important;}' +
-                        '@media (prefers-color-scheme: dark){#goTopBottom{background:rgba(22,26,41,.94) !important;border-color:rgba(39,45,67,.95) !important;box-shadow:0 18px 40px rgba(0,0,0,.45) !important;}}' +
-                        '#goTopBottom .t-btn{width:40px !important;height:40px !important;border-radius:12px !important;border:1px solid rgba(255,255,255,.22) !important;background:linear-gradient(135deg,#5b5ff0,#8b5cf6) !important;box-shadow:0 6px 14px rgba(91,95,240,.28),inset 0 1px 0 rgba(255,255,255,.18) !important;transition:transform .16s ease,box-shadow .16s ease,filter .16s ease !important;opacity:.96 !important;}' +
+                        '#goTopBottom{bottom:75px !important;right:15px !important;row-gap:8px !important;padding:6px !important;border:1px solid var(--npt-ui-border,#e8eaf3) !important;border-radius:18px !important;background:var(--npt-ui-surface,rgba(255,255,255,.94)) !important;box-shadow:var(--npt-ui-shadow,0 16px 36px rgba(23,31,64,.16)) !important;backdrop-filter:blur(14px) !important;-webkit-backdrop-filter:blur(14px) !important;opacity:.96 !important;}' +
+                        'html[data-npt-ui-theme="dark"] #goTopBottom{background:rgba(22,26,41,.94) !important;border-color:rgba(39,45,67,.95) !important;box-shadow:0 18px 40px rgba(0,0,0,.45) !important;}' +
+                        '#goTopBottom .t-btn{width:40px !important;height:40px !important;border-radius:12px !important;border:1px solid rgba(255,255,255,.22) !important;background:linear-gradient(135deg,var(--npt-ui-primary,#5b5ff0),var(--npt-ui-primary-2,#8b5cf6)) !important;box-shadow:0 6px 14px rgba(91,95,240,.28),inset 0 1px 0 rgba(255,255,255,.18) !important;transition:transform .16s ease,box-shadow .16s ease,filter .16s ease !important;opacity:.96 !important;}' +
                         '#goTopBottom .t-btn:hover{transform:translateY(-1px) scale(1.03) !important;filter:brightness(1.06) !important;box-shadow:0 10px 20px rgba(91,95,240,.36),inset 0 1px 0 rgba(255,255,255,.22) !important;opacity:1 !important;}' +
                         '#goTopBottom .t-btn:active{transform:scale(.97) !important;box-shadow:0 4px 10px rgba(91,95,240,.28) !important;}' +
                         '#goTopBottom .t-btn:focus-visible{outline:2px solid #a5b4fc !important;outline-offset:2px !important;}' +
-                        '#gtb-context-menu{background:rgba(255,255,255,.96) !important;border:1px solid #e8eaf3 !important;border-radius:14px !important;box-shadow:0 16px 36px rgba(23,31,64,.18),0 2px 6px rgba(23,31,64,.08) !important;padding:6px !important;backdrop-filter:blur(14px) !important;-webkit-backdrop-filter:blur(14px) !important;}' +
-                        '#gtb-context-menu>div{border-radius:10px !important;margin:2px 0 !important;padding:8px 10px !important;color:#1b2233 !important;font:500 12.5px/1.25 -apple-system,BlinkMacSystemFont,"Segoe UI","Microsoft YaHei",sans-serif !important;}' +
+                        '#gtb-context-menu{background:var(--npt-ui-surface,rgba(255,255,255,.96)) !important;border:1px solid var(--npt-ui-border,#e8eaf3) !important;border-radius:14px !important;box-shadow:var(--npt-ui-shadow,0 16px 36px rgba(23,31,64,.18)) !important;padding:6px !important;backdrop-filter:blur(14px) !important;-webkit-backdrop-filter:blur(14px) !important;}' +
+                        '#gtb-context-menu>div{border-radius:10px !important;margin:2px 0 !important;padding:8px 10px !important;color:var(--npt-ui-text,#1b2233) !important;font:500 12.5px/1.25 -apple-system,BlinkMacSystemFont,"Segoe UI","Microsoft YaHei",sans-serif !important;}' +
                         '#gtb-context-menu>div:hover{background-color:rgba(91,95,240,.08) !important;}' +
-                        '@media (prefers-color-scheme: dark){#gtb-context-menu{background:rgba(22,26,41,.97) !important;border-color:#272d43 !important;box-shadow:0 18px 40px rgba(0,0,0,.5) !important;}#gtb-context-menu>div{color:#eef1f9 !important;}#gtb-context-menu>div:hover{background-color:rgba(139,147,255,.14) !important;}}';
+                        'html[data-npt-ui-theme="dark"] #gtb-context-menu{background:rgba(22,26,41,.97) !important;border-color:#272d43 !important;box-shadow:0 18px 40px rgba(0,0,0,.5) !important;}html[data-npt-ui-theme="dark"] #gtb-context-menu>div{color:#eef1f9 !important;}html[data-npt-ui-theme="dark"] #gtb-context-menu>div:hover{background-color:rgba(139,147,255,.14) !important;}';
                     try { (document.head || document.documentElement || document.body).appendChild(style); } catch (e) { DebugLogger.silentError('createStyle', e); }
                 };
 
@@ -14597,26 +14530,26 @@ upsertStyleText('newtab-pro-baidu-ai-expanded-style',
                         `.ntp-baidu-toggle.ntp-on{background:linear-gradient(135deg,#ff4d8d 0%,#ff7ac8 100%);border-color:rgba(255,110,175,1);box-shadow:inset 0 1px 3px rgba(15,23,42,.35),0 0 0 1px rgba(255,110,175,.45);}`,
                         `.ntp-baidu-toggle.ntp-on::after{transform:translateX(16px);box-shadow:0 2px 6px rgba(15,23,42,.4);}`,
                         `.ntp-baidu-separator{height:1px;margin:6px 0;background:linear-gradient(to right,transparent,rgba(255,110,175,.45),transparent);}`,
-                        `#${BAIDU_FLOAT_BTN_ID}{border-radius:14px !important;border:1px solid rgba(255,255,255,.22) !important;background:linear-gradient(135deg,#3b82f6 0%,#6366f1 100%) !important;box-shadow:0 10px 24px rgba(59,130,246,.32),inset 0 1px 0 rgba(255,255,255,.18) !important;transition:transform .2s ease,box-shadow .2s ease,filter .2s ease !important;}`,
+                        `#${BAIDU_FLOAT_BTN_ID}{border-radius:14px !important;border:1px solid rgba(255,255,255,.22) !important;background:linear-gradient(135deg,var(--npt-ui-baidu,#3b82f6) 0%,var(--npt-ui-baidu-2,#6366f1) 100%) !important;box-shadow:0 10px 24px rgba(59,130,246,.32),inset 0 1px 0 rgba(255,255,255,.18) !important;transition:transform .2s ease,box-shadow .2s ease,filter .2s ease !important;}`,
                         `#${BAIDU_FLOAT_BTN_ID}:hover{transform:translateY(-1px) scale(1.05) !important;box-shadow:0 14px 30px rgba(59,130,246,.42),inset 0 1px 0 rgba(255,255,255,.22) !important;}`,
                         `#${BAIDU_FLOAT_BTN_ID}:active{transform:scale(.97) !important;box-shadow:0 6px 14px rgba(59,130,246,.3) !important;}`,
                         `#${BAIDU_FLOAT_BTN_ID}:focus-visible{outline:2px solid #a5b4fc;outline-offset:2px;}`,
-                        `#${BAIDU_FLOAT_PANEL_ID}{border-radius:18px !important;border-color:rgba(232,234,243,.96) !important;background:rgba(255,255,255,.96) !important;box-shadow:0 20px 44px rgba(23,31,64,.18),0 4px 12px rgba(23,31,64,.08) !important;color:#1b2233 !important;backdrop-filter:blur(16px) !important;-webkit-backdrop-filter:blur(16px) !important;}`,
-                        `.ntp-baidu-label{color:#1b2233 !important;}`,
-                        `.ntp-baidu-icon{display:inline-flex;align-items:center;justify-content:center;width:20px;height:20px;color:#3b82f6;}`,
+                        `#${BAIDU_FLOAT_PANEL_ID}{border-radius:18px !important;border-color:var(--npt-ui-border,#e8eaf3) !important;background:var(--npt-ui-surface,rgba(255,255,255,.96)) !important;box-shadow:var(--npt-ui-shadow,0 20px 44px rgba(23,31,64,.18)) !important;color:var(--npt-ui-text,#1b2233) !important;backdrop-filter:blur(16px) !important;-webkit-backdrop-filter:blur(16px) !important;}`,
+                        `.ntp-baidu-label{color:var(--npt-ui-text,#1b2233) !important;}`,
+                        `.ntp-baidu-icon{display:inline-flex;align-items:center;justify-content:center;width:20px;height:20px;color:var(--npt-ui-baidu,#3b82f6);}`,
                         `.ntp-baidu-icon svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;}`,
-                        `body.${BAIDU_DARK_BODY_CLASS} .ntp-baidu-icon{color:#93c5fd;}`,
+                        `html[data-npt-ui-theme="dark"] .ntp-baidu-icon{color:#93c5fd;}`,
                         `.ntp-baidu-toggle{border-color:#e1e5f2 !important;background:#e9ecf6 !important;box-shadow:inset 0 1px 2px rgba(23,31,64,.08) !important;}`,
-                        `.ntp-baidu-toggle.ntp-on{background:linear-gradient(135deg,#3b82f6 0%,#6366f1 100%) !important;border-color:transparent !important;box-shadow:0 3px 8px rgba(59,130,246,.28) !important;}`,
+                        `.ntp-baidu-toggle.ntp-on{background:linear-gradient(135deg,var(--npt-ui-baidu,#3b82f6) 0%,var(--npt-ui-baidu-2,#6366f1) 100%) !important;border-color:transparent !important;box-shadow:0 3px 8px rgba(59,130,246,.28) !important;}`,
                         `.ntp-baidu-separator{background:#e8eaf3 !important;}`,
-                        `body.${BAIDU_DARK_BODY_CLASS} #${BAIDU_FLOAT_PANEL_ID}{border-color:#272d43 !important;background:rgba(22,26,41,.97) !important;color:#eef1f9 !important;box-shadow:0 22px 48px rgba(0,0,0,.5) !important;}`,
-                        `body.${BAIDU_DARK_BODY_CLASS} .ntp-baidu-label{color:#eef1f9 !important;}`,
-                        `body.${BAIDU_DARK_BODY_CLASS} .ntp-baidu-toggle{border-color:#272d43 !important;background:#1b2032 !important;}`,
-                        `body.${BAIDU_DARK_BODY_CLASS} .ntp-baidu-toggle::after{background:#f8fafc !important;}`,
-                        `body.${BAIDU_DARK_BODY_CLASS} .ntp-baidu-separator{background:#272d43 !important;}`,
+                        `html[data-npt-ui-theme="dark"] #${BAIDU_FLOAT_PANEL_ID}{border-color:#272d43 !important;background:rgba(22,26,41,.97) !important;color:#eef1f9 !important;box-shadow:0 22px 48px rgba(0,0,0,.5) !important;}`,
+                        `html[data-npt-ui-theme="dark"] .ntp-baidu-label{color:#eef1f9 !important;}`,
+                        `html[data-npt-ui-theme="dark"] .ntp-baidu-toggle{border-color:#272d43 !important;background:#1b2032 !important;}`,
+                        `html[data-npt-ui-theme="dark"] .ntp-baidu-toggle::after{background:#f8fafc !important;}`,
+                        `html[data-npt-ui-theme="dark"] .ntp-baidu-separator{background:#272d43 !important;}`,
                         `#${BAIDU_FLOAT_BTN_ID} svg{fill:none !important;stroke:currentColor !important;stroke-width:2 !important;stroke-linecap:round !important;stroke-linejoin:round !important;filter:none !important;width:20px !important;height:20px !important;}`,
                         `.ntp-auto-page-indicator{background:rgba(255,255,255,.96) !important;color:#1b2233 !important;border:1px solid #e8eaf3 !important;box-shadow:0 16px 36px rgba(23,31,64,.18),0 2px 6px rgba(23,31,64,.08) !important;backdrop-filter:blur(14px) !important;-webkit-backdrop-filter:blur(14px) !important;border-radius:999px !important;padding:9px 16px !important;font:600 12.5px/1.2 -apple-system,BlinkMacSystemFont,"Segoe UI","Microsoft YaHei",sans-serif !important;}`,
-                        `body.${BAIDU_DARK_BODY_CLASS} .ntp-auto-page-indicator{background:rgba(22,26,41,.97) !important;color:#eef1f9 !important;border-color:#272d43 !important;box-shadow:0 18px 40px rgba(0,0,0,.5) !important;}`,
+                        `html[data-npt-ui-theme="dark"] .ntp-auto-page-indicator{background:rgba(22,26,41,.97) !important;color:#eef1f9 !important;border-color:#272d43 !important;box-shadow:0 18px 40px rgba(0,0,0,.5) !important;}`,
                         `#content_left div[class*="_content-border_"]{border:0 !important;box-shadow:none !important;outline:0 !important;}`,
                         `#content_left div[class*="_border-layer_"]{display:none !important;}`,
                         `#content_left .cosc-card-content-border{border:0 !important;box-shadow:none !important;background:transparent !important;}`,
@@ -19351,16 +19284,16 @@ State.ghxiAutoLoginStop = () => { submitted = true; scope.release(); };
                     #${HOVER_TIP_ROOT_ID} .nphVisitCount[data-level="2"]{color:#34d399;}
                     #${HOVER_TIP_ROOT_ID} .nphVisitCount[data-level="3"]{color:#fb923c;}
                     #${HOVER_TIP_ROOT_ID} .nphVisitCount[data-level="4"]{color:#f87171;}
-                    @media (prefers-color-scheme: light){
-                        #${HOVER_TIP_ROOT_ID} .nphover{border-color:rgba(17,18,20,.08);background:rgba(255,255,255,.92);color:#111214;box-shadow:0 14px 34px rgba(0,0,0,.14);}
-                        #${HOVER_TIP_ROOT_ID} .nphBadge{text-shadow:none;color:#0f172a;background:rgba(59,130,246,.22);border-color:rgba(59,130,246,.30);}
-                        #${HOVER_TIP_ROOT_ID} .nphover[data-kind="netdisk"] .nphBadge{color:#065f46;background:rgba(16,185,129,.22);border-color:rgba(16,185,129,.30);}
-                        #${HOVER_TIP_ROOT_ID} .nphVisitCount[data-level="0"]{color:rgba(17,18,20,.70);}
-                        #${HOVER_TIP_ROOT_ID} .nphVisitCount[data-level="1"]{color:#2563eb;}
-                        #${HOVER_TIP_ROOT_ID} .nphVisitCount[data-level="2"]{color:#059669;}
-                        #${HOVER_TIP_ROOT_ID} .nphVisitCount[data-level="3"]{color:#ea580c;}
-                        #${HOVER_TIP_ROOT_ID} .nphVisitCount[data-level="4"]{color:#dc2626;}
-                    }
+
+                        html[data-npt-ui-theme="light"] #${HOVER_TIP_ROOT_ID} .nphover{border-color:rgba(17,18,20,.08);background:rgba(255,255,255,.92);color:#111214;box-shadow:0 14px 34px rgba(0,0,0,.14);}
+                        html[data-npt-ui-theme="light"] #${HOVER_TIP_ROOT_ID} .nphBadge{text-shadow:none;color:#0f172a;background:rgba(59,130,246,.22);border-color:rgba(59,130,246,.30);}
+                        html[data-npt-ui-theme="light"] #${HOVER_TIP_ROOT_ID} .nphover[data-kind="netdisk"] .nphBadge{color:#065f46;background:rgba(16,185,129,.22);border-color:rgba(16,185,129,.30);}
+                        html[data-npt-ui-theme="light"] #${HOVER_TIP_ROOT_ID} .nphVisitCount[data-level="0"]{color:rgba(17,18,20,.70);}
+                        html[data-npt-ui-theme="light"] #${HOVER_TIP_ROOT_ID} .nphVisitCount[data-level="1"]{color:#2563eb;}
+                        html[data-npt-ui-theme="light"] #${HOVER_TIP_ROOT_ID} .nphVisitCount[data-level="2"]{color:#059669;}
+                        html[data-npt-ui-theme="light"] #${HOVER_TIP_ROOT_ID} .nphVisitCount[data-level="3"]{color:#ea580c;}
+                        html[data-npt-ui-theme="light"] #${HOVER_TIP_ROOT_ID} .nphVisitCount[data-level="4"]{color:#dc2626;}
+
                 `;
                 upsertStyleText(HOVER_TIP_STYLE_ID, css);
             }
@@ -20568,6 +20501,13 @@ State.ghxiAutoLoginStop = () => { submitted = true; scope.release(); };
             stop: () => { ModuleRegistry.stop('debug-overlay'); },
                 },
                 {
+                    name: 'appearance',
+                    phase: 'core',
+                    shouldEnable: (ctx) => Boolean(ctx && ctx.settings),
+            apply: (ctx) => { ModuleRegistry.apply('appearance', ctx); },
+            stop: () => { ModuleRegistry.stop('appearance'); },
+                },
+                {
                     name: 'visited',
                     phase: 'optional',
                     shouldEnable: (ctx) =>
@@ -20849,6 +20789,7 @@ ModuleRegistry.define({ id: '423down-auto-login', name: '423down 自动登录', 
                 ModuleRegistry.define({ id: 'text-linkify', name: '文本链接转换', settingKeys: ['enableTextLinkify', 'textLinkifyIncludeHosts', 'textLinkifyExcludeHosts'], ignoreKey: IGNORE_TEXTLINKIFY_KEY, apply: () => startTextLinkify(), stop: () => stopTextLinkify() });
                 ModuleRegistry.define({ id: 'auto-unfold', name: '自动展开', settingKeys: ['autoUnfoldEnabled'], apply: () => applyAutoUnfold(true), stop: () => stopAutoUnfold() });
                 ModuleRegistry.define({ id: 'debug-overlay', name: '调试悬浮窗', settingKeys: ['debugOverlay'], apply: () => applyDebugOverlay(), stop: () => stopDebugOverlay() });
+                ModuleRegistry.define({ id: 'appearance', name: '外观', settingKeys: ['uiTheme', 'settingsLayoutStyle', 'settingsLayoutMode', 'menuDisplayMode'], apply: (ctx) => startAppearanceTheme((ctx && ctx.settings) || Services.settings.current()), stop: () => stopAppearanceTheme() });
                 ModuleRegistry.define({ id: 'visited', name: '已访问链接', settingKeys: ['visitedLinkColorEnabled', 'visitedLinkRecordEnabled', 'visitedLinkColor', 'visitedLinkDisplayMode', 'visitedLinkColorAutoAdjust', 'visitedLinkHistoryScope', 'greasyForkVisitStatsEnabled'], apply: (ctx) => { const s = (ctx && ctx.settings) || Services.settings.current(); startVisitedLinkLifecycle(); applyVisitedLinkColor(true, s); recordCurrentPageVisitOnLoad(s); }, stop: () => { applyVisitedLinkColor(false, settings); stopVisitedLinkLifecycle(); } });
                 ModuleRegistry.define({
                     id: 'link-click-router',
@@ -23571,9 +23512,9 @@ ModuleRegistry.define({ id: '423down-auto-login', name: '423down 自动登录', 
                         max-width: min(320px, 80vw);
                         padding: 10px 13px;
                         border-radius: 14px;
-                        border: 1px solid #e8eaf3;
-                        background: rgba(255,255,255,.97);
-                        color: #1b2233;
+                        border: 1px solid var(--npt-ui-border, #e8eaf3);
+                        background: var(--npt-ui-surface, rgba(255,255,255,.97));
+                        color: var(--npt-ui-text, #1b2233);
                         box-shadow: 0 16px 36px rgba(23,31,64,.18), 0 2px 6px rgba(23,31,64,.08);
                         backdrop-filter: blur(14px);
                         -webkit-backdrop-filter: blur(14px);
@@ -23598,13 +23539,13 @@ ModuleRegistry.define({ id: '423down-auto-login', name: '423down 自动登录', 
                     }
                     .newtab-open-links-tooltip__desc {
                         font-size: 11.5px;
-                        color: #6f7890;
+                        color: var(--npt-ui-muted, #6f7890);
                         opacity: 1;
                     }
-                    @media (prefers-color-scheme: dark) {
-                        .newtab-open-links-tooltip { background: rgba(22,26,41,.97); color: #eef1f9; border-color: #272d43; box-shadow: 0 18px 40px rgba(0,0,0,.5); }
-                        .newtab-open-links-tooltip__desc { color: #98a2ba; }
-                    }
+                    html[data-npt-ui-theme="dark"] .newtab-open-links-tooltip { background: rgba(22,26,41,.97); color: #eef1f9; border-color: #272d43; box-shadow: 0 18px 40px rgba(0,0,0,.5); }
+                    html[data-npt-ui-theme="dark"] .newtab-open-links-tooltip__desc { color: #98a2ba; }
+
+
                     @media (max-width: 600px) {
                         .newtab-open-links-tooltip {
                             font-size: 11px;
