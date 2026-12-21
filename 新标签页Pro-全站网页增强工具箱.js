@@ -3,7 +3,7 @@
 // @namespace    https://github.com/snacks-yummy/Greasy-Fork
 // @supportURL   https://github.com/snacks-yummy/Greasy-Fork/issues
 // @homepageURL  https://github.com/snacks-yummy/Greasy-Fork
-// @version      1.13.148
+// @version      1.13.149
 // @author       零食怎么吃都不胖
 // @description  全站网页增强：新标签页打开/去重定向/短链还原/文本裸链转链接/网盘提取码识别填充/已访问变色统计/自动展开/通用登录遮挡/百度搜索增强（净化+深色+双列）/CSDN增强/广告与弹窗清理/登录辅助自动勾选/果核弹窗关闭/QQ邮箱VIP气泡清理/夸克弹窗关闭+广告引流屏蔽/百度网盘广告屏蔽/423down解锁弹窗屏蔽/置顶置底/设置面板与备份
 // @note         引用与致谢（参考脚本清单）：
@@ -728,6 +728,9 @@
                 globalCopyUnlockAllowHosts: '',
                 overlayCleanerEnabled: false,
                 overlayCleanerAllowHosts: '',
+                readingProgressEnabled: false,
+                readingFocusWidthEnabled: false,
+                readingFontSize: '100',
                 debugOverlay: false,
                 pinScrollEnabled: true,
                 enableNewTabStrategy: true,
@@ -825,6 +828,11 @@
                 [500, '500 条（默认）'],
                 [800, '800 条'],
                 [1000, '1000 条'],
+            ];
+            const READING_FONT_SIZE_OPTIONS = [
+                ['100', '标准（100%）'],
+                ['110', '偏大（110%）'],
+                ['120', '大（120%）'],
             ];
             const AUTO_UNFOLD_INTERVAL_OPTIONS = [
                 ['50', '50ms（更耗资源）'],
@@ -957,6 +965,9 @@ const READING_GROUP = {
                     ['select', 'loginPopupBypassMode', '隐藏登录遮挡策略', '控制未适配站点的行为：可选择仅对已适配站点生效，避免误伤未知站点。', LOGIN_POPUP_BYPASS_MODE_OPTIONS, { icon: '🧭' }],
                     ['toggle', 'globalCopyUnlockEnabled', '通用允许选择/复制', '解除部分站点的选择/右键/复制限制（默认关闭；建议搭配白名单按需启用）。', { iconOn: '📋', iconOff: '🚫' }],
                     ['toggle', 'overlayCleanerEnabled', '轻量遮罩/弹窗助手', '提供“本页清理/撤销”入口，尝试移除明显遮挡阅读的遮罩/弹窗（默认关闭；建议搭配白名单按需启用）。', { iconOn: '🧹', iconOff: '🚫' }],
+                    ['toggle', 'readingProgressEnabled', '阅读进度条', '在页面顶部显示细阅读进度条（仅顶层页面；默认关闭）。', { iconOn: '📊', iconOff: '📊' }],
+                    ['toggle', 'readingFocusWidthEnabled', '专注阅读排版（实验）', '为常见文章/主内容区限制专注宽度并应用字号（仅宽屏；默认关闭，可能影响部分站点布局）。', { iconOn: '📖', iconOff: '📖' }],
+                    ['select', 'readingFontSize', '专注阅读字号', '仅在开启专注阅读排版时生效。', READING_FONT_SIZE_OPTIONS, { icon: '🔠' }],
                 ]),
             };
             const SEARCH_GROUP = {
@@ -1347,6 +1358,7 @@ const READING_GROUP = {
                 globalCopyUnlockStop: null,
                 overlayCleanerStop: null,
                 overlayCleanerLastUndo: null,
+                readingToolsStop: null,
                 quarkLoginDialogCloseStop: null,
                 quarkShareAdBlockStop: null,
                 baiduPanAdBlockStop: null,
@@ -1391,7 +1403,7 @@ let settingsPanelOpeningAt = 0;
             let settingsPanelLastOpenAt = 0;
             let smartRedirectAutoJumpDone = false;
             const SCRIPT_LABEL = '新标签页Pro·全站网页增强工具箱';
-const SCRIPT_VERSION = '1.13.148';
+const SCRIPT_VERSION = '1.13.149';
             const SCRIPT_INSTALL_URL = 'https://update.greasyfork.org/scripts/563215/%E6%96%B0%E6%A0%87%E7%AD%BE%E9%A1%B5Pro-%E5%85%A8%E7%AB%99%E7%BD%91%E9%A1%B5%E5%A2%9E%E5%BC%BA%E5%B7%A5%E5%85%B7%E7%AE%B1.user.js';
             const SCRIPT_INFO_URL = 'https://greasyfork.org/zh-CN/scripts/563215-%E6%96%B0%E6%A0%87%E7%AD%BE%E9%A1%B5pro-%E5%85%A8%E7%AB%99%E7%BD%91%E9%A1%B5%E5%A2%9E%E5%BC%BA%E5%B7%A5%E5%85%B7%E7%AE%B1';
             const SCRIPT_UPDATE_URL = (function() {
@@ -2015,7 +2027,6 @@ const SCRIPT_VERSION = '1.13.148';
                         timers.push(t);
                     } catch (e) { DebugLogger.silentError('schedule', e); }
                 };
-
                 const cleanup = () => {
                     if (stopped) return;
                     stopped = true;
@@ -2032,7 +2043,6 @@ const SCRIPT_VERSION = '1.13.148';
                     } catch (e) { DebugLogger.silentError('cleanup', e); }
                     SmartRedirectHintState.tipRecheckCleanup = null;
                 };
-
                 SmartRedirectHintState.tipRecheckCleanup = cleanup;
                 try {
                     window.addEventListener('hashchange', onChange, true);
@@ -2045,7 +2055,6 @@ const SCRIPT_VERSION = '1.13.148';
                 schedule(5200);
                 schedule(12000);
                 schedule(22000);
-
                 try {
                     if (historyObj && origPushState) {
                         historyObj.pushState = function() {
@@ -2063,7 +2072,6 @@ const SCRIPT_VERSION = '1.13.148';
                     }
                 } catch (e) { DebugLogger.silentError('onChange', e); }
             }
-
             function scheduleGenericActiveTip(message) {
                 if (!isTopWindow()) return;
                 if (PassiveTipState.genericTimer) {
@@ -2080,7 +2088,6 @@ const SCRIPT_VERSION = '1.13.148';
                     }, 700);
                 } catch (e) { DebugLogger.silentError('scheduleGenericActiveTip', e); }
             }
-
             const VISITED_ATTR = 'data-newtab-open-links-visited';
             const VISITED_ELIGIBLE_ATTR = 'data-newtab-open-links-visited-eligible';
             const VISITED_HISTORY_STORAGE_KEY = 'visitedLinkHistory';
@@ -2104,7 +2111,6 @@ const SCRIPT_VERSION = '1.13.148';
                 saveTimer: 0,
                 dirty: false,
             };
-
             function ensureGreasyForkVisitStatsLoaded() {
                 if (GreasyForkVisitStatsState.loaded) return;
                 GreasyForkVisitStatsState.loaded = true;
@@ -2159,7 +2165,6 @@ const SCRIPT_VERSION = '1.13.148';
                     recomputeGreasyForkSummary(next);
                 }
             }
-
             function recomputeGreasyForkSummary(data) {
                 const scripts = (data && data.scripts) || {};
                 const ids = Object.keys(scripts);
@@ -2179,7 +2184,6 @@ const SCRIPT_VERSION = '1.13.148';
                 }
                 data.summary = { totalScripts: ids.length, totalVisits, first, last };
             }
-
             function flushGreasyForkVisitStatsToStorage(force) {
                 if (!GreasyForkVisitStatsState.saveTimer && !force) return;
                 if (force && !GreasyForkVisitStatsState.saveTimer && !GreasyForkVisitStatsState.dirty) return;
@@ -2226,14 +2230,12 @@ const SCRIPT_VERSION = '1.13.148';
                 GreasyForkVisitStatsState.baseCounts = new Map();
                 ids.forEach(function (id) { GreasyForkVisitStatsState.baseCounts.set(id, merged[id][0] || 0); });
             }
-
             function scheduleFlushGreasyForkVisitStats() {
                 if (GreasyForkVisitStatsState.saveTimer) return;
                 try { GreasyForkVisitStatsState.saveTimer = setTimeout(flushGreasyForkVisitStatsToStorage, 600); } catch (e) {
                     GreasyForkVisitStatsState.saveTimer = 0;
                 }
             }
-
             function extractGreasyForkScriptId(urlRaw) {
                 const s = String(urlRaw || '').trim();
                 if (!s || s.indexOf('greasyfork.org') === -1) return '';
@@ -2247,7 +2249,6 @@ const SCRIPT_VERSION = '1.13.148';
                 const m = /^\/(?:[a-zA-Z-]+\/)?scripts\/(\d+)(?:[\/-]|$)/.exec(path);
                 return m ? String(m[1] || '') : '';
             }
-
             function recordGreasyForkScriptVisitIfNeeded(href, currentSettings, now) {
                 if (!currentSettings || !currentSettings.greasyForkVisitStatsEnabled) return;
                 const id = extractGreasyForkScriptId(href);
@@ -2275,7 +2276,6 @@ const SCRIPT_VERSION = '1.13.148';
                 GreasyForkVisitStatsState.dirty = true;
                 scheduleFlushGreasyForkVisitStats();
             }
-
             function recordGreasyForkVisitIfEnabled(href, currentSettings, now, fromPageLoad) {
                 if (!currentSettings || !currentSettings.greasyForkVisitStatsEnabled) return;
                 try {
@@ -2285,7 +2285,6 @@ const SCRIPT_VERSION = '1.13.148';
                     if (!fromPageLoad && id) addPendingVisitToken('gf:' + id);
                 } catch (e) { DebugLogger.silentError('recordGreasyForkVisitIfEnabled', e); }
             }
-
             function trimGreasyForkScriptsToMax(data, max) {
                 const scripts = (data && data.scripts) || {};
                 const ids = Object.keys(scripts);
@@ -2304,7 +2303,6 @@ const SCRIPT_VERSION = '1.13.148';
                     delete scripts[list[i][0]];
                 }
             }
-
             function getGreasyForkScriptVisitCountByUrl(urlRaw) {
                 const url = String(urlRaw || '').trim();
                 if (!url || url.indexOf('greasyfork.org') === -1) return null;
@@ -2317,7 +2315,6 @@ const SCRIPT_VERSION = '1.13.148';
                 const c = typeof it[0] === 'number' ? it[0] : 0;
                 return c > 0 ? c : null;
             }
-
             function getGreasyForkVisitSummary() {
                 ensureGreasyForkVisitStatsLoaded();
                 const data = GreasyForkVisitStatsState.data;
@@ -2330,7 +2327,6 @@ const SCRIPT_VERSION = '1.13.148';
                     last: typeof s.last === 'number' ? s.last : 0,
                 };
             }
-
             function mergeVisitedHistoryFromRaw(raw) {
                 const items = raw && typeof raw === 'object' && Array.isArray(raw.items) ? raw.items : [];
                 ensureVisitedLinkStateLoaded();
@@ -2378,7 +2374,6 @@ const SCRIPT_VERSION = '1.13.148';
                     }
                 } catch (eSync) { DebugLogger.silentError('mergeVisitedHistoryFromRaw', eSync); }
             }
-
             function mergeGreasyForkStatsFromRaw(raw) {
                 const incoming = raw && typeof raw === 'object' ? raw : null;
                 if (!incoming) return;
@@ -2413,7 +2408,6 @@ const SCRIPT_VERSION = '1.13.148';
                 });
                 if (changed) recomputeGreasyForkSummary(cur);
             }
-
             let visitedLinkLifecycle = null;
             function startVisitedLinkLifecycle() {
                 if (visitedLinkLifecycle) return;
@@ -2448,7 +2442,6 @@ const SCRIPT_VERSION = '1.13.148';
                 try { visitedLinkLifecycle.release(); } catch (e) { DebugLogger.silentError('stopVisitedLinkLifecycle', e); }
                 visitedLinkLifecycle = null;
             }
-
             function applyVisitedLinkColor(runtimeShouldActive, currentSettings) {
                 const styleId = 'newtab-open-links-visited-link-style';
                 const managedAttr = 'data-newtab-open-links-managed';
@@ -2511,7 +2504,6 @@ const SCRIPT_VERSION = '1.13.148';
                 style.textContent = css;
                 try { (document.head || document.documentElement || document.body || document).appendChild(style); } catch (e) { DebugLogger.silentError('appendChild', e); }
             }
-
             function normalizeVisitedHrefKey(href) {
                 let base = normalizeTipUrl(href);
                 if (!base) return '';
@@ -2529,7 +2521,6 @@ const SCRIPT_VERSION = '1.13.148';
                     return u.href;
                 } catch (e) { return base.split('#')[0]; }
             }
-
             function redactVisitedUrlForExport(rawKey) {
                 const raw = String(rawKey || '');
                 let prefix = '', url = raw;
@@ -2544,12 +2535,10 @@ const SCRIPT_VERSION = '1.13.148';
                     return prefix + u.href.replace(/%5BREDACTED%5D/gi, '[REDACTED]');
                 } catch (e) { return raw; }
             }
-
             function resolveVisitedHistoryScope(currentSettings) {
                 const v = String((currentSettings && currentSettings.visitedLinkHistoryScope) || '').trim().toLowerCase();
                 return v === 'site' ? 'site' : 'global';
             }
-
             function buildVisitedHistoryKey(href, currentSettings, pageHost) {
                 const key = normalizeVisitedHrefKey(href);
                 if (!key) return '';
@@ -2557,7 +2546,6 @@ const SCRIPT_VERSION = '1.13.148';
                 const host = String(pageHost || getCurrentHost() || '').trim().toLowerCase();
                 return host ? `${host}|${key}` : key;
             }
-
             function ensureVisitedLinkStateLoaded() {
                 if (VisitedLinkState.loaded) return;
                 VisitedLinkState.loaded = true;
@@ -2596,7 +2584,6 @@ const SCRIPT_VERSION = '1.13.148';
                 }
                 if (pruned) { VisitedLinkState.dirty = true; scheduleFlushVisitedLinkState(); }
             }
-
             function getVisitedEntriesSorted() {
                 ensureVisitedLinkStateLoaded();
                 if (!VisitedLinkState.sortedDirty && Array.isArray(VisitedLinkState.sortedEntries)) return VisitedLinkState.sortedEntries;
@@ -2606,7 +2593,6 @@ const SCRIPT_VERSION = '1.13.148';
                 VisitedLinkState.sortedDirty = false;
                 return entries;
             }
-
             function flushVisitedLinkStateToStorage(force) {
                 if (!VisitedLinkState.saveTimer && !force) return;
                 if (force && !VisitedLinkState.saveTimer && !VisitedLinkState.dirty) return;
@@ -2655,14 +2641,12 @@ const SCRIPT_VERSION = '1.13.148';
                 VisitedLinkState.sortedEntries = entries;
                 VisitedLinkState.sortedDirty = false;
             }
-
             function scheduleFlushVisitedLinkState() {
                 if (VisitedLinkState.saveTimer) return;
                 try { VisitedLinkState.saveTimer = setTimeout(flushVisitedLinkStateToStorage, 600); } catch (e) {
                     VisitedLinkState.saveTimer = 0;
                 }
             }
-
             function addPendingVisitToken(token) {
                 try { const now = Date.now(), raw = getValue('visitedLinkPendingHits', null), map = raw && typeof raw === 'object' ? raw : {}; for (const k in map) { if (now - Number(map[k] || 0) > 15000) delete map[k]; } map[token] = now; setValue('visitedLinkPendingHits', map); } catch (e) {}
             }
@@ -2700,7 +2684,6 @@ const SCRIPT_VERSION = '1.13.148';
                 if (!fromPageLoad) addPendingVisitToken(pendingToken);
                 scheduleFlushVisitedLinkState();
             }
-
             let visitedPageLoadRecorded = false;
             function recordCurrentPageVisitOnLoad(currentSettings) {
                 try {
@@ -2714,7 +2697,6 @@ const SCRIPT_VERSION = '1.13.148';
                     if (s.visitedLinkRecordEnabled !== false) recordVisitedHref(href, s, getCurrentHost(), true);
                 } catch (e) { DebugLogger.silentError('recordCurrentPageVisitOnLoad', e); }
             }
-
             function repairDoubleSchemeUrl(href) {
                 let s = String(href || '').trim();
                 if (!s) return '';
@@ -2727,7 +2709,6 @@ const SCRIPT_VERSION = '1.13.148';
                 }
                 return s;
             }
-
             function resolveAbsoluteHref(hrefRaw, anchorEl) {
                 const raw = hrefRaw == null ? '' : String(hrefRaw).trim();
                 if (!raw) return '';
@@ -2741,7 +2722,6 @@ const SCRIPT_VERSION = '1.13.148';
                     return '';
                 }
             }
-
             function isVisitedColorEligibleAnchor(anchor, absoluteHref) {
                 if (!anchor || anchor.tagName !== 'A') return false;
                 let hrefRaw = '';
@@ -2787,7 +2767,6 @@ const SCRIPT_VERSION = '1.13.148';
                 }
                 return true;
             }
-
             function syncVisitedEligibleAttrForAnchor(anchor, currentSettings, pageHost, absoluteHref) {
                 if (!anchor || anchor.tagName !== 'A') return false;
                 const enabled = Boolean(currentSettings && currentSettings.visitedLinkColorEnabled);
@@ -2809,7 +2788,6 @@ const SCRIPT_VERSION = '1.13.148';
                 } catch (e) { DebugLogger.silentError('syncVisitedEligibleAttrForAnch', e); }
                 return false;
             }
-
             function syncVisitedAttrForAnchor(anchor, currentSettings, pageHost, absoluteHref) {
                 if (!anchor || anchor.tagName !== 'A') return;
                 if (!syncVisitedEligibleAttrForAnchor(anchor, currentSettings, pageHost, absoluteHref)) return;
@@ -2828,7 +2806,6 @@ const SCRIPT_VERSION = '1.13.148';
                     if (anchor.hasAttribute(VISITED_ATTR)) anchor.removeAttribute(VISITED_ATTR);
                 }
             }
-
             function pruneCrossTips(list, now) {
                 const t0 = typeof now === 'number' ? now : Date.now();
                 const arr = Array.isArray(list) ? list : [];
@@ -2846,7 +2823,6 @@ const SCRIPT_VERSION = '1.13.148';
                 if (next.length <= 5) return next;
                 return next.slice(next.length - 5);
             }
-
             function stashSmartRedirectTipForUrl(message, href) {
                 if (!isTopWindow()) return;
                 const msg = String(message || '').trim();
@@ -2859,7 +2835,6 @@ const SCRIPT_VERSION = '1.13.148';
                 for (let i = 0; i < urls.length; i++) list.push({ msg, url: urls[i], t: now });
                 try { setValue(SMART_REDIRECT_TIP_CROSS_KEY, list); } catch (e) { DebugLogger.silentError('stashSmartRedirectTipForUrl', e); }
             }
-
             function consumeSmartRedirectTipForUrl(href, shouldShow) {
                 if (!isTopWindow()) return false;
                 if (!shouldShow) return false;
@@ -2886,7 +2861,6 @@ const SCRIPT_VERSION = '1.13.148';
                 showPassiveTip(hit.msg);
                 return true;
             }
-
             function ensurePassiveTipStyle() {
                 const existing = document.getElementById(PASSIVE_TIP_STYLE_ID);
                 if (existing) return;
@@ -2898,12 +2872,9 @@ const SCRIPT_VERSION = '1.13.148';
                     #${PASSIVE_TIP_ROOT_ID} .nptip{font:12px/1.2 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,"PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;padding:6px 10px;border-radius:999px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;opacity:0;transform:translateY(-6px);transition:opacity .18s ease,transform .18s ease;background:rgba(17,18,20,.78);color:#f3f4f6;box-shadow:0 6px 18px rgba(0,0,0,.22);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);}
                     #${PASSIVE_TIP_ROOT_ID} .nptip[data-visible="1"]{opacity:1;transform:translateY(0);}
                     html[data-npt-ui-theme="light"] #${PASSIVE_TIP_ROOT_ID} .nptip{background:rgba(255,255,255,.82);color:#111214;box-shadow:0 6px 18px rgba(0,0,0,.12);}
-
-
                 `;
                 try { (document.head || document.documentElement || document.body || document).appendChild(style); } catch (e) { DebugLogger.silentError('ensurePassiveTipStyle', e); }
             }
-
             function ensurePassiveTipRoot() {
                 if (!isTopWindow()) return null;
                 const existing = document.getElementById(PASSIVE_TIP_ROOT_ID);
@@ -2916,7 +2887,6 @@ const SCRIPT_VERSION = '1.13.148';
                 }
                 return root;
             }
-
             function showPassiveTip(message) {
                 if (!settings.passiveTipsEnabled) return;
                 const msg = String(message || '').trim();
@@ -2930,11 +2900,9 @@ const SCRIPT_VERSION = '1.13.148';
                 if (sig === PassiveTipState.lastSig && now - PassiveTipState.lastAt < dedupeWindowMs) return;
                 PassiveTipState.lastSig = sig;
                 PassiveTipState.lastAt = now;
-
                 const root = ensurePassiveTipRoot();
                 if (!root) return;
                 PassiveTipState.root = root;
-
                 const generic = '新标签页Pro：已生效';
                 const isSmartRedirectTip = msg.indexOf('智能去重定向已生效') === 0;
                 if (msg === generic) {
@@ -2954,7 +2922,6 @@ const SCRIPT_VERSION = '1.13.148';
                         }
                     } catch (e) { DebugLogger.silentError('remove', e); }
                 }
-
                 const tip = document.createElement('div');
                 tip.className = 'nptip';
                 tip.textContent = msg;
@@ -4939,7 +4906,7 @@ settingsPanelOpeningAt = Date.now();
                         (current.panCodeFavoritesEnabled ? makeBlock('favorites', '⭐ 收藏', 'panFavoritesSearch', 'panFavoritesCount', 'panFavoritesExport', 'panFavoritesBatchCopy', 'panFavoritesClear') : '');
                 };
                 const renderAutoUnfoldPanelV2 = () =>
-                    renderDetailsV2('autoUnfoldCache', '🗃 自动展开规则缓存', `<div class="nsp-muted">仅展示 GM 离线缓存状态。</div><div class="nsp-ignoreList" data-role="autoUnfoldCachePanel"><div class="nsp-ignoreRow"><span class="nsp-ignoreLabel">缓存状态</span><span class="nsp-ignoreState" data-role="auCacheHas">—</span></div><div class="nsp-ignoreRow"><span class="nsp-ignoreLabel">更新时间</span><span class="nsp-ignoreState" data-role="auCacheUpdated">—</span></div><div class="nsp-ignoreRow"><span class="nsp-ignoreLabel">规则数量</span><span class="nsp-ignoreState" data-role="auCacheCount">0</span></div><div class="nsp-ignoreRow"><span class="nsp-ignoreLabel">上次错误</span><span class="nsp-ignoreState" data-role="auCacheError">—</span></div></div><div class="nsp-toolbar"><button class="nsp-btn nsp-btnTiny" type="button" data-action="autoUnfoldCacheUpdate">立即更新</button><button class="nsp-btn nsp-btnTiny" type="button" data-action="autoUnfoldCacheRollback">回滚</button><button class="nsp-btn nsp-btnTiny nsp-btnDanger" type="button" data-action="autoUnfoldCacheClear">清空</button></div><div class="nsp-muted" style="margin-top:6px;">“更新”会发起一次网络请求（非阻塞）。</div>`, false) +
+                    renderDetailsV2('autoUnfoldCache', '🗃 自动展开规则缓存', `<div class="nsp-muted">仅展示 GM 离线缓存状态。</div><div class="nsp-ignoreList" data-role="autoUnfoldCachePanel"><div class="nsp-ignoreRow"><span class="nsp-ignoreLabel">缓存状态</span><span class="nsp-ignoreState" data-role="auCacheHas">—</span></div><div class="nsp-ignoreRow"><span class="nsp-ignoreLabel">更新时间</span><span class="nsp-ignoreState" data-role="auCacheUpdated">—</span></div><div class="nsp-ignoreRow"><span class="nsp-ignoreLabel">规则数量</span><span class="nsp-ignoreState" data-role="auCacheCount">0</span></div><div class="nsp-ignoreRow"><span class="nsp-ignoreLabel">上次错误</span><span class="nsp-ignoreState" data-role="auCacheError">—</span></div><div class="nsp-ignoreRow"><span class="nsp-ignoreLabel">当前站点</span><span class="nsp-ignoreState" data-role="auSiteStatus">—</span></div></div><div class="nsp-toolbar"><button class="nsp-btn nsp-btnTiny" type="button" data-action="autoUnfoldRetry" data-role="auRetryBtn">立即重试展开</button><button class="nsp-btn nsp-btnTiny" type="button" data-action="autoUnfoldToggleIgnoreSite" data-role="auSiteIgnoreBtn">本网站禁用自动展开</button><button class="nsp-btn nsp-btnTiny" type="button" data-action="autoUnfoldCacheUpdate">立即更新</button><button class="nsp-btn nsp-btnTiny" type="button" data-action="autoUnfoldCacheRollback">回滚</button><button class="nsp-btn nsp-btnTiny nsp-btnDanger" type="button" data-action="autoUnfoldCacheClear">清空</button></div><div class="nsp-muted" style="margin-top:6px;">“更新”会发起一次网络请求（非阻塞）；“立即重试展开”仅作用于当前页面；本站禁用后需恢复才再次生效。</div>`, false) +
                     renderDetailsV2('autoUnfoldAutoUpdateLog', '📋 自动更新日志', `<div data-role="autoUnfoldLogList"><div class="nsp-muted">暂无自动更新记录。</div></div><div class="nsp-toolbar"><button class="nsp-btn nsp-btnTiny nsp-btnDanger" type="button" data-action="autoUnfoldAutoUpdateLogClear">清空日志</button></div>`, false);
                 const renderDataManagerV2 = () =>
                     `<div class="nsp-subCard" data-role="dataManager"><div class="nsp-subTitle">🧹 数据管理（统计 / 清理）</div><div class="nsp-subDesc">所有清理操作都需要二次确认，建议先导出配置备份。</div><div class="nsp-ignoreList"><div class="nsp-ignoreRow"><span class="nsp-ignoreLabel">tipOnce 一次性提示</span><span class="nsp-ignoreState">条数：<span data-role="dataTipOnceCount">-</span></span><button class="nsp-btn nsp-btnTiny nsp-btnDanger" type="button" data-action="dataClearTipOnce">清理</button></div><div class="nsp-ignoreRow"><span class="nsp-ignoreLabel">本站禁用</span><span class="nsp-ignoreState">当前站点：${escapeText(ignoreSiteHost || '(空)')}</span><button class="nsp-btn nsp-btnTiny nsp-btnDanger" type="button" data-action="dataClearIgnoreSite">清理</button></div><div class="nsp-ignoreRow"><span class="nsp-ignoreLabel">全部站点禁用</span><span class="nsp-ignoreState" data-role="dataIgnoreAllSummary">-</span><button class="nsp-btn nsp-btnTiny nsp-btnDanger" type="button" data-action="dataClearIgnoreAll">清空</button></div><div class="nsp-ignoreRow"><span class="nsp-ignoreLabel">已访问链接统计</span><span class="nsp-ignoreState">条数：<span data-role="dataVisitedCount">-</span></span><button class="nsp-btn nsp-btnTiny nsp-btnDanger" type="button" data-action="dataClearVisited">清空</button></div><div class="nsp-ignoreRow"><span class="nsp-ignoreLabel">网盘历史</span><span class="nsp-ignoreState">条数：<span data-role="dataPanHistoryCount">-</span></span><button class="nsp-btn nsp-btnTiny nsp-btnDanger" type="button" data-action="dataClearPanHistory">清空</button></div><div class="nsp-ignoreRow"><span class="nsp-ignoreLabel">网盘收藏</span><span class="nsp-ignoreState">条数：<span data-role="dataPanFavoritesCount">-</span></span><button class="nsp-btn nsp-btnTiny nsp-btnDanger" type="button" data-action="dataClearPanFavorites">清空</button></div><div class="nsp-ignoreRow"><span class="nsp-ignoreLabel">配置操作日志</span><span class="nsp-ignoreState">条数：<span data-role="dataConfigAuditCount">-</span></span><button class="nsp-btn nsp-btnTiny nsp-btnDanger" type="button" data-action="dataClearConfigAudit">清空</button></div></div></div>`;
@@ -4989,10 +4956,12 @@ settingsPanelOpeningAt = Date.now();
                         case 'hover':
                             return renderGroupRowsV2('hover') + `<div class="nsp-subCard"><div class="nsp-muted">优先级：网盘真实链接 &gt; 普通链接完整 URL。</div></div>`;
                         case 'reading':
-                            return renderGroupRowsV2('reading') +
+                            return renderRowFromSchemaV2('autoUnfoldEnabled') + renderRowFromSchemaV2('loginPopupBypassEnabled') + renderRowFromSchemaV2('globalCopyUnlockEnabled') + renderRowFromSchemaV2('overlayCleanerEnabled') +
+                                renderDetailsV2('readingAdvanced', '⚙ 自动展开 / 遮挡 / 复制高级设置', renderRowsV2('autoUnfoldInterval autoUnfoldMaxTicks autoUnfoldAutoUpdateEnabled autoUnfoldAutoUpdateInterval loginPopupBypassMode') +
                                 renderTextareaFieldV2('loginPopupBypassAllowHosts', '隐藏登录遮挡允许列表（一行一个）', '留空表示对所有已适配站点生效；填写后仅在命中这些站点时启用。', '留空表示所有已适配站点均生效', '<button class="nsp-btn nsp-btnTiny" type="button" data-action="addCurrentLoginBypassAllow">加入当前域名</button>') +
                                 renderTextareaFieldV2('globalCopyUnlockAllowHosts', '通用允许选择/复制白名单（一行一个）', '留空表示对所有站点生效；建议按需加入站点，降低误伤风险。', '留空表示所有站点均生效', '<button class="nsp-btn nsp-btnTiny" type="button" data-action="addCurrentGlobalCopyUnlockAllow">加入当前域名</button>') +
-                                renderTextareaFieldV2('overlayCleanerAllowHosts', '轻量遮罩/弹窗助手白名单（一行一个）', '留空表示对所有站点生效；该功能默认只提供“本页清理/撤销”。', '留空表示所有站点均生效', '<button class="nsp-btn nsp-btnTiny" type="button" data-action="addCurrentOverlayCleanerAllow">加入当前域名</button><button class="nsp-btn nsp-btnTiny" type="button" data-action="overlayCleanNow">本页清理</button><button class="nsp-btn nsp-btnTiny" type="button" data-action="overlayCleanUndo">撤销</button>') +
+                                renderTextareaFieldV2('overlayCleanerAllowHosts', '轻量遮罩/弹窗助手白名单（一行一个）', '留空表示对所有站点生效；该功能默认只提供“本页清理/撤销”。', '留空表示所有站点均生效', '<button class="nsp-btn nsp-btnTiny" type="button" data-action="addCurrentOverlayCleanerAllow">加入当前域名</button><button class="nsp-btn nsp-btnTiny" type="button" data-action="overlayCleanNow">本页清理</button><button class="nsp-btn nsp-btnTiny" type="button" data-action="overlayCleanUndo">撤销</button>'), false) +
+                                renderDetailsV2('readingTools', '📖 阅读辅助（进度条 / 专注排版）', renderRowFromSchemaV2('readingProgressEnabled') + renderRowFromSchemaV2('readingFocusWidthEnabled') + renderRowFromSchemaV2('readingFontSize'), false) +
                                 renderAutoUnfoldPanelV2();
                         case 'pan':
                             return renderGroupRowsV2('pan') + renderPanSectionV2();
@@ -5605,6 +5574,7 @@ listEl.innerHTML = `<div class="nsp-listScroll">${panContent}</div>`;
                                 errText = m ? `HTTP 错误(${m[1]})` : ({ parseEmpty: '解析为空', onerror: '网络错误', timeout: '请求超时', exception: '内部异常', writeFail: '写入失败' })[raw] || raw;
                             }
                             set('auCacheError', errText);
+                            try { const host = getCurrentHost(); const ignored = Boolean(host && isHostIgnored(IGNORE_AUTOUNFOLD_KEY, host)); let siteText = ignored ? '本站已禁用' : '未命中站点规则'; if (!ignored) { try { const compiled = getAutoUnfoldCompiledWebsites(); const cs = getAutoUnfoldCandidatesForLocation(compiled); if (cs && cs.length) siteText = '命中 ' + cs.length + ' 条规则'; } catch (eC) {} } set('auSiteStatus', siteText); const igBtn = root.querySelector('[data-role="auSiteIgnoreBtn"]'); if (igBtn) { igBtn.textContent = ignored ? '恢复本站自动展开' : '本网站禁用自动展开'; igBtn.classList.toggle('nsp-btnDanger', !ignored); } } catch (eS) {}
                             const logs = typeof readAutoUnfoldAutoUpdateLogs === 'function' ? readAutoUnfoldAutoUpdateLogs() : [];
                             const logEl = root.querySelector('[data-role="autoUnfoldLogList"]');
                             if (logEl) {
@@ -6342,6 +6312,8 @@ if (searchEmptyEl) searchEmptyEl.style.display = q && visibleCount === 0 ? '' : 
                         copyConfigAuditLog: () => copyAuditClipboardV2(),
                         overlayCleanNow: () => { const n = overlayCleanNow(settings); if (n > 0) { appendAuditV2('overlayCleanNow', `本页清理遮罩/弹窗：${n}个`); refreshAuditViewV2(); showToastV2(`已清理 ${n} 个遮罩/弹窗。`, 'info'); } },
                         overlayCleanUndo: () => { const ok = overlayCleanUndo(); if (ok) { appendAuditV2('overlayCleanUndo', '撤销本页清理遮罩/弹窗'); refreshAuditViewV2(); showToastV2('已撤销本页清理。', 'info'); } },
+                        autoUnfoldRetry: () => { const chk = root.querySelector('input[data-field="autoUnfoldEnabled"]'); const enabledNow = chk ? Boolean(chk.checked) : Boolean(settings.autoUnfoldEnabled); if (!enabledNow) { showToastV2('自动展开总开关已关闭。', 'warn'); return; } const host0 = normalizeIgnoreHost(getCurrentHost()); if (host0 && isHostIgnored(IGNORE_AUTOUNFOLD_KEY, host0)) { showToastV2('当前站点已禁用自动展开，请先恢复本站自动展开。', 'warn'); return; } try { stopAutoUnfold(); const compiled = getAutoUnfoldCompiledWebsites(); if (!compiled || !compiled.length) { applyAutoUnfold(true); refreshAutoUnfoldViewV2(); showToastV2('自动展开规则缓存为空，正在更新规则…', 'warn'); return; } const st = getAutoUnfoldState(); if (st && st.disabled) { showToastV2('自动展开当前已停用：' + String(st.disabledReason || '健康检查失败'), 'warn'); return; } applyAutoUnfold(true); const rs = getAutoUnfoldState(); refreshAutoUnfoldViewV2(); showToastV2(rs && rs.intervalId ? '已重新启动当前页自动展开。' : '当前页无匹配规则或未运行，未启动自动展开。', rs && rs.intervalId ? 'info' : 'warn'); } catch (e) { showToastV2('重试自动展开失败：' + (e && e.message ? e.message : e), 'error'); } },
+                        autoUnfoldToggleIgnoreSite: () => { const host0 = ignoreSiteHost || normalizeIgnoreHost(getCurrentHost()); if (!host0) { showToastV2('当前页无有效域名，无法禁用/恢复。', 'warn'); return; } const ignored = isHostIgnored(IGNORE_AUTOUNFOLD_KEY, host0); try { if (ignored) removeIgnoreHost(IGNORE_AUTOUNFOLD_KEY, host0); else toggleIgnoreHost(IGNORE_AUTOUNFOLD_KEY, host0); } catch (e) { DebugLogger.silentError('panelV2ToggleAutoUnfold', e); } const nowIgnored = isHostIgnored(IGNORE_AUTOUNFOLD_KEY, host0); try { const chk = root.querySelector('input[data-field="autoUnfoldEnabled"]'); applyAutoUnfold(!nowIgnored && Boolean(chk ? chk.checked : settings.autoUnfoldEnabled)); } catch (e2) { DebugLogger.silentError('panelV2ApplyAutoUnfold', e2); } refreshIgnoreSiteViewV2(); refreshIgnoreGlobalViewV2(); refreshDataManagerV2(); refreshGoTBButtonV2(); refreshAutoUnfoldViewV2(); showToastV2(nowIgnored ? `已禁用本网站自动展开：${host0}` : `已恢复本网站自动展开：${host0}`, nowIgnored ? 'warn' : 'info'); },
                         autoUnfoldCacheUpdate: async () => {
                             try {
                                 showToastV2('正在更新自动展开规则缓存…', 'info');
@@ -6813,8 +6785,13 @@ try { DebugLogger.info('settingsPanelV2Open', { durationMs: Date.now() - __openN
                             if (!s.autoUnfoldEnabled) return { status: 'blocked', summary: '自动展开总开关已关闭', items: [] };
                             var st = null;
                             try { if (typeof readAutoUnfoldCacheStatusForUi === 'function') st = readAutoUnfoldCacheStatusForUi(); } catch (e) {}
-                            if (!st || !st.hasCache) return { status: 'warn', summary: 'AutoUnfold 规则缓存为空，自动展开当前不可用', items: [{ level: 'warn', label: '规则缓存', detail: st && st.lastError ? String(st.lastError) : '暂无规则缓存' }], actions: [{ label: '打开阅读增强设置', action: 'openSettingsSection', section: 'reading' }] };
-                            return { status: 'pass', summary: 'AutoUnfold 规则缓存已加载', items: [{ level: 'ok', label: '规则数', detail: String(st.count || 0) }, { level: 'ok', label: '更新时间', detail: st.updatedAt ? new Date(st.updatedAt).toLocaleString() : '未知' }] };
+                            var rs = null;
+                            try { if (typeof getAutoUnfoldState === 'function') rs = getAutoUnfoldState(); } catch (eRs) {}
+                            var runItem = { level: rs && rs.intervalId ? 'ok' : 'info', label: '运行状态', detail: rs && rs.intervalId ? ('运行中 · ticks ' + String(rs.ticks || 0)) : (rs && rs.disabled ? ('已停用：' + String(rs.disabledReason || '未知')) : '未运行 / 已完成') };
+                            var lastStats = (rs && rs.lastStats) || null;
+                            var hitItem = { level: lastStats && (lastStats.matchedHandles || lastStats.affected) ? 'ok' : 'info', label: '最近命中', detail: lastStats ? ('站点 ' + String(lastStats.matchedSites || 0) + ' / 句柄 ' + String(lastStats.matchedHandles || 0) + ' / 生效 ' + String(lastStats.affected || 0)) : '本次尚未执行' };
+                            if (!st || !st.hasCache) return { status: 'warn', summary: 'AutoUnfold 规则缓存为空，自动展开当前不可用', items: [{ level: 'warn', label: '规则缓存', detail: st && st.lastError ? String(st.lastError) : '暂无规则缓存' }, runItem, hitItem], actions: [{ label: '打开阅读增强设置', action: 'openSettingsSection', section: 'reading' }] };
+                            return { status: 'pass', summary: 'AutoUnfold 规则缓存已加载', items: [{ level: 'ok', label: '规则数', detail: String(st.count || 0) }, { level: 'ok', label: '更新时间', detail: st.updatedAt ? new Date(st.updatedAt).toLocaleString() : '未知' }, runItem, hitItem] };
                         }
                     });
                 }
@@ -10134,6 +10111,8 @@ try { DebugLogger.info('settingsPanelV2Open', { durationMs: Date.now() - __openN
                     disabledReason: '',
                     healthChecked: false,
                     healthError: '',
+                    lastStats: null,
+                    lastStatsAt: 0,
                 };
                 return getAutoUnfoldState._state;
             }
@@ -11130,6 +11109,8 @@ try { DebugLogger.info('settingsPanelV2Open', { durationMs: Date.now() - __openN
                     }
                     const curCandidates = getAutoUnfoldCandidatesForLocation(compiled);
                     const stats = applyAutoUnfoldHandlesOnce(curCandidates);
+                    state.lastStats = stats || null;
+                    state.lastStatsAt = Date.now();
                     maybeShowAutoUnfoldTip(stats);
                     try {
                         const noChange = !stats || (!stats.affected && !stats.matchedHandles);
@@ -11173,6 +11154,36 @@ try { DebugLogger.info('settingsPanelV2Open', { durationMs: Date.now() - __openN
                 } catch (e) { DebugLogger.silentError('applyAutoUnfold', e); }
                 startAutoUnfold();
                 try { startAutoUnfoldAutoUpdate(); } catch (e) { DebugLogger.silentError('startAutoUnfoldAutoUpdate', e); }
+            }
+
+            function applyReadingTools(active) {
+                if (!isTopWindow()) return;
+                const FOCUS_STYLE_ID = 'newtab-pro-reading-focus-style';
+                const PROGRESS_STYLE_ID = 'newtab-pro-reading-progress-style';
+                const BAR_ID = 'newtab-pro-reading-progress-bar';
+                try { if (State.readingToolsStop) { State.readingToolsStop(); State.readingToolsStop = null; } } catch (e) {}
+                if (!active) return;
+                const s = (typeof settings !== 'undefined' && settings) || {};
+                const wantFocus = Boolean(s.readingFocusWidthEnabled), wantProgress = Boolean(s.readingProgressEnabled);
+                if (!wantFocus && !wantProgress) return;
+                const scope = createLifecycleScope();
+                State.readingToolsStop = () => { try { scope.release(); } catch (e) {} removeElementById(FOCUS_STYLE_ID); removeElementById(PROGRESS_STYLE_ID); removeElementById(BAR_ID); };
+                if (wantFocus) {
+                    const pct = /^(110|120)$/.test(String(s.readingFontSize || '100')) ? String(s.readingFontSize) : '100';
+                    upsertStyleText(FOCUS_STYLE_ID, ['@media (min-width: 900px){', 'article, .article-content, .entry-content, .post-content {max-width: 880px !important; margin-left: auto !important; margin-right: auto !important;}', 'article, .article-content, .entry-content, .post-content {font-size: ' + pct + '% !important;}', '}'].join('\n'));
+                }
+                if (wantProgress) {
+                    upsertStyleText(PROGRESS_STYLE_ID, '#newtab-pro-reading-progress-bar{position:fixed;top:0;left:0;width:0;height:3px;z-index:2147483646;pointer-events:none;background:linear-gradient(90deg,var(--npt-ui-primary,#5b5ff0),var(--npt-ui-primary-2,#8b5cf6));box-shadow:0 0 8px rgba(91,95,240,.45);transition:width .08s linear;opacity:.95;}');
+                    if (!document.body && !document.documentElement) return;
+                    const bar = document.createElement('div'); bar.id = BAR_ID; bar.setAttribute('aria-hidden', 'true'); (document.body || document.documentElement).appendChild(bar);
+                    let timer = 0;
+                    const update = () => { try { const doc = document.documentElement; const max = Math.max(0, (doc.scrollHeight || 0) - (window.innerHeight || 0)); const y = Math.max(0, window.pageYOffset || doc.scrollTop || 0); bar.style.width = (max > 0 ? Math.min(100, y / max * 100) : 0).toFixed(2) + '%'; } catch (e) {} };
+                    const onScroll = () => { if (timer) return; timer = setTimeout(() => { timer = 0; update(); }, 60); };
+                    scope.on(window, 'scroll', onScroll, { passive: true });
+                    scope.on(window, 'resize', onScroll, { passive: true });
+                    scope.add(() => { if (timer) clearTimeout(timer); });
+                    update();
+                }
             }
 
             function isZhihuHost(host) {
@@ -11317,7 +11328,7 @@ try { DebugLogger.info('settingsPanelV2Open', { durationMs: Date.now() - __openN
                     State.loginPopupBypassStop = () => {};
                     return;
                 }
-                const bypassMode = String(settings.loginPopupBypassMode || 'relaxed').toLowerCase();
+                const bypassMode = String(settings.loginPopupBypassMode || 'knownOnly').toLowerCase();
                 const styleId = 'newtab-open-links-login-bypass-style';
                 const rule = resolveLoginPopupBypassRule(host);
                 const cssOnly = Boolean(rule && rule.cssOnly);
@@ -11840,7 +11851,7 @@ try { DebugLogger.info('settingsPanelV2Open', { durationMs: Date.now() - __openN
                 upsertStyleText(
                     GLOBAL_COPY_UNLOCK_STYLE_ID,
                     [
-                        'html,body,*{',
+                        'html,body,*:not(input):not(textarea):not(select):not([contenteditable="true"]):not([contenteditable=""]):not([role="textbox"]){',
                         '  -webkit-user-select:text !important;',
                         '  user-select:text !important;',
                         '  -webkit-touch-callout:default !important;',
@@ -11876,18 +11887,35 @@ try { DebugLogger.info('settingsPanelV2Open', { durationMs: Date.now() - __openN
                 };
                 const stopHotkeys = (e) => {
                     try {
+                        if (isEditableCopyTarget(e)) return;
                         const k = String(e.key || '').toLowerCase();
                         const ctrl = !!(e.ctrlKey || e.metaKey);
                         if (!ctrl) return;
                         if (k === 'c' || k === 'x' || k === 'v' || k === 'a') stopSiteInterceptors(e);
                     } catch (e2) { DebugLogger.silentError('stopHotkeys', e2); }
                 };
-                on(document, 'copy', stopSiteInterceptors, true);
-                on(document, 'cut', stopSiteInterceptors, true);
-                on(document, 'paste', stopSiteInterceptors, true);
-                on(document, 'contextmenu', stopSiteInterceptors, true);
-                on(document, 'selectstart', stopSiteInterceptors, true);
-                on(document, 'dragstart', stopSiteInterceptors, true);
+                const isEditableCopyTarget = (e) => {
+                    try {
+                        let el = null;
+                        if (e && typeof e.composedPath === 'function') { const path = e.composedPath(); for (let i = 0; i < path.length; i++) { const n = path[i]; if (n && n.nodeType === 1) { el = n; break; } } }
+                        if (!el) { const t = e && e.target; el = t && t.nodeType === 3 ? t.parentElement : t; }
+                        if (!el || el.nodeType !== 1) return false;
+                        if (el.isContentEditable) return true;
+                        if (/^(INPUT|TEXTAREA|SELECT)$/.test(String(el.tagName || '').toUpperCase())) return true;
+                        if (String((el.getAttribute && el.getAttribute('role')) || '').toLowerCase() === 'textbox') return true;
+                        return Boolean(el.closest && el.closest('input,textarea,select,[contenteditable=""],[contenteditable="true"],[role="textbox"]'));
+                    } catch (e2) { return false; }
+                };
+                const stopSiteInterceptorsSafe = (e) => {
+                    if (isEditableCopyTarget(e)) return;
+                    stopSiteInterceptors(e);
+                };
+                on(document, 'copy', stopSiteInterceptorsSafe, true);
+                on(document, 'cut', stopSiteInterceptorsSafe, true);
+                on(document, 'paste', stopSiteInterceptorsSafe, true);
+                on(document, 'contextmenu', stopSiteInterceptorsSafe, true);
+                on(document, 'selectstart', stopSiteInterceptorsSafe, true);
+                on(document, 'dragstart', stopSiteInterceptorsSafe, true);
                 on(document, 'keydown', stopHotkeys, true);
 
                 State.globalCopyUnlockStop = () => {
@@ -11910,11 +11938,13 @@ try { DebugLogger.info('settingsPanelV2Open', { durationMs: Date.now() - __openN
             }
 
             function stopOverlayCleaner() {
-                if (!State.overlayCleanerStop) return;
-                try { State.overlayCleanerStop(); } catch (e) { DebugLogger.silentError('stopOverlayCleaner', e); }
-                State.overlayCleanerStop = null;
-                removeElementById(OVERLAY_CLEANER_STYLE_ID);
+                const undo = State.overlayCleanerLastUndo;
                 State.overlayCleanerLastUndo = null;
+                try { if (typeof undo === 'function') undo(); } catch (e) { DebugLogger.silentError('overlayCleanerRestore', e); }
+                const stop = State.overlayCleanerStop;
+                State.overlayCleanerStop = null;
+                try { if (typeof stop === 'function') stop(); } catch (e) { DebugLogger.silentError('stopOverlayCleaner', e); }
+                removeElementById(OVERLAY_CLEANER_STYLE_ID);
             }
 
             function ensureOverlayCleanerStyle() {
@@ -12000,6 +12030,7 @@ try { DebugLogger.info('settingsPanelV2Open', { durationMs: Date.now() - __openN
                     try { if (document.body) document.body.style.overflow = 'auto'; } catch (e) { DebugLogger.silentError('getAttribute', e); }
                     try { if (document.documentElement) document.documentElement.style.overflow = 'auto'; } catch (e) { DebugLogger.silentError('if', e); }
                 }
+                const prevUndo = State.overlayCleanerLastUndo;
                 State.overlayCleanerLastUndo = () => {
                     for (let i = 0; i < hidden.length; i++) {
                         const it = hidden[i];
@@ -12023,6 +12054,7 @@ try { DebugLogger.info('settingsPanelV2Open', { durationMs: Date.now() - __openN
                             else document.documentElement.setAttribute('style', prevHtmlStyle);
                         }
                     } catch (e) { DebugLogger.silentError('setAttribute', e); }
+                    try { if (typeof prevUndo === 'function') prevUndo(); } catch (e) { DebugLogger.silentError('overlayCleanUndoPrev', e); }
                 };
                 showPassiveTip(`已清理 ${hidden.length} 个遮罩/弹窗（可在设置面板点“撤销”）`);
                 return hidden.length;
@@ -12033,8 +12065,10 @@ try { DebugLogger.info('settingsPanelV2Open', { durationMs: Date.now() - __openN
                     showPassiveTip('暂无可撤销的清理记录');
                     return false;
                 }
-                try { State.overlayCleanerLastUndo(); } catch (e) { DebugLogger.silentError('overlayCleanUndo', e); }
+                const undo = State.overlayCleanerLastUndo;
                 State.overlayCleanerLastUndo = null;
+                try { undo(); } catch (e) { DebugLogger.silentError('overlayCleanUndo', e); }
+                try { stopOverlayCleaner(); } catch (e) { DebugLogger.silentError('overlayCleanUndoTimers', e); }
                 showPassiveTip('已撤销本页清理');
                 return true;
             }
@@ -20508,6 +20542,13 @@ State.ghxiAutoLoginStop = () => { submitted = true; scope.release(); };
             stop: () => { ModuleRegistry.stop('appearance'); },
                 },
                 {
+                    name: 'readingTools',
+                    phase: 'optional',
+                    shouldEnable: (ctx) => Boolean(ctx && ctx.runtimeShouldActive && ctx.isTopWindow && !isHostIgnored(IGNORE_SITE_ENHANCE_KEY, ctx.host || getCurrentHost())) && Boolean(ctx.settings && (ctx.settings.readingProgressEnabled || ctx.settings.readingFocusWidthEnabled)),
+            apply: (ctx) => { ModuleRegistry.apply('reading-tools', ctx); },
+            stop: () => { ModuleRegistry.stop('reading-tools'); },
+                },
+                {
                     name: 'visited',
                     phase: 'optional',
                     shouldEnable: (ctx) =>
@@ -20768,9 +20809,9 @@ State.ghxiAutoLoginStop = () => { submitted = true; scope.release(); };
                     apply: (ctx) => applyItskCloudQueryAutoJump(Boolean(ctx && ctx.runtimeShouldActive) && getLinkPolicyForHost(getCurrentHost(), (ctx && ctx.settings) || settings).redirect),
                     stop: () => stopItskCloudQueryAutoJump(),
                 });
-                ModuleRegistry.define({ id: 'login-popup-bypass', name: '登录弹窗遮挡', settingKeys: ['loginPopupBypassEnabled'], apply: (ctx) => applyLoginPopupBypass(Boolean(((ctx && ctx.settings) || Services.settings.current()).loginPopupBypassEnabled)), stop: () => stopLoginPopupBypass() });
-                ModuleRegistry.define({ id: 'global-copy-unlock', name: '通用复制解锁', settingKeys: ['globalCopyUnlockEnabled'], apply: (ctx) => applyGlobalCopyUnlock(!(ctx && ctx.excluded) && Boolean(((ctx && ctx.settings) || Services.settings.current()).globalCopyUnlockEnabled), (ctx && ctx.settings) || Services.settings.current()), stop: () => stopGlobalCopyUnlock() });
-                ModuleRegistry.define({ id: 'overlay-cleaner', name: '遮罩清理助手', settingKeys: ['overlayCleanerEnabled'], apply: (ctx) => applyOverlayCleaner(!(ctx && ctx.excluded) && Boolean(((ctx && ctx.settings) || Services.settings.current()).overlayCleanerEnabled), (ctx && ctx.settings) || Services.settings.current()), stop: () => stopOverlayCleaner() });
+                ModuleRegistry.define({ id: 'login-popup-bypass', name: '登录弹窗遮挡', settingKeys: ['loginPopupBypassEnabled', 'loginPopupBypassMode', 'loginPopupBypassAllowHosts'], ignoreKey: LOGIN_POPUP_BYPASS_IGNORED_KEY, apply: (ctx) => { const s = (ctx && ctx.settings) || Services.settings.current(); applyLoginPopupBypass(Boolean(ctx && ctx.runtimeShouldActive && !ctx.excluded && s.loginPopupBypassEnabled && !isHostIgnored(LOGIN_POPUP_BYPASS_IGNORED_KEY, getCurrentHost()))); }, stop: () => stopLoginPopupBypass() });
+                ModuleRegistry.define({ id: 'global-copy-unlock', name: '通用复制解锁', settingKeys: ['globalCopyUnlockEnabled', 'globalCopyUnlockAllowHosts'], ignoreKey: IGNORE_SITE_ENHANCE_KEY, apply: (ctx) => { const s = (ctx && ctx.settings) || Services.settings.current(); applyGlobalCopyUnlock(Boolean(ctx && ctx.runtimeShouldActive && !ctx.excluded && !isHostIgnored(IGNORE_SITE_ENHANCE_KEY, getCurrentHost()) && s.globalCopyUnlockEnabled), s); }, stop: () => stopGlobalCopyUnlock() });
+                ModuleRegistry.define({ id: 'overlay-cleaner', name: '遮罩清理助手', settingKeys: ['overlayCleanerEnabled', 'overlayCleanerAllowHosts'], ignoreKey: IGNORE_SITE_ENHANCE_KEY, apply: (ctx) => { const s = (ctx && ctx.settings) || Services.settings.current(); applyOverlayCleaner(Boolean(ctx && ctx.runtimeShouldActive && !ctx.excluded && !isHostIgnored(IGNORE_SITE_ENHANCE_KEY, getCurrentHost()) && s.overlayCleanerEnabled), s); }, stop: () => stopOverlayCleaner() });
                 ModuleRegistry.define({ id: 'qq-mail-adblock', name: 'QQ 邮箱气泡清理', apply: (ctx) => applyQqMailCleanVipBubble(Boolean(ctx && ctx.runtimeShouldActive)) });
                 ModuleRegistry.define({ id: 'ghxi-dialog-close', name: '果核剥壳弹窗清理', apply: (ctx) => applyGhxiDialogClose(Boolean(ctx && ctx.runtimeShouldActive)) });
                 ModuleRegistry.define({ id: 'baidu-baike-adblock', name: '百度百科广告屏蔽', apply: (ctx) => applyBaiduBaikeAdBlock(Boolean(ctx && ctx.runtimeShouldActive)) });
@@ -20787,9 +20828,10 @@ ModuleRegistry.define({ id: '423down-auto-login', name: '423down 自动登录', 
                 ModuleRegistry.define({ id: '423down-fc-block', name: '423down FC 弹窗清理', settingKeys: ['fc423downBlockEnabled'], ignoreKey: IGNORE_SITE_ENHANCE_KEY, apply: (ctx) => apply423downFCBlock(Boolean(ctx && ctx.runtimeShouldActive)), stop: () => stop423downFCBlock() });
                 ModuleRegistry.define({ id: 'observer', name: '全局链接 Observer', settingKeys: ['enableObserver'], apply: () => startObserver(), stop: () => stopObserver() });
                 ModuleRegistry.define({ id: 'text-linkify', name: '文本链接转换', settingKeys: ['enableTextLinkify', 'textLinkifyIncludeHosts', 'textLinkifyExcludeHosts'], ignoreKey: IGNORE_TEXTLINKIFY_KEY, apply: () => startTextLinkify(), stop: () => stopTextLinkify() });
-                ModuleRegistry.define({ id: 'auto-unfold', name: '自动展开', settingKeys: ['autoUnfoldEnabled'], apply: () => applyAutoUnfold(true), stop: () => stopAutoUnfold() });
+                ModuleRegistry.define({ id: 'auto-unfold', name: '自动展开', settingKeys: ['autoUnfoldEnabled', 'autoUnfoldInterval', 'autoUnfoldMaxTicks', 'autoUnfoldAutoUpdateEnabled', 'autoUnfoldAutoUpdateInterval'], ignoreKey: IGNORE_AUTOUNFOLD_KEY, apply: (ctx) => { const s = (ctx && ctx.settings) || Services.settings.current(); applyAutoUnfold(Boolean((!ctx || (ctx.runtimeShouldActive !== false && !ctx.excluded)) && s.autoUnfoldEnabled)); }, stop: () => stopAutoUnfold() });
                 ModuleRegistry.define({ id: 'debug-overlay', name: '调试悬浮窗', settingKeys: ['debugOverlay'], apply: () => applyDebugOverlay(), stop: () => stopDebugOverlay() });
                 ModuleRegistry.define({ id: 'appearance', name: '外观', settingKeys: ['uiTheme', 'settingsLayoutStyle', 'settingsLayoutMode', 'menuDisplayMode'], apply: (ctx) => startAppearanceTheme((ctx && ctx.settings) || Services.settings.current()), stop: () => stopAppearanceTheme() });
+                ModuleRegistry.define({ id: 'reading-tools', name: '阅读辅助', settingKeys: ['readingProgressEnabled', 'readingFocusWidthEnabled', 'readingFontSize'], ignoreKey: IGNORE_SITE_ENHANCE_KEY, apply: (ctx) => { const s = (ctx && ctx.settings) || Services.settings.current(); applyReadingTools(Boolean(ctx && ctx.runtimeShouldActive && !ctx.excluded && ctx.isTopWindow && (s.readingProgressEnabled || s.readingFocusWidthEnabled) && !isHostIgnored(IGNORE_SITE_ENHANCE_KEY, getCurrentHost()))); }, stop: () => applyReadingTools(false) });
                 ModuleRegistry.define({ id: 'visited', name: '已访问链接', settingKeys: ['visitedLinkColorEnabled', 'visitedLinkRecordEnabled', 'visitedLinkColor', 'visitedLinkDisplayMode', 'visitedLinkColorAutoAdjust', 'visitedLinkHistoryScope', 'greasyForkVisitStatsEnabled'], apply: (ctx) => { const s = (ctx && ctx.settings) || Services.settings.current(); startVisitedLinkLifecycle(); applyVisitedLinkColor(true, s); recordCurrentPageVisitOnLoad(s); }, stop: () => { applyVisitedLinkColor(false, settings); stopVisitedLinkLifecycle(); } });
                 ModuleRegistry.define({
                     id: 'link-click-router',
