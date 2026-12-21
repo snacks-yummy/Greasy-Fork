@@ -3,7 +3,7 @@
 // @namespace    https://github.com/snacks-yummy/Greasy-Fork
 // @supportURL   https://github.com/snacks-yummy/Greasy-Fork/issues
 // @homepageURL  https://github.com/snacks-yummy/Greasy-Fork
-// @version      1.13.146
+// @version      1.13.147
 // @author       零食怎么吃都不胖
 // @description  全站网页增强：新标签页打开/去重定向/短链还原/文本裸链转链接/网盘提取码识别填充/已访问变色统计/自动展开/通用登录遮挡/百度搜索增强（净化+深色+双列）/CSDN增强/广告与弹窗清理/登录辅助自动勾选/果核弹窗关闭/QQ邮箱VIP气泡清理/夸克弹窗关闭+广告引流屏蔽/百度网盘广告屏蔽/423down解锁弹窗屏蔽/置顶置底/设置面板与备份
 // @note         引用与致谢（参考脚本清单）：
@@ -1458,7 +1458,7 @@ let settingsPanelOpeningAt = 0;
             let smartRedirectAutoJumpDone = false;
 
             const SCRIPT_LABEL = '新标签页Pro·全站网页增强工具箱';
-const SCRIPT_VERSION = '1.13.146';
+const SCRIPT_VERSION = '1.13.147';
             const SCRIPT_INSTALL_URL = 'https://update.greasyfork.org/scripts/563215/%E6%96%B0%E6%A0%87%E7%AD%BE%E9%A1%B5Pro-%E5%85%A8%E7%AB%99%E7%BD%91%E9%A1%B5%E5%A2%9E%E5%BC%BA%E5%B7%A5%E5%85%B7%E7%AE%B1.user.js';
             const SCRIPT_INFO_URL = 'https://greasyfork.org/zh-CN/scripts/563215-%E6%96%B0%E6%A0%87%E7%AD%BE%E9%A1%B5pro-%E5%85%A8%E7%AB%99%E7%BD%91%E9%A1%B5%E5%A2%9E%E5%BC%BA%E5%B7%A5%E5%85%B7%E7%AE%B1';
             const SCRIPT_UPDATE_URL = (function() {
@@ -7068,7 +7068,7 @@ try { DebugLogger.info('settingsPanelV2Open', { durationMs: Date.now() - __openN
 
                     }).join('');
                     var rows = events.slice(-6).reverse().map(function (x) { return `<div class="drow ${esc(x.level)}"><span class="time">${esc(fmtTime(x.ts))}</span><span class="mod">${esc(x.module || 'core')}</span><span class="ev">${esc(x.event)}</span></div>`; }).join('');
-                    return `<div class="dhero ${cls}"><div>${cls === 'err' ? '⛔' : (cls ? '⚠️' : '✅')}</div><div><b>${esc(title)}</b><small>${esc(location.hostname || '(空)')} · 版本 ${esc(typeof SCRIPT_VERSION !== 'undefined' ? SCRIPT_VERSION : '')} · 诊断内核 + 模块适配器</small></div></div><div class="dkpis"><div class="dkpi"><span>页面</span><b>${esc(location.hostname || '(空)')}</b></div><div class="dkpi"><span>结构化事件</span><b>${events.length}</b></div><div class="dkpi"><span>诊断模块 / 错误</span><b>${diag.length} / ${errors.length + adapterFail}</b></div></div><div class="dsection">健康分：${healthScore}</div><div class="dsection">模块诊断</div>${diagHtml || '<div class="dempty">暂无诊断适配器</div>'}<div class="dsection">错误分组</div>${errGroupHtml || '<div class="dempty">暂无错误记录</div>'}<div class="dsection">最近操作</div>${rows || '<div class="dempty">暂无诊断事件</div>'}<div style="margin-top:12px;display:flex;gap:8px;flex-wrap:wrap"><button class="dbtn" data-act="refresh">重新检查</button><button class="dbtn" data-act="copy">复制诊断报告</button><button class="dbtn" data-act="copyMd">复制 Markdown 报告</button></div><div class="dsection">说明</div><div style="color:#64748b;font-size:12px">当前已接入 13 个模块诊断适配器：新标签页策略、百度搜索增强、登录辅助、AutoUnfold、网盘提取码助手、跳转优化、CSDN 体验优化、广告与弹窗清理、已访问链接统计、设置中心、链接点击路由、悬浮提示、置顶 / 置底。</div>`;
+                    return `<div class="dhero ${cls}"><div>${cls === 'err' ? '⊘' : (cls ? '⚠️' : '✅')}</div><div><b>${esc(title)}</b><small>${esc(location.hostname || '(空)')} · 版本 ${esc(typeof SCRIPT_VERSION !== 'undefined' ? SCRIPT_VERSION : '')} · 诊断内核 + 模块适配器</small></div></div><div class="dkpis"><div class="dkpi"><span>页面</span><b>${esc(location.hostname || '(空)')}</b></div><div class="dkpi"><span>结构化事件</span><b>${events.length}</b></div><div class="dkpi"><span>诊断模块 / 错误</span><b>${diag.length} / ${errors.length + adapterFail}</b></div></div><div class="dsection">健康分：${healthScore}</div><div class="dsection">模块诊断</div>${diagHtml || '<div class="dempty">暂无诊断适配器</div>'}<div class="dsection">错误分组</div>${errGroupHtml || '<div class="dempty">暂无错误记录</div>'}<div class="dsection">最近操作</div>${rows || '<div class="dempty">暂无诊断事件</div>'}<div style="margin-top:12px;display:flex;gap:8px;flex-wrap:wrap"><button class="dbtn" data-act="refresh">重新检查</button><button class="dbtn" data-act="copy">复制诊断报告</button><button class="dbtn" data-act="copyMd">复制 Markdown 报告</button></div><div class="dsection">说明</div><div style="color:#64748b;font-size:12px">当前已接入 13 个模块诊断适配器：新标签页策略、百度搜索增强、登录辅助、AutoUnfold、网盘提取码助手、跳转优化、CSDN 体验优化、广告与弹窗清理、已访问链接统计、设置中心、链接点击路由、悬浮提示、置顶 / 置底。</div>`;
                 }
                 function renderDebug(core, events) {
                     var kw = String(state.keyword || '').trim().toLowerCase();
@@ -9389,7 +9389,7 @@ try { DebugLogger.info('settingsPanelV2Open', { durationMs: Date.now() - __openN
                     top.setAttribute('role', 'button');
                     top.setAttribute('tabindex', '0');
                     top.setAttribute('aria-label', '返回顶部');
-                    top.innerHTML = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5"/><path d="m5 12 7-7 7 7"/></svg>';
+                    top.innerHTML = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 3h14"/><path d="M12 21V9"/><path d="m6 14 6-6 6 6"/></svg>';
                         '<svg t="1681901274619" viewBox="0 0 1024 1024" version="1.1" xmlns="http://www.w3.org/2000/svg" p-id="3044" width="22" height="22"><path d="M199.36 572.768a31.904 31.904 0 0 0 22.624-9.376l294.144-294.144 285.728 285.728a31.968 31.968 0 1 0 45.248-45.248l-308.352-308.352a32 32 0 0 0-45.28 0l-316.768 316.768a31.968 31.968 0 0 0 22.656 54.624z" p-id="3045" fill="#ffffff"></path><path d="M538.784 457.376a32 32 0 0 0-45.28 0l-316.768 316.768a31.968 31.968 0 1 0 45.248 45.248l294.144-294.144 285.728 285.728a31.968 31.968 0 1 0 45.248-45.248l-308.32-308.352z" p-id="3046" fill="#ffffff"></path></svg>';
 
                     const bottom = document.createElement('span');
@@ -9398,7 +9398,7 @@ try { DebugLogger.info('settingsPanelV2Open', { durationMs: Date.now() - __openN
                     bottom.setAttribute('role', 'button');
                     bottom.setAttribute('tabindex', '0');
                     bottom.setAttribute('aria-label', '返回底部');
-                    bottom.innerHTML = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14"/><path d="m19 12-7 7-7-7"/></svg>';
+                    bottom.innerHTML = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 21h14"/><path d="M12 3v12"/><path d="m6 10 6 6 6-6"/></svg>';
                         '<svg t="1681901383895" viewBox="0 0 1024 1024" version="1.1" xmlns="http://www.w3.org/2000/svg" p-id="4902" width="22" height="22"><path d="M493.504 558.144a31.904 31.904 0 0 0 45.28 0l308.352-308.352a31.968 31.968 0 1 0-45.248-45.248l-285.728 285.728-294.176-294.144a31.968 31.968 0 1 0-45.248 45.248l316.768 316.768z" p-id="4903" fill="#ffffff"></path><path d="M801.888 460.576l-285.728 285.728-294.144-294.144a31.968 31.968 0 1 0-45.248 45.248l316.768 316.768a31.904 31.904 0 0 0 45.28 0l308.352-308.352a32 32 0 1 0-45.28-45.248z" p-id="4904" fill="#ffffff"></path></svg>';
 
                     container.appendChild(top);
@@ -9565,7 +9565,7 @@ try { DebugLogger.info('settingsPanelV2Open', { durationMs: Date.now() - __openN
                     try { while (menuEl.firstChild) menuEl.removeChild(menuEl.firstChild); } catch (e0) { DebugLogger.silentError('showContextMenu', e0); }
                     const host = getCurrentHost();
                     menuEl.appendChild(createMenuItem('关闭按钮', '✕', hideScrollButtons));
-                    menuEl.appendChild(createMenuItem('忽略此网站', '⛔', ignoreCurrentSite));
+                    menuEl.appendChild(createMenuItem('忽略此网站', '⊘', ignoreCurrentSite));
 
                     const viewportWidth = Math.min(document.documentElement.clientWidth, window.innerWidth || 0);
                     const viewportHeight = Math.min(document.documentElement.clientHeight, window.innerHeight || 0);
@@ -13365,55 +13365,55 @@ upsertStyleText('newtab-pro-baidu-ai-expanded-style',
                 root.innerHTML =
                     '<button id="' + BAIDU_FLOAT_BTN_ID + '" type="button" aria-label="百度搜索设置">' +
                     '  <svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
-                    '    <path d="M4 7h10"/><path d="M18 7h2"/><circle cx="16" cy="7" r="2"/><path d="M4 17h2"/><path d="M10 17h10"/><circle cx="8" cy="17" r="2"/>' +
+                    '    <circle cx="11" cy="11" r="7"/><path d="m20 20-4.2-4.2"/>' +
                     '  </svg>' +
                     '</button>' +
                     '<div id="' + BAIDU_FLOAT_PANEL_ID + '">' +
                     '  <div class="ntp-baidu-item">' +
                     '    <div class="ntp-baidu-label">' +
-                    '      <span class="ntp-baidu-icon">☷</span><span>双列布局</span>' +
+                    '      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="7" height="16" rx="1.8"/><rect x="14" y="4" width="7" height="16" rx="1.8"/></svg><span>双列布局</span>' +
                     '    </div>' +
                     '    <div class="ntp-baidu-toggle" data-role="layout"></div>' +
                     '  </div>' +
                     '  <div class="ntp-baidu-separator"></div>' +
                     '  <div class="ntp-baidu-item">' +
                     '    <div class="ntp-baidu-label">' +
-                    '      <span class="ntp-baidu-icon">🎛</span><span>样式优化</span>' +
+                    '      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l1.7 4.3L18 9l-4.3 1.7L12 15l-1.7-4.3L6 9l4.3-1.7L12 3z"/><path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8L19 15z"/></svg><span>样式优化</span>' +
                     '    </div>' +
                     '    <div class="ntp-baidu-toggle" data-role="styleOptimize"></div>' +
                     '  </div>' +
                     '  <div class="ntp-baidu-separator"></div>' +
                     '  <div class="ntp-baidu-item">' +
                     '    <div class="ntp-baidu-label">' +
-                    '      <span class="ntp-baidu-icon">🧼</span><span>去广告</span>' +
+                    '      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l7 3v5.2c0 4.4-2.9 7.8-7 9.8-4.1-2-7-5.4-7-9.8V6l7-3z"/><path d="m9 12 2 2 4-4"/></svg><span>去广告</span>' +
                     '    </div>' +
                     '    <div class="ntp-baidu-toggle" data-role="cleanAds"></div>' +
                     '  </div>' +
                     '  <div class="ntp-baidu-separator"></div>' +
                     '  <div class="ntp-baidu-item">' +
                     '    <div class="ntp-baidu-label">' +
-                    '      <span class="ntp-baidu-icon">🤖</span><span>屏蔽AI回答</span>' +
+                    '      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="8" width="16" height="12" rx="3"/><path d="M12 8V4"/><circle cx="12" cy="3" r="1"/><path d="M9 13h.01M15 13h.01"/><path d="M9 16h6"/></svg><span>屏蔽AI回答</span>' +
                     '    </div>' +
                     '    <div class="ntp-baidu-toggle" data-role="ai"></div>' +
                     '  </div>' +
                     '  <div class="ntp-baidu-separator"></div>' +
                     '  <div class="ntp-baidu-item">' +
                     '    <div class="ntp-baidu-label">' +
-                    '      <span class="ntp-baidu-icon">⤵</span><span>自动展开</span>' +
+                    '      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m7 6 5 5 5-5"/><path d="m7 13 5 5 5-5"/></svg><span>自动展开</span>' +
                     '    </div>' +
                     '    <div class="ntp-baidu-toggle" data-role="autoExpand"></div>' +
                     '  </div>' +
                     '  <div class="ntp-baidu-separator"></div>' +
                     '  <div class="ntp-baidu-item">' +
                     '    <div class="ntp-baidu-label">' +
-                    '      <span class="ntp-baidu-icon">🌙</span><span>深色模式</span>' +
+                    '      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 15.2A8.5 8.5 0 0 1 8.8 4 8.5 8.5 0 1 0 20 15.2z"/></svg><span>深色模式</span>' +
                     '    </div>' +
                     '    <div class="ntp-baidu-toggle" data-role="dark"></div>' +
                     '  </div>' +
                     '  <div class="ntp-baidu-separator"></div>' +
                     '  <div class="ntp-baidu-item">' +
                     '    <div class="ntp-baidu-label">' +
-                    '      <span class="ntp-baidu-icon">📄</span><span>自动翻页</span>' +
+                    '      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 17 5-5-5-5"/><path d="m13 17 5-5-5-5"/></svg><span>自动翻页</span>' +
                     '    </div>' +
                     '    <div class="ntp-baidu-toggle" data-role="autoPage"></div>' +
                     '  </div>' +
@@ -14597,14 +14597,17 @@ upsertStyleText('newtab-pro-baidu-ai-expanded-style',
                         `.ntp-baidu-toggle.ntp-on{background:linear-gradient(135deg,#ff4d8d 0%,#ff7ac8 100%);border-color:rgba(255,110,175,1);box-shadow:inset 0 1px 3px rgba(15,23,42,.35),0 0 0 1px rgba(255,110,175,.45);}`,
                         `.ntp-baidu-toggle.ntp-on::after{transform:translateX(16px);box-shadow:0 2px 6px rgba(15,23,42,.4);}`,
                         `.ntp-baidu-separator{height:1px;margin:6px 0;background:linear-gradient(to right,transparent,rgba(255,110,175,.45),transparent);}`,
-                        `#${BAIDU_FLOAT_BTN_ID}{border-radius:14px !important;border:1px solid rgba(255,255,255,.22) !important;background:linear-gradient(135deg,#5b5ff0 0%,#8b5cf6 100%) !important;box-shadow:0 10px 24px rgba(91,95,240,.32),inset 0 1px 0 rgba(255,255,255,.18) !important;transition:transform .2s ease,box-shadow .2s ease,filter .2s ease !important;}`,
-                        `#${BAIDU_FLOAT_BTN_ID}:hover{transform:translateY(-1px) scale(1.05) !important;box-shadow:0 14px 30px rgba(91,95,240,.42),inset 0 1px 0 rgba(255,255,255,.22) !important;}`,
-                        `#${BAIDU_FLOAT_BTN_ID}:active{transform:scale(.97) !important;box-shadow:0 6px 14px rgba(91,95,240,.3) !important;}`,
+                        `#${BAIDU_FLOAT_BTN_ID}{border-radius:14px !important;border:1px solid rgba(255,255,255,.22) !important;background:linear-gradient(135deg,#3b82f6 0%,#6366f1 100%) !important;box-shadow:0 10px 24px rgba(59,130,246,.32),inset 0 1px 0 rgba(255,255,255,.18) !important;transition:transform .2s ease,box-shadow .2s ease,filter .2s ease !important;}`,
+                        `#${BAIDU_FLOAT_BTN_ID}:hover{transform:translateY(-1px) scale(1.05) !important;box-shadow:0 14px 30px rgba(59,130,246,.42),inset 0 1px 0 rgba(255,255,255,.22) !important;}`,
+                        `#${BAIDU_FLOAT_BTN_ID}:active{transform:scale(.97) !important;box-shadow:0 6px 14px rgba(59,130,246,.3) !important;}`,
                         `#${BAIDU_FLOAT_BTN_ID}:focus-visible{outline:2px solid #a5b4fc;outline-offset:2px;}`,
                         `#${BAIDU_FLOAT_PANEL_ID}{border-radius:18px !important;border-color:rgba(232,234,243,.96) !important;background:rgba(255,255,255,.96) !important;box-shadow:0 20px 44px rgba(23,31,64,.18),0 4px 12px rgba(23,31,64,.08) !important;color:#1b2233 !important;backdrop-filter:blur(16px) !important;-webkit-backdrop-filter:blur(16px) !important;}`,
                         `.ntp-baidu-label{color:#1b2233 !important;}`,
+                        `.ntp-baidu-icon{display:inline-flex;align-items:center;justify-content:center;width:20px;height:20px;color:#3b82f6;}`,
+                        `.ntp-baidu-icon svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;}`,
+                        `body.${BAIDU_DARK_BODY_CLASS} .ntp-baidu-icon{color:#93c5fd;}`,
                         `.ntp-baidu-toggle{border-color:#e1e5f2 !important;background:#e9ecf6 !important;box-shadow:inset 0 1px 2px rgba(23,31,64,.08) !important;}`,
-                        `.ntp-baidu-toggle.ntp-on{background:linear-gradient(135deg,#5b5ff0 0%,#8b5cf6 100%) !important;border-color:transparent !important;box-shadow:0 3px 8px rgba(91,95,240,.28) !important;}`,
+                        `.ntp-baidu-toggle.ntp-on{background:linear-gradient(135deg,#3b82f6 0%,#6366f1 100%) !important;border-color:transparent !important;box-shadow:0 3px 8px rgba(59,130,246,.28) !important;}`,
                         `.ntp-baidu-separator{background:#e8eaf3 !important;}`,
                         `body.${BAIDU_DARK_BODY_CLASS} #${BAIDU_FLOAT_PANEL_ID}{border-color:#272d43 !important;background:rgba(22,26,41,.97) !important;color:#eef1f9 !important;box-shadow:0 22px 48px rgba(0,0,0,.5) !important;}`,
                         `body.${BAIDU_DARK_BODY_CLASS} .ntp-baidu-label{color:#eef1f9 !important;}`,
