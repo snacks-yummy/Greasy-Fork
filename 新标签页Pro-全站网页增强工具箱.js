@@ -3,7 +3,7 @@
 // @namespace    https://github.com/snacks-yummy/Greasy-Fork
 // @supportURL   https://github.com/snacks-yummy/Greasy-Fork/issues
 // @homepageURL  https://github.com/snacks-yummy/Greasy-Fork
-// @version      1.13.145
+// @version      1.13.146
 // @author       零食怎么吃都不胖
 // @description  全站网页增强：新标签页打开/去重定向/短链还原/文本裸链转链接/网盘提取码识别填充/已访问变色统计/自动展开/通用登录遮挡/百度搜索增强（净化+深色+双列）/CSDN增强/广告与弹窗清理/登录辅助自动勾选/果核弹窗关闭/QQ邮箱VIP气泡清理/夸克弹窗关闭+广告引流屏蔽/百度网盘广告屏蔽/423down解锁弹窗屏蔽/置顶置底/设置面板与备份
 // @note         引用与致谢（参考脚本清单）：
@@ -1458,7 +1458,7 @@ let settingsPanelOpeningAt = 0;
             let smartRedirectAutoJumpDone = false;
 
             const SCRIPT_LABEL = '新标签页Pro·全站网页增强工具箱';
-const SCRIPT_VERSION = '1.13.145';
+const SCRIPT_VERSION = '1.13.146';
             const SCRIPT_INSTALL_URL = 'https://update.greasyfork.org/scripts/563215/%E6%96%B0%E6%A0%87%E7%AD%BE%E9%A1%B5Pro-%E5%85%A8%E7%AB%99%E7%BD%91%E9%A1%B5%E5%A2%9E%E5%BC%BA%E5%B7%A5%E5%85%B7%E7%AE%B1.user.js';
             const SCRIPT_INFO_URL = 'https://greasyfork.org/zh-CN/scripts/563215-%E6%96%B0%E6%A0%87%E7%AD%BE%E9%A1%B5pro-%E5%85%A8%E7%AB%99%E7%BD%91%E9%A1%B5%E5%A2%9E%E5%BC%BA%E5%B7%A5%E5%85%B7%E7%AE%B1';
             const SCRIPT_UPDATE_URL = (function() {
@@ -2763,7 +2763,8 @@ const SCRIPT_VERSION = '1.13.145';
                 const scope = resolveVisitedHistoryScope(currentSettings);
                 const key = buildVisitedHistoryKey(href, currentSettings, pageHost);
                 if (!key) return;
-                if (fromPageLoad && consumePendingVisitToken('v:' + key)) return;
+                const pendingToken = 'v:' + (normalizeVisitedHrefKey(href) || key);
+                if (fromPageLoad && consumePendingVisitToken(pendingToken)) return;
                 ensureVisitedLinkStateLoaded();
                 const now = Date.now();
                 const hadKey = VisitedLinkState.map.has(key);
@@ -2786,7 +2787,7 @@ const SCRIPT_VERSION = '1.13.145';
                     VisitedLinkState.sortedDirty = true;
                     VisitedLinkState.sortedEntries = null;
                 }
-                if (!fromPageLoad) addPendingVisitToken('v:' + key);
+                if (!fromPageLoad) addPendingVisitToken(pendingToken);
                 scheduleFlushVisitedLinkState();
             }
 
@@ -7946,15 +7947,23 @@ try { DebugLogger.info('settingsPanelV2Open', { durationMs: Date.now() - __openN
                 stopCopyCurrentUrlButton();
                 if (!active || !s || !s.copyUrlEnabled || s.copyUrlFabEnabled === false || !isTopWindow() || !document.body) return;
                 const pos = s.copyUrlFabPosition || 'br', posCss = (pos === 'bl' || pos === 'tl' ? 'left:16px;' : 'right:16px;') + (pos === 'tr' || pos === 'tl' ? 'top:16px;' : 'bottom:16px;'), modeText = s.copyUrlMode === 'raw' ? '原始 URL' : s.copyUrlMode === 'decodeChinese' ? '仅中文解码' : '已净化 + 中文解码';
-                const btn = document.createElement('button'); btn.id = 'npt-copy-url-fab'; btn.type = 'button'; btn.textContent = '📋 复制链接'; btn.title = '复制当前页链接（' + modeText + '）'; btn.setAttribute('aria-label', btn.title);
-                btn.style.cssText = 'position:fixed;' + posCss + 'z-index:2147483646;height:34px;padding:0 12px;border:0;border-radius:17px;background:linear-gradient(135deg,#6966ff,#37e2d3);color:#fff;font:600 12px/1 -apple-system,BlinkMacSystemFont,"Segoe UI","Microsoft YaHei",sans-serif;cursor:pointer;box-shadow:0 6px 18px rgba(56,120,180,.35);opacity:.93;';
+                const btn = document.createElement('button'); btn.id = 'npt-copy-url-fab'; btn.type = 'button'; btn.title = '复制当前页链接（' + modeText + '）'; btn.setAttribute('aria-label', btn.title);
+                const icon = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); icon.setAttribute('viewBox', '0 0 24 24'); icon.setAttribute('width', '16'); icon.setAttribute('height', '16'); icon.setAttribute('fill', 'none'); icon.setAttribute('stroke', 'currentColor'); icon.setAttribute('stroke-width', '2'); icon.setAttribute('stroke-linecap', 'round'); icon.setAttribute('stroke-linejoin', 'round'); icon.setAttribute('aria-hidden', 'true'); icon.style.flex = '0 0 16px';
+                const rect = document.createElementNS('http://www.w3.org/2000/svg', 'rect'); rect.setAttribute('x', '9'); rect.setAttribute('y', '9'); rect.setAttribute('width', '12'); rect.setAttribute('height', '12'); rect.setAttribute('rx', '2.5'); icon.appendChild(rect);
+                const path = document.createElementNS('http://www.w3.org/2000/svg', 'path'); path.setAttribute('d', 'M5 15V5a2 2 0 0 1 2-2h10'); icon.appendChild(path);
+                btn.appendChild(icon);
+                const labelEl = document.createElement('span'); labelEl.className = 'npt-copy-label'; labelEl.textContent = '复制链接'; btn.appendChild(labelEl);
+                btn.style.cssText = 'position:fixed;' + posCss + 'z-index:2147483646;display:flex;align-items:center;justify-content:center;gap:6px;height:36px;padding:0 14px 0 11px;border:1px solid rgba(255,255,255,.22);border-radius:999px;background:linear-gradient(135deg,#5b5ff0,#8b5cf6);color:#fff;font:650 12px/1 -apple-system,BlinkMacSystemFont,"Segoe UI","Microsoft YaHei",sans-serif;cursor:pointer;box-shadow:0 10px 24px rgba(91,95,240,.32),inset 0 1px 0 rgba(255,255,255,.18);opacity:.95;transition:transform .16s ease,box-shadow .16s ease,filter .16s ease;backdrop-filter:blur(12px);';
+                btn.addEventListener('mouseenter', function () { btn.style.transform = 'translateY(-1px) scale(1.03)'; btn.style.filter = 'brightness(1.06)'; btn.style.boxShadow = '0 14px 30px rgba(91,95,240,.42),inset 0 1px 0 rgba(255,255,255,.22)'; });
+                btn.addEventListener('mouseleave', function () { btn.style.transform = ''; btn.style.filter = ''; btn.style.boxShadow = '0 10px 24px rgba(91,95,240,.32),inset 0 1px 0 rgba(255,255,255,.18)'; });
+                const label = btn.querySelector('.npt-copy-label');
                 btn.addEventListener('click', function (ev) {
                     try { ev.preventDefault(); ev.stopPropagation(); } catch (e0) {}
                     Promise.resolve().then(() => copyTextToClipboard(getCopyPageUrlForCopy(s))).then((ok) => {
                         try { showPassiveTip(ok ? '📋 已复制当前页链接' : '复制失败，请检查浏览器权限'); } catch (e1) {}
-                        btn.textContent = ok ? '✓ 已复制' : '📋 复制失败';
+                        if (label) label.textContent = ok ? '✓ 已复制' : '复制失败';
                         try { if (CopyCurrentUrlHotkeyState.fabTimer) clearTimeout(CopyCurrentUrlHotkeyState.fabTimer); } catch (e2) {}
-                        CopyCurrentUrlHotkeyState.fabTimer = setTimeout(function () { btn.textContent = '📋 复制链接'; CopyCurrentUrlHotkeyState.fabTimer = 0; }, 1200);
+                        CopyCurrentUrlHotkeyState.fabTimer = setTimeout(function () { if (label) label.textContent = '复制链接'; CopyCurrentUrlHotkeyState.fabTimer = 0; }, 1200);
                     });
                 });
                 try { (document.body || document.documentElement).appendChild(btn); } catch (e3) {}
@@ -8584,7 +8593,6 @@ try { DebugLogger.info('settingsPanelV2Open', { durationMs: Date.now() - __openN
             const GO_TB_POS_KEY = 'gtb_pos';
             const GO_TB_POS_HOSTS_KEY = 'gtb_pos_hosts';
             const GO_TB_IGNORED_KEY = 'goTBIgnoredSites';
-            const GO_TB_ENHANCED_DRAG_SITES_KEY = 'goTBEnhancedDragSites';
             const GO_TB_STYLE_ID = 'goTopBottom-style';
 
             function readGoTBHostPos(host) {
@@ -8614,6 +8622,7 @@ try { DebugLogger.info('settingsPanelV2Open', { durationMs: Date.now() - __openN
                 giveUpLogged: false,
                 active: false,
             };
+            const GoTBFrameBridgeState = { installed: false, onMessage: null };
 
             // goTBGenericRuntimeScrollSpy：通用滚动容器采样（仅监听 scroll 事件 + 强节流）
             const GoTBGenericRuntimeScrollState = {
@@ -8844,7 +8853,39 @@ try { DebugLogger.info('settingsPanelV2Open', { durationMs: Date.now() - __openN
                 }
             }
 
-            function goTBScrollToTop() {
+            function broadcastGoTBScrollToChildFrames(dir) {
+                const msg = { source: 'newtab-pro-gotb', type: 'scroll', dir: dir === 'bottom' ? 'bottom' : 'top' };
+                try { const frames = window.frames; for (let i = 0; i < frames.length; i++) { try { frames[i].postMessage(msg, '*'); } catch (e) {} } } catch (e) {}
+            }
+            function shouldHandleGoTBFrameScroll() {
+                try {
+                    if ((window.innerWidth || 0) < 280 || (window.innerHeight || 0) < 180) return false;
+                    const se = document.scrollingElement || document.documentElement || document.body;
+                    if (se && (se.scrollHeight - se.clientHeight) > 120 && probeGoTBScrollability(se)) return true;
+                    const target = resolveGoTBScrollTarget(false);
+                    return Boolean(target && (target.scrollHeight - target.clientHeight) > 120);
+                } catch (e) { return false; }
+            }
+            function installGoTBFrameBridge() {
+                if (GoTBFrameBridgeState.installed || isTopWindow()) return;
+                const onMessage = function (e) {
+                    try {
+                        if (e.source !== window.parent) return;
+                        const d = e.data;
+                        if (!d || d.source !== 'newtab-pro-gotb' || d.type !== 'scroll') return;
+                        const dir = d.dir === 'bottom' ? 'bottom' : 'top';
+                        if (shouldHandleGoTBFrameScroll()) { if (dir === 'top') goTBScrollToTopLocal(); else goTBScrollToBottomLocal(); }
+                        broadcastGoTBScrollToChildFrames(dir);
+                    } catch (eMsg) { DebugLogger.silentError('goTBFrameMessage', eMsg); }
+                };
+                try { window.addEventListener('message', onMessage, false); GoTBFrameBridgeState.installed = true; GoTBFrameBridgeState.onMessage = onMessage; } catch (e) { DebugLogger.silentError('installGoTBFrameBridge', e); }
+            }
+            function uninstallGoTBFrameBridge() {
+                if (!GoTBFrameBridgeState.installed) return;
+                try { if (GoTBFrameBridgeState.onMessage) window.removeEventListener('message', GoTBFrameBridgeState.onMessage, false); } catch (e) {}
+                GoTBFrameBridgeState.onMessage = null; GoTBFrameBridgeState.installed = false;
+            }
+            function goTBScrollToTopLocal() {
                 // goTBGotopWindowFirst：置顶优先滚动 window/document，避免某些站点误选内部容器导致“只上移一点点”
                 const se = document.scrollingElement || document.documentElement || document.body;
                 const t = 0;
@@ -8882,7 +8923,7 @@ try { DebugLogger.info('settingsPanelV2Open', { durationMs: Date.now() - __openN
 
             }
 
-            function goTBScrollToBottom() {
+            function goTBScrollToBottomLocal() {
                 // 置底同样优先 window/document；避免曾被滚动过的次要内部容器抢占（如代码块/侧栏滚动）
                 const se0 = document.scrollingElement || document.documentElement || document.body;
                 let winDiff = 0;
@@ -8959,6 +9000,9 @@ try { DebugLogger.info('settingsPanelV2Open', { durationMs: Date.now() - __openN
                     }
                 } catch (e) { DebugLogger.silentError('catch', e); }
             }
+
+            function goTBScrollToTop() { goTBScrollToTopLocal(); broadcastGoTBScrollToChildFrames('top'); }
+            function goTBScrollToBottom() { goTBScrollToBottomLocal(); broadcastGoTBScrollToChildFrames('bottom'); }
 
             // goTBEnsureVisibleRect：若按钮容器完全离开视口（常见于视口变化/极端偏移/异常恢复），自动拉回到右下角安全位置
             function goTBEnsureVisibleRect(container) {
@@ -9219,14 +9263,6 @@ try { DebugLogger.info('settingsPanelV2Open', { durationMs: Date.now() - __openN
                 return merged;
             }
 
-            function readGoTBEnhancedDragSites() {
-                let list = getValue(GO_TB_ENHANCED_DRAG_SITES_KEY, []);
-                if (!Array.isArray(list)) list = [];
-                return list
-                    .map((x) => String(x || '').trim().toLowerCase())
-                    .filter(Boolean);
-            }
-
             function startGoTopBottomControls() {
                 // Task4：若当前 host 被 IGNORE_GOTB_KEY 禁用（含旧数据迁移），则停止且不注入
                 const __host0 = getCurrentHost();
@@ -9255,6 +9291,7 @@ try { DebugLogger.info('settingsPanelV2Open', { durationMs: Date.now() - __openN
                     stopGoTopBottomControls();
                 }
                 if (!isTopWindow()) {
+                    installGoTBFrameBridge();
                     DebugLogger.debug('goTBSkip', { reason: 'notTopWindow', url: location.href }, 'lifecycle');
                     return;
                 }
@@ -9283,8 +9320,7 @@ try { DebugLogger.info('settingsPanelV2Open', { durationMs: Date.now() - __openN
                     DebugLogger.info('goTBSkip', { reason: 'ignoredSite', host: currentHost, url: location.href }, 'lifecycle');
                     return;
                 }
-                const enhancedSites = readGoTBEnhancedDragSites();
-                const enhancedDrag = !!(currentHost && enhancedSites.indexOf(currentHost) !== -1);
+                const usePointerDrag = typeof window.PointerEvent !== 'undefined';
                 GoTBState.retryCount = 0;
                 GoTBState.giveUpLogged = false;
 
@@ -9302,7 +9338,17 @@ try { DebugLogger.info('settingsPanelV2Open', { durationMs: Date.now() - __openN
                         '#goTopBottom .t-btn{display:flex !important;justify-content:center !important;align-items:center !important;width:40px !important;height:40px !important;min-width:40px !important;min-height:40px !important;padding:0 !important;margin:0 !important;border:0 !important;outline:0 !important;cursor:pointer !important;color:#fff !important;border-radius:6px !important;background-image:linear-gradient(to top right,#6966ff,#37e2d3) !important;background-size:100% 100% !important;background-color:transparent !important;line-height:1 !important;text-decoration:none !important;user-select:none !important;touch-action:none !important;}' +
                         '#goTopBottom .t-btn svg{width:22px !important;height:22px !important;display:block !important;pointer-events:none !important;}' +
                         '#goTopBottom .t-btn path{pointer-events:none !important;}' +
-                        '#goTopBottom .bottom{opacity:1 !important;}';
+                        '#goTopBottom .bottom{opacity:1 !important;}' +
+                        '#goTopBottom{bottom:75px !important;right:15px !important;row-gap:8px !important;padding:6px !important;border:1px solid rgba(232,234,243,.95) !important;border-radius:18px !important;background:rgba(255,255,255,.94) !important;box-shadow:0 16px 36px rgba(23,31,64,.16),0 2px 6px rgba(23,31,64,.08) !important;backdrop-filter:blur(14px) !important;-webkit-backdrop-filter:blur(14px) !important;opacity:.96 !important;}' +
+                        '@media (prefers-color-scheme: dark){#goTopBottom{background:rgba(22,26,41,.94) !important;border-color:rgba(39,45,67,.95) !important;box-shadow:0 18px 40px rgba(0,0,0,.45) !important;}}' +
+                        '#goTopBottom .t-btn{width:40px !important;height:40px !important;border-radius:12px !important;border:1px solid rgba(255,255,255,.22) !important;background:linear-gradient(135deg,#5b5ff0,#8b5cf6) !important;box-shadow:0 6px 14px rgba(91,95,240,.28),inset 0 1px 0 rgba(255,255,255,.18) !important;transition:transform .16s ease,box-shadow .16s ease,filter .16s ease !important;opacity:.96 !important;}' +
+                        '#goTopBottom .t-btn:hover{transform:translateY(-1px) scale(1.03) !important;filter:brightness(1.06) !important;box-shadow:0 10px 20px rgba(91,95,240,.36),inset 0 1px 0 rgba(255,255,255,.22) !important;opacity:1 !important;}' +
+                        '#goTopBottom .t-btn:active{transform:scale(.97) !important;box-shadow:0 4px 10px rgba(91,95,240,.28) !important;}' +
+                        '#goTopBottom .t-btn:focus-visible{outline:2px solid #a5b4fc !important;outline-offset:2px !important;}' +
+                        '#gtb-context-menu{background:rgba(255,255,255,.96) !important;border:1px solid #e8eaf3 !important;border-radius:14px !important;box-shadow:0 16px 36px rgba(23,31,64,.18),0 2px 6px rgba(23,31,64,.08) !important;padding:6px !important;backdrop-filter:blur(14px) !important;-webkit-backdrop-filter:blur(14px) !important;}' +
+                        '#gtb-context-menu>div{border-radius:10px !important;margin:2px 0 !important;padding:8px 10px !important;color:#1b2233 !important;font:500 12.5px/1.25 -apple-system,BlinkMacSystemFont,"Segoe UI","Microsoft YaHei",sans-serif !important;}' +
+                        '#gtb-context-menu>div:hover{background-color:rgba(91,95,240,.08) !important;}' +
+                        '@media (prefers-color-scheme: dark){#gtb-context-menu{background:rgba(22,26,41,.97) !important;border-color:#272d43 !important;box-shadow:0 18px 40px rgba(0,0,0,.5) !important;}#gtb-context-menu>div{color:#eef1f9 !important;}#gtb-context-menu>div:hover{background-color:rgba(139,147,255,.14) !important;}}';
                     try { (document.head || document.documentElement || document.body).appendChild(style); } catch (e) { DebugLogger.silentError('createStyle', e); }
                 };
 
@@ -9343,7 +9389,7 @@ try { DebugLogger.info('settingsPanelV2Open', { durationMs: Date.now() - __openN
                     top.setAttribute('role', 'button');
                     top.setAttribute('tabindex', '0');
                     top.setAttribute('aria-label', '返回顶部');
-                    top.innerHTML =
+                    top.innerHTML = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5"/><path d="m5 12 7-7 7 7"/></svg>';
                         '<svg t="1681901274619" viewBox="0 0 1024 1024" version="1.1" xmlns="http://www.w3.org/2000/svg" p-id="3044" width="22" height="22"><path d="M199.36 572.768a31.904 31.904 0 0 0 22.624-9.376l294.144-294.144 285.728 285.728a31.968 31.968 0 1 0 45.248-45.248l-308.352-308.352a32 32 0 0 0-45.28 0l-316.768 316.768a31.968 31.968 0 0 0 22.656 54.624z" p-id="3045" fill="#ffffff"></path><path d="M538.784 457.376a32 32 0 0 0-45.28 0l-316.768 316.768a31.968 31.968 0 1 0 45.248 45.248l294.144-294.144 285.728 285.728a31.968 31.968 0 1 0 45.248-45.248l-308.32-308.352z" p-id="3046" fill="#ffffff"></path></svg>';
 
                     const bottom = document.createElement('span');
@@ -9352,7 +9398,7 @@ try { DebugLogger.info('settingsPanelV2Open', { durationMs: Date.now() - __openN
                     bottom.setAttribute('role', 'button');
                     bottom.setAttribute('tabindex', '0');
                     bottom.setAttribute('aria-label', '返回底部');
-                    bottom.innerHTML =
+                    bottom.innerHTML = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14"/><path d="m19 12-7 7-7-7"/></svg>';
                         '<svg t="1681901383895" viewBox="0 0 1024 1024" version="1.1" xmlns="http://www.w3.org/2000/svg" p-id="4902" width="22" height="22"><path d="M493.504 558.144a31.904 31.904 0 0 0 45.28 0l308.352-308.352a31.968 31.968 0 1 0-45.248-45.248l-285.728 285.728-294.176-294.144a31.968 31.968 0 1 0-45.248 45.248l316.768 316.768z" p-id="4903" fill="#ffffff"></path><path d="M801.888 460.576l-285.728 285.728-294.144-294.144a31.968 31.968 0 1 0-45.248 45.248l316.768 316.768a31.904 31.904 0 0 0 45.28 0l308.352-308.352a32 32 0 1 0-45.28-45.248z" p-id="4904" fill="#ffffff"></path></svg>';
 
                     container.appendChild(top);
@@ -9395,17 +9441,18 @@ try { DebugLogger.info('settingsPanelV2Open', { durationMs: Date.now() - __openN
                         setImportant(b, 'min-height', '40px');
                         setImportant(b, 'padding', '0');
                         setImportant(b, 'margin', '0');
-                        setImportant(b, 'border', '0');
+                        setImportant(b, 'border', '1px solid rgba(255,255,255,.22)');
                         setImportant(b, 'outline', '0');
-                        setImportant(b, 'border-radius', '6px');
-                        setImportant(b, 'background-image', 'linear-gradient(to top right,#6966ff,#37e2d3)');
+                        setImportant(b, 'border-radius', '12px');
+                        setImportant(b, 'background-image', 'linear-gradient(135deg,#5b5ff0,#8b5cf6)');
+                        setImportant(b, 'box-shadow', '0 6px 14px rgba(91,95,240,.28),inset 0 1px 0 rgba(255,255,255,.18)');
                         setImportant(b, 'background-size', '100% 100%');
                         setImportant(b, 'background-color', 'transparent');
                         try {
                             const svg = b.querySelector && b.querySelector('svg');
                             if (svg) {
-                                setImportant(svg, 'width', '22px');
-                                setImportant(svg, 'height', '22px');
+                                setImportant(svg, 'width', '20px');
+                                setImportant(svg, 'height', '20px');
                                 setImportant(svg, 'display', 'block');
                                 setImportant(svg, 'pointer-events', 'none');
                             }
@@ -9432,23 +9479,6 @@ try { DebugLogger.info('settingsPanelV2Open', { durationMs: Date.now() - __openN
                     if (!host) return hideScrollButtons();
                     try { if (!isHostIgnored(IGNORE_GOTB_KEY, host)) toggleIgnoreHost(IGNORE_GOTB_KEY, host); } catch (e) { DebugLogger.silentError('ignoreCurrentSite', e); }
                     hideScrollButtons();
-                };
-
-                const setEnhancedDragForCurrentSite = (enabled) => {
-                    const host = getCurrentHost();
-                    if (!host) return;
-                    let sites = readGoTBEnhancedDragSites();
-                    if (!Array.isArray(sites)) sites = [];
-                    const has = sites.includes(host);
-                    let next = sites.slice();
-                    if (enabled && !has) next.push(host);
-                    if (!enabled && has) next = next.filter((x) => x !== host);
-                    try { setValue(GO_TB_ENHANCED_DRAG_SITES_KEY, next); } catch (e) { DebugLogger.silentError('setEnhancedDragForCurrentSite', e); }
-                    hideMenu();
-                    TimerRegistry.setTimeout(() => {
-                        try { stopGoTopBottomControls(); } catch (e1) { DebugLogger.silentError('setEnhancedDragForCurrentSite', e1); }
-                        try { startGoTopBottomControls(); } catch (e2) { DebugLogger.silentError('setEnhancedDragForCurrentSite', e2); }
-                    }, 0);
                 };
 
                 const createMenuItem = (text, icon, onClick) => {
@@ -9534,15 +9564,8 @@ try { DebugLogger.info('settingsPanelV2Open', { durationMs: Date.now() - __openN
                     if (!menuEl) return;
                     try { while (menuEl.firstChild) menuEl.removeChild(menuEl.firstChild); } catch (e0) { DebugLogger.silentError('showContextMenu', e0); }
                     const host = getCurrentHost();
-                    const sites = readGoTBEnhancedDragSites();
-                    const isEnhanced = !!(host && sites.indexOf(host) !== -1);
                     menuEl.appendChild(createMenuItem('关闭按钮', '✕', hideScrollButtons));
                     menuEl.appendChild(createMenuItem('忽略此网站', '⛔', ignoreCurrentSite));
-                    menuEl.appendChild(
-                        isEnhanced
-                            ? createMenuItem('恢复普通拖拽', '↩', () => setEnhancedDragForCurrentSite(false))
-                            : createMenuItem('启用增强拖拽', '⚡', () => setEnhancedDragForCurrentSite(true))
-                    );
 
                     const viewportWidth = Math.min(document.documentElement.clientWidth, window.innerWidth || 0);
                     const viewportHeight = Math.min(document.documentElement.clientHeight, window.innerHeight || 0);
@@ -9574,6 +9597,7 @@ try { DebugLogger.info('settingsPanelV2Open', { durationMs: Date.now() - __openN
                 // 置顶/置底：使用 resolveGoTBScrollTarget，兼容 DeepSeek 等内部滚动容器
                 const smoothScrollTo = (top) => {
                     const t = Math.max(0, Number(top) || 0);
+                    try { broadcastGoTBScrollToChildFrames(t <= 0 ? 'top' : 'bottom'); } catch (eBF) {}
                     try {
                         const el = resolveGoTBScrollTarget(false);
                         if (el && typeof el.scrollTo === 'function') {
@@ -9704,9 +9728,9 @@ try { DebugLogger.info('settingsPanelV2Open', { durationMs: Date.now() - __openN
                     if (dragMoveBound) return;
                     try {
                         window.addEventListener('mousemove', onMouseMove, true);
-                        container.addEventListener('pointermove', onPointerMove, true);
-                        container.addEventListener('pointerup', onPointerUp, true);
-                        container.addEventListener('pointercancel', onPointerCancel, true);
+                        window.addEventListener('pointermove', onPointerMove, true);
+                        window.addEventListener('pointerup', onPointerUp, true);
+                        window.addEventListener('pointercancel', onPointerCancel, true);
                     } catch (e) { DebugLogger.silentError('bindDragMoveListeners', e); }
                     dragMoveBound = true;
                 };
@@ -9714,27 +9738,27 @@ try { DebugLogger.info('settingsPanelV2Open', { durationMs: Date.now() - __openN
                     if (!dragMoveBound) return;
                     try {
                         window.removeEventListener('mousemove', onMouseMove, true);
-                        container.removeEventListener('pointermove', onPointerMove, true);
-                        container.removeEventListener('pointerup', onPointerUp, true);
-                        container.removeEventListener('pointercancel', onPointerCancel, true);
+                        window.removeEventListener('pointermove', onPointerMove, true);
+                        window.removeEventListener('pointerup', onPointerUp, true);
+                        window.removeEventListener('pointercancel', onPointerCancel, true);
                     } catch (e) { DebugLogger.silentError('unbindDragMoveListeners', e); }
                     dragMoveBound = false;
+                };
+                const computeDragTarget = () => {
+                    const dx = latestX - startX, dy = latestY - startY;
+                    const vw = window.innerWidth || (document.documentElement && document.documentElement.clientWidth) || 0;
+                    const vh = window.innerHeight || (document.documentElement && document.documentElement.clientHeight) || 0;
+                    const maxLeft = vw ? Math.max(6, vw - dragW - 6) : null;
+                    const maxTop = vh ? Math.max(6, vh - dragH - 6) : null;
+                    return { left: maxLeft == null ? startLeft + dx : Math.max(6, Math.min(maxLeft, startLeft + dx)), top: maxTop == null ? startTop + dy : Math.max(6, Math.min(maxTop, startTop + dy)) };
                 };
                 const scheduleDragApply = () => {
                     if (dragRaf) return;
                     dragRaf = requestAnimationFrame(() => {
                         dragRaf = 0;
                         if (!dragging) return;
-                        const dx = latestX - startX;
-                        const dy = latestY - startY;
-                        const vw = window.innerWidth || (document.documentElement && document.documentElement.clientWidth) || 0;
-                        const vh = window.innerHeight || (document.documentElement && document.documentElement.clientHeight) || 0;
-                        const maxLeft = vw ? Math.max(6, vw - dragW - 6) : null;
-                        const maxTop = vh ? Math.max(6, vh - dragH - 6) : null;
-                        const nextLeft = maxLeft == null ? startLeft + dx : Math.max(6, Math.min(maxLeft, startLeft + dx));
-                        const nextTop = maxTop == null ? startTop + dy : Math.max(6, Math.min(maxTop, startTop + dy));
-                        setImportant(container, 'left', `${nextLeft}px`);
-                        setImportant(container, 'top', `${nextTop}px`);
+                        const target = computeDragTarget();
+                        try { container.style.setProperty('transform', `translate3d(${target.left - startLeft}px, ${target.top - startTop}px, 0)`, 'important'); } catch (eTR) { DebugLogger.silentError('dragTransform', eTR); }
                     });
                 };
                 const startDragAt = (x, y, pointerId, pointerType) => {
@@ -9780,6 +9804,7 @@ try { DebugLogger.info('settingsPanelV2Open', { durationMs: Date.now() - __openN
                     setImportant(container, 'right', 'auto');
                     setImportant(container, 'bottom', 'auto');
                     setImportant(container, 'position', 'fixed');
+                    try { container.style.setProperty('will-change', 'transform'); container.style.setProperty('transform', 'translate3d(0px, 0px, 0)', 'important'); } catch (eWC) {}
                     DebugLogger.debug('goTBDragDown', { x: startX, y: startY, left: startLeft, top: startTop, threshold: dragThreshold, pointerType: dragPointerType, t: Date.now() }, 'lifecycle');
                     try { if (ev && typeof ev.stopPropagation === 'function') ev.stopPropagation(); } catch (e3) { DebugLogger.silentError('stopPropagation', e3); }
                 };
@@ -9797,6 +9822,7 @@ try { DebugLogger.info('settingsPanelV2Open', { durationMs: Date.now() - __openN
                     try { if (activePointerId != null && container.releasePointerCapture) container.releasePointerCapture(activePointerId); } catch (e2) { DebugLogger.silentError('endDrag', e2); }
                     activePointerId = null;
                     unbindDragMoveListeners();
+                    try { container.style.removeProperty('will-change'); } catch (eWC2) {}
                     const dx = latestX - startX;
                     const dy = latestY - startY;
                     const dist = Math.sqrt(dx * dx + dy * dy);
@@ -9810,15 +9836,22 @@ try { DebugLogger.info('settingsPanelV2Open', { durationMs: Date.now() - __openN
                             setImportant(container, 'right', 'auto');
                             setImportant(container, 'bottom', 'auto');
                             setImportant(container, 'position', 'fixed');
+                            try { container.style.removeProperty('transform'); } catch (eTR2) {}
                             DebugLogger.debug('goTBDragClickLike', { dist, elapsed, threshold: dragThreshold, t: Date.now() }, 'lifecycle');
                         }
                         return;
                     }
                     lastDragEndTime = Date.now();
                     try {
-                        const rect = container.getBoundingClientRect();
-                        saveGoTBPos(rect.left, rect.top);
-                        DebugLogger.debug('goTBDragUp', { left: rect.left, top: rect.top, dist, elapsed, t: Date.now() }, 'lifecycle');
+                        const target = computeDragTarget();
+                        setImportant(container, 'left', `${target.left}px`);
+                        setImportant(container, 'top', `${target.top}px`);
+                        setImportant(container, 'right', 'auto');
+                        setImportant(container, 'bottom', 'auto');
+                        setImportant(container, 'position', 'fixed');
+                        try { container.style.removeProperty('transform'); } catch (eTR3) {}
+                        saveGoTBPos(target.left, target.top);
+                        DebugLogger.debug('goTBDragUp', { left: target.left, top: target.top, dist, elapsed, t: Date.now() }, 'lifecycle');
                     } catch (e3) { DebugLogger.silentError('now', e3); }
                     try { if (e && typeof e.stopPropagation === 'function') e.stopPropagation(); } catch (e4) { DebugLogger.silentError('stopPropagation', e4); }
                 };
@@ -9839,6 +9872,7 @@ try { DebugLogger.info('settingsPanelV2Open', { durationMs: Date.now() - __openN
                         beginDrag(e);
                     }
                     scheduleDragApply();
+                    try { if (moved && e) { e.preventDefault(); e.stopPropagation(); } } catch (eMM) {}
                 };
                 const onPointerMove = (e) => {
                     if (!dragging && !dragArmed) return;
@@ -9854,7 +9888,7 @@ try { DebugLogger.info('settingsPanelV2Open', { durationMs: Date.now() - __openN
                         beginDrag(e);
                     }
                     scheduleDragApply();
-                    try { if (moved) e.preventDefault(); } catch (e2) { DebugLogger.silentError('onPointerMove', e2); }
+                    try { if (moved) { e.preventDefault(); e.stopPropagation(); } } catch (e2) { DebugLogger.silentError('onPointerMove', e2); }
                 };
                 const onPointerUp = (e) => {
                     if (!e) return endDrag(e);
@@ -9893,7 +9927,8 @@ try { DebugLogger.info('settingsPanelV2Open', { durationMs: Date.now() - __openN
                 };
                 const onPointerDown = (e) => {
                     if (!e || e.button !== 0) return;
-                    if (!enhancedDrag && e.pointerType !== 'touch' && e.pointerType !== 'pen') return;
+                    if (!usePointerDrag && e.pointerType !== 'touch' && e.pointerType !== 'pen') return;
+                    try { e.stopPropagation(); } catch (ePD) {}
                     lastPointerDownAt = Date.now();
                     goTBPendingClickAt = lastPointerDownAt;
                     goTBPendingClickPointerId = e.pointerId;
@@ -10008,7 +10043,7 @@ try { DebugLogger.info('settingsPanelV2Open', { durationMs: Date.now() - __openN
                 container.addEventListener('click', onContainerClick, true);
                 container.addEventListener('keydown', onContainerKeyDown, true);
                 container.addEventListener('pointerdown', onPointerDown, true);
-                if (enhancedDrag) {
+                if (usePointerDrag) {
                     container.addEventListener('mousedown', onMouseDown, true);
                     window.addEventListener('mouseup', onUp, true);
                 } else {
@@ -10125,6 +10160,7 @@ try { DebugLogger.info('settingsPanelV2Open', { durationMs: Date.now() - __openN
              */
             function stopGoTopBottomControls() {
                 GoTBState.active = false;
+                uninstallGoTBFrameBridge();
                 if (!GoTBState.stop) return;
                 try { GoTBState.stop(); } catch (e) { DebugLogger.silentError('stopGoTopBottomControls', e); }
                 GoTBState.stop = null;
@@ -13328,8 +13364,8 @@ upsertStyleText('newtab-pro-baidu-ai-expanded-style',
                 root.id = BAIDU_FLOAT_ROOT_ID;
                 root.innerHTML =
                     '<button id="' + BAIDU_FLOAT_BTN_ID + '" type="button" aria-label="百度搜索设置">' +
-                    '  <svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">' +
-                    '    <path d="M12 8.5A3.5 3.5 0 1 0 12 15.5 3.5 3.5 0 0 0 12 8.5zm0-6.5a1 1 0 0 1 .98.8l.38 2.06a7.07 7.07 0 0 1 1.73 1l2.02-.78a1 1 0 0 1 1.2.45l1.5 2.6a1 1 0 0 1-.22 1.25l-1.64 1.32a6.9 6.9 0 0 1 0 2l1.64 1.32a1 1 0 0 1 .22 1.25l-1.5 2.6a1 1 0 0 1-1.2.45l-2.02-.78a7.07 7.07 0 0 1-1.73 1l-.38 2.06A1 1 0 0 1 12 24h-3a1 1 0 0 1-.98-.8l-.38-2.06a7.07 7.07 0 0 1-1.73-1l-2.02.78a1 1 0 0 1-1.2-.45l-1.5-2.6a1 1 0 0 1 .22-1.25L2.06 14a6.9 6.9 0 0 1 0-2L.42 10.68a1 1 0 0 1-.22-1.25l1.5-2.6a1 1 0 0 1 1.2-.45l2.02.78a7.07 7.07 0 0 1 1.73-1L8.02 2.8A1 1 0 0 1 9 2h3z" />' +
+                    '  <svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
+                    '    <path d="M4 7h10"/><path d="M18 7h2"/><circle cx="16" cy="7" r="2"/><path d="M4 17h2"/><path d="M10 17h10"/><circle cx="8" cy="17" r="2"/>' +
                     '  </svg>' +
                     '</button>' +
                     '<div id="' + BAIDU_FLOAT_PANEL_ID + '">' +
@@ -14561,6 +14597,23 @@ upsertStyleText('newtab-pro-baidu-ai-expanded-style',
                         `.ntp-baidu-toggle.ntp-on{background:linear-gradient(135deg,#ff4d8d 0%,#ff7ac8 100%);border-color:rgba(255,110,175,1);box-shadow:inset 0 1px 3px rgba(15,23,42,.35),0 0 0 1px rgba(255,110,175,.45);}`,
                         `.ntp-baidu-toggle.ntp-on::after{transform:translateX(16px);box-shadow:0 2px 6px rgba(15,23,42,.4);}`,
                         `.ntp-baidu-separator{height:1px;margin:6px 0;background:linear-gradient(to right,transparent,rgba(255,110,175,.45),transparent);}`,
+                        `#${BAIDU_FLOAT_BTN_ID}{border-radius:14px !important;border:1px solid rgba(255,255,255,.22) !important;background:linear-gradient(135deg,#5b5ff0 0%,#8b5cf6 100%) !important;box-shadow:0 10px 24px rgba(91,95,240,.32),inset 0 1px 0 rgba(255,255,255,.18) !important;transition:transform .2s ease,box-shadow .2s ease,filter .2s ease !important;}`,
+                        `#${BAIDU_FLOAT_BTN_ID}:hover{transform:translateY(-1px) scale(1.05) !important;box-shadow:0 14px 30px rgba(91,95,240,.42),inset 0 1px 0 rgba(255,255,255,.22) !important;}`,
+                        `#${BAIDU_FLOAT_BTN_ID}:active{transform:scale(.97) !important;box-shadow:0 6px 14px rgba(91,95,240,.3) !important;}`,
+                        `#${BAIDU_FLOAT_BTN_ID}:focus-visible{outline:2px solid #a5b4fc;outline-offset:2px;}`,
+                        `#${BAIDU_FLOAT_PANEL_ID}{border-radius:18px !important;border-color:rgba(232,234,243,.96) !important;background:rgba(255,255,255,.96) !important;box-shadow:0 20px 44px rgba(23,31,64,.18),0 4px 12px rgba(23,31,64,.08) !important;color:#1b2233 !important;backdrop-filter:blur(16px) !important;-webkit-backdrop-filter:blur(16px) !important;}`,
+                        `.ntp-baidu-label{color:#1b2233 !important;}`,
+                        `.ntp-baidu-toggle{border-color:#e1e5f2 !important;background:#e9ecf6 !important;box-shadow:inset 0 1px 2px rgba(23,31,64,.08) !important;}`,
+                        `.ntp-baidu-toggle.ntp-on{background:linear-gradient(135deg,#5b5ff0 0%,#8b5cf6 100%) !important;border-color:transparent !important;box-shadow:0 3px 8px rgba(91,95,240,.28) !important;}`,
+                        `.ntp-baidu-separator{background:#e8eaf3 !important;}`,
+                        `body.${BAIDU_DARK_BODY_CLASS} #${BAIDU_FLOAT_PANEL_ID}{border-color:#272d43 !important;background:rgba(22,26,41,.97) !important;color:#eef1f9 !important;box-shadow:0 22px 48px rgba(0,0,0,.5) !important;}`,
+                        `body.${BAIDU_DARK_BODY_CLASS} .ntp-baidu-label{color:#eef1f9 !important;}`,
+                        `body.${BAIDU_DARK_BODY_CLASS} .ntp-baidu-toggle{border-color:#272d43 !important;background:#1b2032 !important;}`,
+                        `body.${BAIDU_DARK_BODY_CLASS} .ntp-baidu-toggle::after{background:#f8fafc !important;}`,
+                        `body.${BAIDU_DARK_BODY_CLASS} .ntp-baidu-separator{background:#272d43 !important;}`,
+                        `#${BAIDU_FLOAT_BTN_ID} svg{fill:none !important;stroke:currentColor !important;stroke-width:2 !important;stroke-linecap:round !important;stroke-linejoin:round !important;filter:none !important;width:20px !important;height:20px !important;}`,
+                        `.ntp-auto-page-indicator{background:rgba(255,255,255,.96) !important;color:#1b2233 !important;border:1px solid #e8eaf3 !important;box-shadow:0 16px 36px rgba(23,31,64,.18),0 2px 6px rgba(23,31,64,.08) !important;backdrop-filter:blur(14px) !important;-webkit-backdrop-filter:blur(14px) !important;border-radius:999px !important;padding:9px 16px !important;font:600 12.5px/1.2 -apple-system,BlinkMacSystemFont,"Segoe UI","Microsoft YaHei",sans-serif !important;}`,
+                        `body.${BAIDU_DARK_BODY_CLASS} .ntp-auto-page-indicator{background:rgba(22,26,41,.97) !important;color:#eef1f9 !important;border-color:#272d43 !important;box-shadow:0 18px 40px rgba(0,0,0,.5) !important;}`,
                         `#content_left div[class*="_content-border_"]{border:0 !important;box-shadow:none !important;outline:0 !important;}`,
                         `#content_left div[class*="_border-layer_"]{display:none !important;}`,
                         `#content_left .cosc-card-content-border{border:0 !important;box-shadow:none !important;background:transparent !important;}`,
@@ -15815,28 +15868,22 @@ function startQqLoginAgreementAutoCheck() {
     const tryCheck = () => {
         if (done) return;
         try {
-            try {
-                if (typeof unsafeWindow !== 'undefined' && unsafeWindow && typeof unsafeWindow.eval === 'function') {
-                    const pageState = unsafeWindow.eval('(function(){var label=document.querySelector(".password-login-panel__agreement");if(!label)return 0;var cb=label.querySelector("input.q-checkbox__input");if(!cb)return 0;if(cb.getAttribute("aria-checked")==="true")return 2;return 1;})()');
-                    if (pageState === 2) {
-                        done = true;
-                        cleanup();
-                        return;
-                    }
-                    if (pageState === 1) {
-                        if (!agreementSeenAt) agreementSeenAt = Date.now();
-                        if (Date.now() - agreementSeenAt >= 500) {
-                            unsafeWindow.eval('(function(){var cb=document.querySelector(".password-login-panel__agreement input.q-checkbox__input");if(cb&&cb.getAttribute("aria-checked")!=="true")cb.click();})()');
-                            if (!hintShown) {
-                                hintShown = true;
-                                showPassiveTip('\uD83D\uDD11 \u5df2\u81ea\u52a8\u52fe\u9009\u201c\u5df2\u9605\u8bfb\u5e76\u540c\u610f\u201d\u534f\u8bae');
-                            }
-                        }
-                    }
-                    if (pageState === 0 || pageState === 1) return;
-                }
-            } catch (ePage) { DebugLogger.silentError('qqLoginAgreementPageScope', ePage); }
             const qqDoc = getQqFrameDocument();
+            const label = document.querySelector('.password-login-panel__agreement') || (qqDoc && qqDoc.querySelector('.password-login-panel__agreement'));
+            const agreeCb = label ? label.querySelector('input.q-checkbox__input, input[type="checkbox"]') : null;
+            if (agreeCb) {
+                if (agreeCb.getAttribute('aria-checked') === 'true' || agreeCb.checked === true) { done = true; cleanup(); return; }
+                if (!agreementSeenAt) agreementSeenAt = Date.now();
+                if (Date.now() - agreementSeenAt >= 500) {
+                    if (agreeCb.getAttribute('aria-checked') !== 'true') agreeCb.click();
+                    if (!hintShown) {
+                        hintShown = true;
+                        showPassiveTip('🔑 已自动勾选“已阅读并同意”协议');
+                    }
+                }
+                return;
+            }
+
             const cb = qqDoc.querySelector('.password-login-panel__agreement input[type="checkbox"], .password-login-panel__agreement .q-checkbox__input');
             if (cb) {
                 const checked = cb.tagName === 'INPUT' ? Boolean(cb.checked) : cb.getAttribute('aria-checked') === 'true';
@@ -19192,15 +19239,6 @@ State.ghxiAutoLoginStop = () => { submitted = true; scope.release(); };
                 lastY: 0,
             };
 
-            const DOMAIN_VISIT_COUNT_LS_KEY = `${STORAGE_PREFIX}domainVisitCounts`;
-            const DomainVisitCountState = {
-                domain: '',
-                count: 0,
-                ready: false,
-                scheduled: false,
-            };
-            let hoverGreasyForkVisitStatsEnabled = false;
-
             function getDomainVisitCountLevel(countRaw) {
                 const c = Number(countRaw || 0);
                 if (!Number.isFinite(c) || c <= 0) return 1;
@@ -19234,54 +19272,6 @@ State.ghxiAutoLoginStop = () => { submitted = true; scope.release(); };
                 const count = getHoverTipVisitCountForUrl(appliedUrl, (typeof settings !== 'undefined' && settings) ? settings : Services.settings.current());
                 const safe = Number.isFinite(count) ? Math.max(0, Math.floor(count)) : 0;
                 try { el.textContent = String(safe); el.setAttribute('data-level', String(getDomainVisitCountLevel(safe))); } catch (e2) { DebugLogger.silentError('updateHoverTipVisitCountUI', e2); }
-            }
-
-            function scheduleIncrementCurrentDomainVisitCount() {
-                if (!isTopWindow()) return;
-                if (DomainVisitCountState.scheduled) return;
-                DomainVisitCountState.scheduled = true;
-                scheduleIdleRafTimeout(
-                    'domainVisitCountInc',
-                    () => {
-                        const domain = getCurrentHost();
-                        DomainVisitCountState.domain = domain;
-                        if (!domain) {
-                            DomainVisitCountState.count = 0;
-                            DomainVisitCountState.ready = true;
-                            updateHoverTipVisitCountUI();
-                            return;
-                        }
-                        let map = null;
-                        try {
-                            let raw = localStorage.getItem(DOMAIN_VISIT_COUNT_LS_KEY);
-                            if (raw == null) {
-                                const legacy = localStorage.getItem('domainVisitCounts');
-                                if (legacy != null) {
-                                    raw = legacy;
-                                    try {
-                                        localStorage.setItem(DOMAIN_VISIT_COUNT_LS_KEY, legacy);
-                                        localStorage.removeItem('domainVisitCounts');
-                                    } catch (e0) { DebugLogger.silentError('removeItem', e0); }
-                                }
-                            }
-                            map = raw ? safeJsonParse(raw, null) : null;
-                        } catch (e) {
-                            map = null;
-                        }
-                        if (!map || typeof map !== 'object' || Array.isArray(map)) map = {};
-                        let cur = Number(map[domain] || 0);
-                        if (!Number.isFinite(cur) || cur < 0) cur = 0;
-                        const next = Math.min(2147483647, Math.floor(cur) + 1);
-                        map[domain] = next;
-                        try { localStorage.setItem(DOMAIN_VISIT_COUNT_LS_KEY, JSON.stringify(map)); } catch (e2) { DebugLogger.silentError('setItem', e2); }
-                        DomainVisitCountState.count = next;
-                        DomainVisitCountState.ready = true;
-                        updateHoverTipVisitCountUI();
-                    },
-                    1200,
-                    true,
-                    50
-                );
             }
 
             function isProbablyHttpUrlText(text) {
@@ -19641,7 +19631,6 @@ State.ghxiAutoLoginStop = () => { submitted = true; scope.release(); };
 
             function applyHoverTitleEnhancer(runtimeShouldActive, currentSettings) {
                 const s = currentSettings && typeof currentSettings === 'object' ? currentSettings : settings;
-                hoverGreasyForkVisitStatsEnabled = Boolean(runtimeShouldActive) && Boolean(s && s.greasyForkVisitStatsEnabled);
                 const enabledNetdisk = Boolean(runtimeShouldActive) && Boolean(s && s.netdiskHoverRealUrlEnabled);
                 const enabledTextLink = Boolean(runtimeShouldActive) && Boolean(s && s.textLinkHoverFullUrlEnabled);
                 if (matchHostList(location.hostname, 'boc.cn')) return stopHoverTitleEnhancer();
@@ -19676,7 +19665,6 @@ State.ghxiAutoLoginStop = () => { submitted = true; scope.release(); };
                 let pendingAnchor = null;
                 let anchorAliveTimer = 0;
 
-                scheduleIncrementCurrentDomainVisitCount();
 
                 const cacheGet = (k) => {
                     const key = String(k || '');
@@ -20802,7 +20790,7 @@ State.ghxiAutoLoginStop = () => { submitted = true; scope.release(); };
                         const runtimeActive = Boolean(ctx && ctx.runtimeShouldActive);
                         const host = getCurrentHost();
                         const ignored = Boolean(host && Services.ignore.isIgnored(IGNORE_SITE_ENHANCE_KEY, host));
-                        if (ctx && (ctx.excluded || ignored)) { if (runtimeActive) { hoverGreasyForkVisitStatsEnabled = Boolean(s && s.greasyForkVisitStatsEnabled); } stopHoverTitleEnhancer(); return; }
+                        if (ctx && (ctx.excluded || ignored)) { stopHoverTitleEnhancer(); return; }
                         applyHoverTitleEnhancer(runtimeActive && Boolean(s.netdiskHoverRealUrlEnabled || s.textLinkHoverFullUrlEnabled), s);
                     },
                     stop: () => stopHoverTitleEnhancer(),
@@ -23578,12 +23566,14 @@ ModuleRegistry.define({ id: '423down-auto-login', name: '423down 自动登录', 
                         position: fixed;
                         z-index: 2147483645;
                         max-width: min(320px, 80vw);
-                        padding: 6px 10px;
-                        border-radius: 8px;
-                        border: 1px solid rgba(15,23,42,.22);
-                        background: rgba(15,23,42,.96);
-                        color: #e5e7eb;
-                        box-shadow: 0 12px 32px rgba(15,23,42,.55);
+                        padding: 10px 13px;
+                        border-radius: 14px;
+                        border: 1px solid #e8eaf3;
+                        background: rgba(255,255,255,.97);
+                        color: #1b2233;
+                        box-shadow: 0 16px 36px rgba(23,31,64,.18), 0 2px 6px rgba(23,31,64,.08);
+                        backdrop-filter: blur(14px);
+                        -webkit-backdrop-filter: blur(14px);
                         font-size: 12px;
                         line-height: 1.45;
                         font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
@@ -23599,12 +23589,18 @@ ModuleRegistry.define({ id: '423down-auto-login', name: '423down 自动登录', 
                         transform: translate(-50%, 0);
                     }
                     .newtab-open-links-tooltip__title {
-                        font-weight: 600;
-                        margin-bottom: 2px;
+                        font-weight: 700;
+                        margin-bottom: 3px;
+                        letter-spacing: .01em;
                     }
                     .newtab-open-links-tooltip__desc {
-                        font-size: 11px;
-                        opacity: .9;
+                        font-size: 11.5px;
+                        color: #6f7890;
+                        opacity: 1;
+                    }
+                    @media (prefers-color-scheme: dark) {
+                        .newtab-open-links-tooltip { background: rgba(22,26,41,.97); color: #eef1f9; border-color: #272d43; box-shadow: 0 18px 40px rgba(0,0,0,.5); }
+                        .newtab-open-links-tooltip__desc { color: #98a2ba; }
                     }
                     @media (max-width: 600px) {
                         .newtab-open-links-tooltip {
