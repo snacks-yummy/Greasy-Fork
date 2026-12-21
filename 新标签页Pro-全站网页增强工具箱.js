@@ -3,7 +3,7 @@
 // @namespace    https://github.com/snacks-yummy/Greasy-Fork
 // @supportURL   https://github.com/snacks-yummy/Greasy-Fork/issues
 // @homepageURL  https://github.com/snacks-yummy/Greasy-Fork
-// @version      1.13.143
+// @version      1.13.144
 // @author       零食怎么吃都不胖
 // @description  全站网页增强：新标签页打开/去重定向/短链还原/文本裸链转链接/网盘提取码识别填充/已访问变色统计/自动展开/通用登录遮挡/百度搜索增强（净化+深色+双列）/CSDN增强/广告与弹窗清理/登录辅助自动勾选/果核弹窗关闭/QQ邮箱VIP气泡清理/夸克弹窗关闭+广告引流屏蔽/百度网盘广告屏蔽/423down解锁弹窗屏蔽/置顶置底/设置面板与备份
 // @note         引用与致谢（参考脚本清单）：
@@ -1458,7 +1458,7 @@ let settingsPanelOpeningAt = 0;
             let smartRedirectAutoJumpDone = false;
 
             const SCRIPT_LABEL = '新标签页Pro·全站网页增强工具箱';
-const SCRIPT_VERSION = '1.13.143';
+const SCRIPT_VERSION = '1.13.144';
             const SCRIPT_INSTALL_URL = 'https://update.greasyfork.org/scripts/563215/%E6%96%B0%E6%A0%87%E7%AD%BE%E9%A1%B5Pro-%E5%85%A8%E7%AB%99%E7%BD%91%E9%A1%B5%E5%A2%9E%E5%BC%BA%E5%B7%A5%E5%85%B7%E7%AE%B1.user.js';
             const SCRIPT_INFO_URL = 'https://greasyfork.org/zh-CN/scripts/563215-%E6%96%B0%E6%A0%87%E7%AD%BE%E9%A1%B5pro-%E5%85%A8%E7%AB%99%E7%BD%91%E9%A1%B5%E5%A2%9E%E5%BC%BA%E5%B7%A5%E5%85%B7%E7%AE%B1';
             const SCRIPT_UPDATE_URL = (function() {
@@ -19148,7 +19148,6 @@ State.ghxiAutoLoginStop = () => { submitted = true; scope.release(); };
                 badge: null,
                 host: null,
                 url: null,
-                copy: null,
                 visitCount: null,
                 appliedUrl: '',
                 visible: false,
@@ -19181,21 +19180,16 @@ State.ghxiAutoLoginStop = () => { submitted = true; scope.release(); };
                 const el = HoverTipState.visitCount;
                 if (!el) return;
                 const appliedUrl = String(HoverTipState.appliedUrl || '').trim();
-                if (hoverGreasyForkVisitStatsEnabled && appliedUrl && appliedUrl.indexOf('greasyfork.org') !== -1) {
-                    const id = extractGreasyForkScriptId(appliedUrl);
-                    if (id) {
-                        const c = getGreasyForkScriptVisitCountByUrl(appliedUrl);
-                        const count = c == null ? 0 : Number(c || 0);
-                        const safe = Number.isFinite(count) ? Math.max(0, Math.floor(count)) : 0;
-                        try { el.textContent = String(safe); } catch (e) { DebugLogger.silentError('updateHoverTipVisitCountUI', e); }
-                        try { el.setAttribute('data-level', String(getDomainVisitCountLevel(safe))); } catch (e2) { DebugLogger.silentError('updateHoverTipVisitCountUI', e2); }
-                        return;
+                let count = 0;
+                try {
+                    if (appliedUrl) {
+                        ensureVisitedLinkStateLoaded();
+                        const key = buildVisitedHistoryKey(appliedUrl, (typeof settings !== 'undefined' && settings) ? settings : Services.settings.current(), getCurrentHost());
+                        count = key ? Number(VisitedLinkState.counts.get(key) || 0) : 0;
                     }
-                }
-                const ready = DomainVisitCountState.ready;
-                const count = ready ? Number(DomainVisitCountState.count || 0) : 0;
-                try { el.textContent = ready ? String(Math.max(0, Math.floor(count))) : '...'; } catch (e) { DebugLogger.silentError('updateHoverTipVisitCountUI', e); }
-                try { el.setAttribute('data-level', ready ? String(getDomainVisitCountLevel(count)) : '0'); } catch (e2) { DebugLogger.silentError('setAttribute', e2); }
+                } catch (e) { count = 0; }
+                const safe = Number.isFinite(count) ? Math.max(0, Math.floor(count)) : 0;
+                try { el.textContent = String(safe); el.setAttribute('data-level', String(getDomainVisitCountLevel(safe))); } catch (e2) { DebugLogger.silentError('updateHoverTipVisitCountUI', e2); }
             }
 
             function scheduleIncrementCurrentDomainVisitCount() {
@@ -19347,14 +19341,9 @@ State.ghxiAutoLoginStop = () => { submitted = true; scope.release(); };
                     const badge = document.createElement('span'); badge.className = 'nphBadge';
                     const host = document.createElement('span'); host.className = 'nphHost';
                     row.appendChild(badge); row.appendChild(host);
-                    const btnStyle = 'flex:0 0 auto;padding:2px 8px;border-radius:6px;border:1px solid rgba(255,255,255,.25);background:rgba(255,255,255,.08);color:inherit;font:inherit;cursor:pointer;text-decoration:none;line-height:1.35;margin-left:auto;';
-                    const copy = document.createElement('button');
-                    copy.type = 'button'; copy.className = 'nphCopy'; copy.textContent = '复制链接'; copy.style.cssText = btnStyle;
-                    copy.addEventListener('click', function (ev) { try { ev.preventDefault(); ev.stopPropagation(); } catch (e0) {} copyHoverTipUrl(); });
-                    row.appendChild(copy);
                     const url = document.createElement('div'); url.className = 'nphUrl';
                     const meta = document.createElement('div'); meta.className = 'nphMetaRow';
-                    const metaLabel = document.createElement('span'); metaLabel.className = 'nphMetaLabel'; metaLabel.textContent = '访问次数';
+                    const metaLabel = document.createElement('span'); metaLabel.className = 'nphMetaLabel'; metaLabel.textContent = '本链接访问次数';
                     const visit = document.createElement('span'); visit.className = 'nphVisitCount'; visit.textContent = '0'; visit.setAttribute('data-level', '0');
                     meta.appendChild(metaLabel); meta.appendChild(visit); tip.appendChild(row); tip.appendChild(url); tip.appendChild(meta); root.appendChild(tip);
                 }
@@ -19368,20 +19357,10 @@ State.ghxiAutoLoginStop = () => { submitted = true; scope.release(); };
                 HoverTipState.badge = tip.querySelector('.nphBadge');
                 HoverTipState.host = tip.querySelector('.nphHost');
                 HoverTipState.url = tip.querySelector('.nphUrl');
-                HoverTipState.copy = tip.querySelector('.nphCopy');
                 HoverTipState.visitCount = tip.querySelector('.nphVisitCount');
                 return root;
             }
 
-            function copyHoverTipUrl() {
-                const url = String((typeof HoverTipState !== 'undefined' && HoverTipState.appliedUrl) || '').trim();
-                if (!url) return;
-                let ok = false;
-                try { if (typeof GM_setClipboard === 'function') { GM_setClipboard(url); ok = true; } } catch (e0) {}
-                try { if (!ok && navigator.clipboard && typeof navigator.clipboard.writeText === 'function') { navigator.clipboard.writeText(url).catch(function () {}); ok = true; } } catch (e1) {}
-                if (!ok) { try { const ta = document.createElement('textarea'); ta.value = url; ta.style.cssText = 'position:fixed;left:-9999px;top:0;opacity:0'; (document.body || document.documentElement).appendChild(ta); ta.select(); document.execCommand('copy'); ta.remove(); } catch (e2) { DebugLogger.silentError('copyHoverTipUrl', e2); } }
-                try { if (HoverTipState.copy) { HoverTipState.copy.textContent = '已复制'; setTimeout(function () { if (HoverTipState.copy) HoverTipState.copy.textContent = '复制链接'; }, 1200); } } catch (e3) {}
-            }
 
             function hideHoverTip() {
                 const tip = HoverTipState.tip;
@@ -19443,7 +19422,6 @@ State.ghxiAutoLoginStop = () => { submitted = true; scope.release(); };
                 if (HoverTipState.badge) HoverTipState.badge.textContent = String(badgeText || '').trim() || '链接';
                 if (HoverTipState.host) HoverTipState.host.textContent = hostText;
                 if (HoverTipState.url) HoverTipState.url.textContent = url;
-                try { if (HoverTipState.copy) HoverTipState.copy.textContent = '复制链接'; } catch (eCopy) {}
                 HoverTipState.visible = true;
                 updateHoverTipVisitCountUI();
                 if (HoverTipState.placeRaf) {
@@ -20142,7 +20120,6 @@ State.ghxiAutoLoginStop = () => { submitted = true; scope.release(); };
                     HoverTipState.badge = null;
                     HoverTipState.host = null;
                     HoverTipState.url = null;
-                    HoverTipState.copy = null;
                     HoverTipState.visitCount = null;
                     HoverTipState.appliedUrl = '';
                     HoverTipState.visible = false;
