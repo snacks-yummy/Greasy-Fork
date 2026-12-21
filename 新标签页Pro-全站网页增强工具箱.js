@@ -3,7 +3,7 @@
 // @namespace    https://github.com/snacks-yummy/Greasy-Fork
 // @supportURL   https://github.com/snacks-yummy/Greasy-Fork/issues
 // @homepageURL  https://github.com/snacks-yummy/Greasy-Fork
-// @version      1.13.144
+// @version      1.13.145
 // @author       零食怎么吃都不胖
 // @description  全站网页增强：新标签页打开/去重定向/短链还原/文本裸链转链接/网盘提取码识别填充/已访问变色统计/自动展开/通用登录遮挡/百度搜索增强（净化+深色+双列）/CSDN增强/广告与弹窗清理/登录辅助自动勾选/果核弹窗关闭/QQ邮箱VIP气泡清理/夸克弹窗关闭+广告引流屏蔽/百度网盘广告屏蔽/423down解锁弹窗屏蔽/置顶置底/设置面板与备份
 // @note         引用与致谢（参考脚本清单）：
@@ -1458,7 +1458,7 @@ let settingsPanelOpeningAt = 0;
             let smartRedirectAutoJumpDone = false;
 
             const SCRIPT_LABEL = '新标签页Pro·全站网页增强工具箱';
-const SCRIPT_VERSION = '1.13.144';
+const SCRIPT_VERSION = '1.13.145';
             const SCRIPT_INSTALL_URL = 'https://update.greasyfork.org/scripts/563215/%E6%96%B0%E6%A0%87%E7%AD%BE%E9%A1%B5Pro-%E5%85%A8%E7%AB%99%E7%BD%91%E9%A1%B5%E5%A2%9E%E5%BC%BA%E5%B7%A5%E5%85%B7%E7%AE%B1.user.js';
             const SCRIPT_INFO_URL = 'https://greasyfork.org/zh-CN/scripts/563215-%E6%96%B0%E6%A0%87%E7%AD%BE%E9%A1%B5pro-%E5%85%A8%E7%AB%99%E7%BD%91%E9%A1%B5%E5%A2%9E%E5%BC%BA%E5%B7%A5%E5%85%B7%E7%AE%B1';
             const SCRIPT_UPDATE_URL = (function() {
@@ -2366,9 +2366,14 @@ const SCRIPT_VERSION = '1.13.144';
                 scheduleFlushGreasyForkVisitStats();
             }
 
-            function recordGreasyForkVisitIfEnabled(href, currentSettings, now) {
+            function recordGreasyForkVisitIfEnabled(href, currentSettings, now, fromPageLoad) {
                 if (!currentSettings || !currentSettings.greasyForkVisitStatsEnabled) return;
-                try { recordGreasyForkScriptVisitIfNeeded(href, currentSettings, typeof now === 'number' ? now : Date.now()); } catch (e) { DebugLogger.silentError('recordGreasyForkVisitIfEnabled', e); }
+                try {
+                    const id = extractGreasyForkScriptId(href);
+                    if (fromPageLoad && id && consumePendingVisitToken('gf:' + id)) return;
+                    recordGreasyForkScriptVisitIfNeeded(href, currentSettings, typeof now === 'number' ? now : Date.now());
+                    if (!fromPageLoad && id) addPendingVisitToken('gf:' + id);
+                } catch (e) { DebugLogger.silentError('recordGreasyForkVisitIfEnabled', e); }
             }
 
             function trimGreasyForkScriptsToMax(data, max) {
@@ -2604,7 +2609,15 @@ const SCRIPT_VERSION = '1.13.144';
                 try { u = new URL(base); } catch (e) { return base.split('#')[0]; }
                 const keepHashRoute = /^#!?\//.test(String(u.hash || ''));
                 try { if (typeof settings !== 'undefined' && settings) base = cleanUrlTrackingParams(base, { allow: settings.urlCleanAllowParams, deny: settings.urlCleanDenyParams }); } catch (e) {}
-                try { u = new URL(base); if (!keepHashRoute) u.hash = ''; return u.href; } catch (e) { return base.split('#')[0]; }
+                try {
+                    u = new URL(base);
+                    if (/(^|\.)greasyfork\.org$/i.test(u.hostname)) {
+                        const segs = u.pathname.split('/').filter(Boolean), si = segs.findIndex((x) => x.toLowerCase() === 'scripts'), idSeg = si >= 0 ? String(segs[si + 1] || '') : '';
+                        if (/^\d+(?:-|$)/.test(idSeg)) { u.pathname = (si > 0 ? '/' + segs[0] : '') + '/scripts/' + idSeg; u.search = ''; u.hash = ''; return u.href; }
+                    }
+                    if (!keepHashRoute) u.hash = '';
+                    return u.href;
+                } catch (e) { return base.split('#')[0]; }
             }
 
             function redactVisitedUrlForExport(rawKey) {
@@ -2740,10 +2753,17 @@ const SCRIPT_VERSION = '1.13.144';
                 }
             }
 
-            function recordVisitedHref(href, currentSettings, pageHost) {
+            function addPendingVisitToken(token) {
+                try { const now = Date.now(), raw = getValue('visitedLinkPendingHits', null), map = raw && typeof raw === 'object' ? raw : {}; for (const k in map) { if (now - Number(map[k] || 0) > 15000) delete map[k]; } map[token] = now; setValue('visitedLinkPendingHits', map); } catch (e) {}
+            }
+            function consumePendingVisitToken(token) {
+                try { const now = Date.now(), raw = getValue('visitedLinkPendingHits', null), map = raw && typeof raw === 'object' ? raw : {}; for (const k in map) { if (now - Number(map[k] || 0) > 15000) delete map[k]; } const hit = Boolean(map[token]); if (hit) delete map[token]; setValue('visitedLinkPendingHits', map); return hit; } catch (e) { return false; }
+            }
+            function recordVisitedHref(href, currentSettings, pageHost, fromPageLoad) {
                 const scope = resolveVisitedHistoryScope(currentSettings);
                 const key = buildVisitedHistoryKey(href, currentSettings, pageHost);
                 if (!key) return;
+                if (fromPageLoad && consumePendingVisitToken('v:' + key)) return;
                 ensureVisitedLinkStateLoaded();
                 const now = Date.now();
                 const hadKey = VisitedLinkState.map.has(key);
@@ -2766,7 +2786,22 @@ const SCRIPT_VERSION = '1.13.144';
                     VisitedLinkState.sortedDirty = true;
                     VisitedLinkState.sortedEntries = null;
                 }
+                if (!fromPageLoad) addPendingVisitToken('v:' + key);
                 scheduleFlushVisitedLinkState();
+            }
+
+            let visitedPageLoadRecorded = false;
+            function recordCurrentPageVisitOnLoad(currentSettings) {
+                try {
+                    if (visitedPageLoadRecorded || !isTopWindow()) return;
+                    visitedPageLoadRecorded = true;
+                    const s = currentSettings || (typeof settings !== 'undefined' && settings) || Services.settings.current();
+                    if (!s) return;
+                    const href = String(location.href || '');
+                    if (!/^https?:\/\//i.test(href)) return;
+                    if (s.greasyForkVisitStatsEnabled) recordGreasyForkVisitIfEnabled(href, s, Date.now(), true);
+                    if (s.visitedLinkRecordEnabled !== false) recordVisitedHref(href, s, getCurrentHost(), true);
+                } catch (e) { DebugLogger.silentError('recordCurrentPageVisitOnLoad', e); }
             }
 
             function repairDoubleSchemeUrl(href) {
@@ -19175,19 +19210,28 @@ State.ghxiAutoLoginStop = () => { submitted = true; scope.release(); };
                 return 4;
             }
 
+            function getHoverTipVisitCountForUrl(urlRaw, s) {
+                let total = 0;
+                try {
+                    ensureVisitedLinkStateLoaded();
+                    const norm = normalizeVisitedHrefKey(urlRaw);
+                    if (!norm) return 0;
+                    const u = new URL(norm), isSiteRoot = !u.search && !u.hash && (u.pathname === '/' || u.pathname === '' || (/(^|\.)greasyfork\.org$/i.test(u.hostname) && /^\/[a-z]{2}(?:-[A-Za-z]{2})?\/?$/.test(u.pathname)));
+                    if (!isSiteRoot) { const key = buildVisitedHistoryKey(norm, s, getCurrentHost()); return Number(VisitedLinkState.counts.get(key) || 0); }
+                    const host = u.hostname.toLowerCase().replace(/^www\./, '');
+                    VisitedLinkState.map.forEach(function (_t, k) {
+                        const sep = String(k).indexOf('|'), urlPart = sep > 0 && String(k).slice(0, sep).indexOf('://') === -1 ? String(k).slice(sep + 1) : String(k);
+                        try { if (new URL(urlPart).hostname.toLowerCase().replace(/^www\./, '') === host) total += Number(VisitedLinkState.counts.get(k) || 0); } catch (e) {}
+                    });
+                } catch (e) {}
+                return total;
+            }
             function updateHoverTipVisitCountUI() {
                 if (!HoverTipState.visible) return;
                 const el = HoverTipState.visitCount;
                 if (!el) return;
                 const appliedUrl = String(HoverTipState.appliedUrl || '').trim();
-                let count = 0;
-                try {
-                    if (appliedUrl) {
-                        ensureVisitedLinkStateLoaded();
-                        const key = buildVisitedHistoryKey(appliedUrl, (typeof settings !== 'undefined' && settings) ? settings : Services.settings.current(), getCurrentHost());
-                        count = key ? Number(VisitedLinkState.counts.get(key) || 0) : 0;
-                    }
-                } catch (e) { count = 0; }
+                const count = getHoverTipVisitCountForUrl(appliedUrl, (typeof settings !== 'undefined' && settings) ? settings : Services.settings.current());
                 const safe = Number.isFinite(count) ? Math.max(0, Math.floor(count)) : 0;
                 try { el.textContent = String(safe); el.setAttribute('data-level', String(getDomainVisitCountLevel(safe))); } catch (e2) { DebugLogger.silentError('updateHoverTipVisitCountUI', e2); }
             }
@@ -20814,7 +20858,7 @@ ModuleRegistry.define({ id: '423down-auto-login', name: '423down 自动登录', 
                 ModuleRegistry.define({ id: 'text-linkify', name: '文本链接转换', settingKeys: ['enableTextLinkify', 'textLinkifyIncludeHosts', 'textLinkifyExcludeHosts'], ignoreKey: IGNORE_TEXTLINKIFY_KEY, apply: () => startTextLinkify(), stop: () => stopTextLinkify() });
                 ModuleRegistry.define({ id: 'auto-unfold', name: '自动展开', settingKeys: ['autoUnfoldEnabled'], apply: () => applyAutoUnfold(true), stop: () => stopAutoUnfold() });
                 ModuleRegistry.define({ id: 'debug-overlay', name: '调试悬浮窗', settingKeys: ['debugOverlay'], apply: () => applyDebugOverlay(), stop: () => stopDebugOverlay() });
-                ModuleRegistry.define({ id: 'visited', name: '已访问链接', settingKeys: ['visitedLinkColorEnabled', 'visitedLinkRecordEnabled', 'visitedLinkColor', 'visitedLinkDisplayMode', 'visitedLinkColorAutoAdjust', 'visitedLinkHistoryScope', 'greasyForkVisitStatsEnabled'], apply: (ctx) => { startVisitedLinkLifecycle(); applyVisitedLinkColor(true, (ctx && ctx.settings) || Services.settings.current()); }, stop: () => { applyVisitedLinkColor(false, settings); stopVisitedLinkLifecycle(); } });
+                ModuleRegistry.define({ id: 'visited', name: '已访问链接', settingKeys: ['visitedLinkColorEnabled', 'visitedLinkRecordEnabled', 'visitedLinkColor', 'visitedLinkDisplayMode', 'visitedLinkColorAutoAdjust', 'visitedLinkHistoryScope', 'greasyForkVisitStatsEnabled'], apply: (ctx) => { const s = (ctx && ctx.settings) || Services.settings.current(); startVisitedLinkLifecycle(); applyVisitedLinkColor(true, s); recordCurrentPageVisitOnLoad(s); }, stop: () => { applyVisitedLinkColor(false, settings); stopVisitedLinkLifecycle(); } });
                 ModuleRegistry.define({
                     id: 'link-click-router',
                     name: '链接点击路由',
