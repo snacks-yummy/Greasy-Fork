@@ -3,7 +3,7 @@
 // @namespace    https://github.com/snacks-yummy/Greasy-Fork
 // @supportURL   https://github.com/snacks-yummy/Greasy-Fork/issues
 // @homepageURL  https://github.com/snacks-yummy/Greasy-Fork
-// @version      1.13.141
+// @version      1.13.142
 // @author       零食怎么吃都不胖
 // @description  全站网页增强：新标签页打开/去重定向/短链还原/文本裸链转链接/网盘提取码识别填充/已访问变色统计/自动展开/通用登录遮挡/百度搜索增强（净化+深色+双列）/CSDN增强/广告与弹窗清理/登录辅助自动勾选/果核弹窗关闭/QQ邮箱VIP气泡清理/夸克弹窗关闭+广告引流屏蔽/百度网盘广告屏蔽/423down解锁弹窗屏蔽/置顶置底/设置面板与备份
 // @note         引用与致谢（参考脚本清单）：
@@ -123,9 +123,7 @@
             // 内置追踪参数常量（模块级，避免每次调用重建）
             const BUILTIN_TRACKING_EXACT = new Set(
                 [
-                    'spm', 'spm_id_from', 'from', 'source', 'src', 'ref', 'referer', 'referrer',
-                    'share', 'share_source', 'share_id', 'share_token', 'track', 'tracking',
-                    'channel', 'scene', 'vd_source', 'business_id', 'from_source',
+                    'spm', 'spm_id_from', 'share_source', 'share_id', 'share_token', 'vd_source', 'from_source',
                     'fbclid', 'gclid', 'msclkid', 'igshid', 'mkt_tok', '_openstat',
                     'utm_source', 'utm_medium', 'utm_campaign', 'utm_term', 'utm_content',
                     'gbraid', 'wbraid', 'dclid', 'twclid', 'ttclid', 's_kwcid',
@@ -135,8 +133,9 @@
                 ].map((s) => s.toLowerCase())
             );
             const BUILTIN_TRACKING_PREFIXES = ['utm_', 'spm_', 'hmsr', 'hmpl', 'hmcu', 'hmkw', 'hmci', 'trk_'];
-            const BUILTIN_TRACKING_SUFFIXES = ['_token', '_id', '_track'];
-            function isBuiltinTrackingKey(kLower) {
+            const AGGRESSIVE_TRACKING_EXACT = new Set(['from', 'source', 'src', 'ref', 'referer', 'referrer', 'share', 'track', 'tracking', 'channel', 'scene', 'business_id'].map((s) => s.toLowerCase()));
+            const AGGRESSIVE_TRACKING_SUFFIXES = ['_token', '_id', '_track'];
+            function isBuiltinTrackingKey(kLower, forceAggressive) {
                 const k = String(kLower || '').toLowerCase();
                 if (!k) return false;
                 if (BUILTIN_TRACKING_EXACT.has(k)) return true;
@@ -144,10 +143,23 @@
                     const p = BUILTIN_TRACKING_PREFIXES[i];
                     if (p && k.startsWith(p)) return true;
                 }
-                for (let i = 0; i < BUILTIN_TRACKING_SUFFIXES.length; i++) {
-                    const s = BUILTIN_TRACKING_SUFFIXES[i];
+                let aggressive = false;
+                if (typeof forceAggressive === 'boolean') aggressive = forceAggressive;
+                else { try { aggressive = Boolean(typeof settings !== 'undefined' && settings && settings.urlCleanAggressive); } catch (eAgg) {} }
+                if (!aggressive) return false;
+                if (AGGRESSIVE_TRACKING_EXACT.has(k)) return true;
+                for (let i = 0; i < AGGRESSIVE_TRACKING_SUFFIXES.length; i++) {
+                    const s = AGGRESSIVE_TRACKING_SUFFIXES[i];
                     if (s && k.endsWith(s) && k.length > s.length) return true;
                 }
+                return false;
+            }
+
+            function isUrlCleanHostSkipped() {
+                try {
+                    const host = String(location.hostname || '').toLowerCase(), list = String((typeof settings !== 'undefined' && settings && settings.urlCleanSkipHosts) || '').split(/[\n\r,，]+/g).map((x) => x.trim().toLowerCase().replace(/^https?:\/\//, '').replace(/\/.*$/, '')).filter(Boolean);
+                    for (let i = 0; i < list.length; i++) { const p = list[i]; if (!p) continue; if (!p.includes('*') && (host === p || host.endsWith('.' + p))) return true; if (p.includes('*') && new RegExp('^' + p.split('*').map((x) => x.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('.*') + '$').test(host)) return true; }
+                } catch (e) {}
                 return false;
             }
 
@@ -155,6 +167,9 @@
             function cleanUrlTrackingParams(url, opts) {
                 const raw = String(url || '').trim();
                 if (!raw) return raw;
+                const enabledOverride = opts && typeof opts.enabled === 'boolean' ? opts.enabled : null;
+                if (enabledOverride === false) return raw;
+                if (enabledOverride !== true && typeof settings !== 'undefined' && settings && (settings.urlCleanEnabled === false || isUrlCleanHostSkipped())) return raw;
 
                 const _allowText = String((opts && opts.allow) || '');
                 const _denyText = String((opts && opts.deny) || '');
@@ -236,7 +251,7 @@
 
                 try {
                     const u = new URL(raw, location.href);
-                    if (!u.search) return `${u.origin}${u.pathname}${u.hash || ''}`;
+                    if (!u.search && !String(u.hash || '').includes('?')) return `${u.origin}${u.pathname}${u.hash || ''}`;
                     const sp = u.searchParams;
                     const delKeys = [];
                     for (const [k] of sp) {
@@ -247,7 +262,7 @@
                             delKeys.push(k);
                             continue;
                         }
-                        if (isBuiltinTrackingKey(keyLower)) delKeys.push(k);
+                        if (isBuiltinTrackingKey(keyLower, opts && typeof opts.aggressive === 'boolean' ? opts.aggressive : undefined)) delKeys.push(k);
                     }
                     for (let i = 0; i < delKeys.length; i++) {
                         try { sp.delete(delKeys[i]); } catch (e) { DebugLogger.silentError('delete', e); }
@@ -262,7 +277,7 @@
                             var k = p.split('=')[0].toLowerCase();
                             if (allowMatch && allowMatch(k)) return true;
                             if (denyMatch && denyMatch(k)) return false;
-                            if (isBuiltinTrackingKey(k)) return false;
+                            if (isBuiltinTrackingKey(k, opts && typeof opts.aggressive === 'boolean' ? opts.aggressive : undefined)) return false;
                             return true;
                         });
                         hashPart = hp + (hqs.length ? '?' + hqs.join('&') : '');
@@ -648,6 +663,11 @@
                 passiveTipDurationMs: 3000,
                 copyUrlEnabled: true,
                 urlCleanEnabled: true,
+                urlCleanAggressive: false,
+                copyUrlFabEnabled: true,
+                copyUrlFabPosition: 'br',
+                copyUrlMode: 'cleanChinese',
+                urlCleanSkipHosts: '',
                 urlCleanAllowParams: '',
                 urlCleanDenyParams: '',
                 copyCurrentUrlHotkey: 'altShiftC',
@@ -785,8 +805,10 @@
                 ['altShiftU', 'Alt + Shift + U'],
                 ['ctrlAltC', 'Ctrl + Alt + C'],
                 ['ctrlAltU', 'Ctrl + Alt + U'],
-                ['custom', '自定义（在油猴菜单中设置）'],
+                ['custom', '自定义（在下方填写）'],
             ];
+            const COPY_URL_FAB_POSITION_OPTIONS = [['br', '右下（默认）'], ['bl', '左下'], ['tr', '右上'], ['tl', '左上']];
+            const COPY_URL_MODE_OPTIONS = [['cleanChinese', '净化 + 中文解码（默认）'], ['decodeChinese', '仅中文解码（不净化）'], ['raw', '原始 URL（不净化）']];
 
             const PAN_CODE_SMART_SELECT_HOTKEY_OPTIONS = [
                 ['off', '关闭'],
@@ -956,8 +978,11 @@
                 id: 'copyUrl',
                 title: '📋 复制与链接',
                 rows: rowsFromTuples([
-                    ['toggle', 'copyUrlEnabled', '复制链接功能', '启用后油猴菜单显示「复制原始 URL」和「复制中文 URL」入口。', { iconOn: '\uD83D\uDCCB', iconOff: '\uD83D\uDCCB' }],
-                    ['select', 'copyCurrentUrlHotkey', '快捷键复制当前页链接', '在页面内按下快捷键即可复制中文 URL（清理追踪参数 + 解码中文）。自定义快捷键请在油猴菜单中设置；浏览器地址栏聚焦时无法触发。', COPY_CURRENT_URL_HOTKEY_OPTIONS, { icon: '⌨️' }],
+                    ['toggle', 'copyUrlEnabled', '复制链接功能', '总开关：启用后页面右下角显示「复制链接」按钮、快捷键与油猴菜单复制入口生效（净化追踪参数+中文解码；完整菜单另含「复制原始 URL（不净化）」）。', { iconOn: '\uD83D\uDCCB', iconOff: '\uD83D\uDCCB' }],
+                    ['select', 'copyCurrentUrlHotkey', '快捷键复制当前页链接', '需开启「复制链接功能」。按下快捷键复制当前页链接（净化+中文解码）；选择「自定义」后在下方输入组合键；浏览器地址栏聚焦时无法触发。', COPY_CURRENT_URL_HOTKEY_OPTIONS, { icon: '⌨️' }],
+                    ['toggle', 'copyUrlFabEnabled', '页面复制按钮', '复制链接功能开启时，在页面内显示「📋 复制链接」悬浮按钮；关闭后仅保留菜单与快捷键。', { iconOn: '📋', iconOff: '📋' }],
+                    ['select', 'copyUrlFabPosition', '复制按钮位置', '悬浮按钮停靠位置；页面缩放时会自动保持在视口内。', COPY_URL_FAB_POSITION_OPTIONS, { icon: '📍' }],
+                    ['select', 'copyUrlMode', '复制链接模式', '默认复制净化+中文解码后的链接；可改为仅中文解码（不净化）或原始 URL。', COPY_URL_MODE_OPTIONS, { icon: '📋' }],
                 ]),
             };
 
@@ -1212,7 +1237,7 @@ const READING_GROUP = {
             function validateSettingsSchema(defaults, groups) {
                 try {
                     const ignoreUi = new Set([
-                        'copyCurrentUrlHotkeyCustom',
+                        'copyCurrentUrlHotkeyCustom', 'urlCleanSkipHosts', 'urlCleanEnabled',
                         'panCodeSmartSelectHotkeyCustom',
                         'urlCleanAllowParams',
                         'urlCleanDenyParams',
@@ -1431,7 +1456,7 @@ let settingsPanelOpeningAt = 0;
             let smartRedirectAutoJumpDone = false;
 
             const SCRIPT_LABEL = '新标签页Pro·全站网页增强工具箱';
-const SCRIPT_VERSION = '1.13.141';
+const SCRIPT_VERSION = '1.13.142';
             const SCRIPT_INSTALL_URL = 'https://update.greasyfork.org/scripts/563215/%E6%96%B0%E6%A0%87%E7%AD%BE%E9%A1%B5Pro-%E5%85%A8%E7%AB%99%E7%BD%91%E9%A1%B5%E5%A2%9E%E5%BC%BA%E5%B7%A5%E5%85%B7%E7%AE%B1.user.js';
             const SCRIPT_INFO_URL = 'https://greasyfork.org/zh-CN/scripts/563215-%E6%96%B0%E6%A0%87%E7%AD%BE%E9%A1%B5pro-%E5%85%A8%E7%AB%99%E7%BD%91%E9%A1%B5%E5%A2%9E%E5%BC%BA%E5%B7%A5%E5%85%B7%E7%AE%B1';
             const SCRIPT_UPDATE_URL = (function() {
@@ -3069,7 +3094,7 @@ const SCRIPT_VERSION = '1.13.141';
                             if (k) schemaKeys.add(k);
                         }
                     }
-                    const manualKeys = new Set(['excludeDomains', 'newTabExcludeUrls', 'textLinkifyIncludeHosts', 'textLinkifyExcludeHosts', 'loginPopupBypassAllowHosts', 'enabled', 'urlCleanAllowParams', 'urlCleanDenyParams', 'copyCurrentUrlHotkeyCustom', 'panCodeSmartSelectHotkeyCustom', 'globalCopyUnlockAllowHosts', 'overlayCleanerAllowHosts', 'enableNewTabStrategyExcludeHosts', 'debugLogMax']);
+                    const manualKeys = new Set(['excludeDomains', 'newTabExcludeUrls', 'textLinkifyIncludeHosts', 'textLinkifyExcludeHosts', 'loginPopupBypassAllowHosts', 'enabled', 'urlCleanAllowParams', 'urlCleanDenyParams', 'copyCurrentUrlHotkeyCustom', 'urlCleanSkipHosts', 'urlCleanEnabled', 'panCodeSmartSelectHotkeyCustom', 'globalCopyUnlockAllowHosts', 'overlayCleanerAllowHosts', 'enableNewTabStrategyExcludeHosts', 'debugLogMax']);
                     const missing = [];
                     for (let i = 0; i < defaultsKeys.length; i++) {
                         const k = defaultsKeys[i];
@@ -4370,16 +4395,7 @@ const SCRIPT_VERSION = '1.13.141';
                     setValue(key, !current[key]);
                     location.reload();
                 };
-                const getChineseUrlForCopy = () => {
-                    let u = String(location.href || '');
-                    try {
-                        u = cleanUrlTrackingParams(u, {
-                            allow: current.urlCleanAllowParams,
-                            deny: current.urlCleanDenyParams,
-                        });
-                    } catch (e) { DebugLogger.silentError('getChineseUrlForCopy', e); }
-                    return normalizeUrlForClipboard(u, true);
-                };
+                const getChineseUrlForCopy = () => getCopyPageUrlForCopy(current);
                 const getRawUrlForCopy = () => String(location.href || '');
                 const safeShowMenuTip = (text) => {
                     try { if (settings && settings.passiveTipsEnabled) return showPassiveTip(text); } catch (e) { DebugLogger.silentError('safeShowMenuTip', e); }
@@ -4401,19 +4417,13 @@ const SCRIPT_VERSION = '1.13.141';
 
 // —— 通用：复制入口（simple/full 都显示）
 if (current.copyUrlEnabled) {
-if (isFullMenu) {
-GM_registerMenuCommand('📋 复制原始 URL', async () => {
-const text = getRawUrlForCopy();
-const ok = await copyTextToClipboard(text);
-try { showPassiveTip(ok ? '已复制原始 URL' : '复制失败，请检查浏览器权限'); } catch (e) { DebugLogger.silentError('showPassiveTip', e); }
-});
+  const copyForMenu = async (raw) => {
+    const ok = await copyTextToClipboard(raw ? getRawUrlForCopy() : getChineseUrlForCopy());
+    try { showPassiveTip(ok ? (raw ? '已复制原始 URL' : '已复制当前页链接（净化+中文解码）') : '复制失败，请检查浏览器权限'); } catch (e) { DebugLogger.silentError('showPassiveTip', e); }
+  };
+  GM_registerMenuCommand('📋 复制当前页链接', () => copyForMenu(false));
+  if (isFullMenu) GM_registerMenuCommand('📋 复制原始 URL（不净化）', () => copyForMenu(true));
 }
-GM_registerMenuCommand('📋 复制中文 URL', async () => {
-                    const text = getChineseUrlForCopy();
-                    const ok = await copyTextToClipboard(text);
-                    try { showPassiveTip(ok ? '已复制中文 URL' : '复制失败，请检查浏览器权限'); } catch (e) { DebugLogger.silentError('showPassiveTip', e); }
-                });
-                }
 
 GM_registerMenuCommand(`📌 置顶/置底按钮：${current.pinScrollEnabled ? '开启' : '关闭'}`, () =>
                     toggleAndReload('pinScrollEnabled')
@@ -4437,7 +4447,7 @@ GM_registerMenuCommand(`📌 置顶/置底按钮：${current.pinScrollEnabled ? 
 
                 // —— 完整菜单：补齐高级/维护/站点级项
 if (isFullMenu) {
-                    GM_registerMenuCommand('⌨️ 设置快捷键：复制中文 URL', () => {
+                    GM_registerMenuCommand('⌨️ 设置快捷键：复制当前页链接', () => {
                         const mode = settings && settings.copyCurrentUrlHotkey ? String(settings.copyCurrentUrlHotkey) : 'off';
                         const custom = settings && settings.copyCurrentUrlHotkeyCustom ? String(settings.copyCurrentUrlHotkeyCustom) : '';
                         const curText = getCopyCurrentUrlHotkeyDisplay(mode, custom);
@@ -4454,11 +4464,11 @@ if (isFullMenu) {
                         const text = String(input || '').trim();
                         if (!text) {
                             setValue('copyCurrentUrlHotkey', 'off');
-                            setValue('copyCurrentUrlHotkeyCustom', '');
+                            setValue('copyCurrentUrlHotkeyCustom', 'urlCleanSkipHosts', 'urlCleanEnabled', '');
                             settings.copyCurrentUrlHotkey = 'off';
                             settings.copyCurrentUrlHotkeyCustom = '';
                             applyCopyCurrentUrlHotkey(!isExcludedDomain(settings.excludeDomains), settings);
-                            return safeShowMenuTip('已关闭快捷键：复制中文 URL');
+                            return safeShowMenuTip('已关闭快捷键：复制当前页链接');
                         }
                         const parsed = parseHotkeyText(text);
                         if (!parsed) return safeShowMenuTip('快捷键格式无效，请输入如 Alt+Shift+C');
@@ -4470,7 +4480,7 @@ if (isFullMenu) {
                             safeShowMenuTip('提示：Win/Cmd 键在浏览器里可能无法被脚本捕获，建议优先用 Ctrl/Alt/Shift 组合');
                         }
                         setValue('copyCurrentUrlHotkey', 'custom');
-                        setValue('copyCurrentUrlHotkeyCustom', parsed.display);
+                        setValue('copyCurrentUrlHotkeyCustom', 'urlCleanSkipHosts', 'urlCleanEnabled', parsed.display);
                         settings.copyCurrentUrlHotkey = 'custom';
                         settings.copyCurrentUrlHotkeyCustom = parsed.display;
                         applyCopyCurrentUrlHotkey(!isExcludedDomain(settings.excludeDomains), settings);
@@ -4646,6 +4656,7 @@ if (isFullMenu) {
             ];
             const PANEL_V2_HOST_LIST_KEYS = new Set([
                 'excludeDomains',
+                'urlCleanSkipHosts',
                 'enableNewTabStrategyExcludeHosts',
                 'textLinkifyIncludeHosts',
                 'textLinkifyExcludeHosts',
@@ -4911,7 +4922,7 @@ settingsPanelOpeningAt = Date.now();
                 const renderRowFromSchemaV2 = (key) => {
                     const row = findSettingRow(key);
                     if (!row) {
-                        if (key === 'urlCleanEnabled') return renderToggleRow('urlCleanEnabled', '🧹', 'URL 追踪参数净化', '自动清除链接中的追踪参数（utm_* / spm / fbclid 等），支持自定义 allow/deny 规则。');
+                        if (key === 'urlCleanEnabled') return renderToggleRow('urlCleanEnabled', '🧹', 'URL 追踪参数净化', '总开关：关闭后复制/快捷键/菜单/悬浮提示均不再删除追踪参数（中文解码仍保留）。默认只清理明确追踪参数，支持自定义 allow/deny。');
                         return '';
                     }
                     if (row.type === 'toggle') {
@@ -5012,9 +5023,10 @@ settingsPanelOpeningAt = Date.now();
                         case 'basic':
                             return renderGroupRowsV2('basic') + renderVisitedSectionV2();
                         case 'copyUrl':
-                            return renderGroupRowsV2('copyUrl') + renderRowFromSchemaV2('urlCleanEnabled') +
+                            return renderGroupRowsV2('copyUrl') + `<div class="nsp-field" data-row-key="copyCurrentUrlHotkeyCustom"><div class="nsp-fieldLabel">自定义快捷键（选择「自定义」时生效）</div><div class="nsp-fieldDesc">例如 Alt+Shift+U / Ctrl+Alt+U，需包含 Ctrl/Alt/Shift/Win 至少一个；浏览器地址栏聚焦时无法触发。</div><input class="nsp-input" style="width:100%;margin-top:8px;" type="text" data-field="copyCurrentUrlHotkeyCustom" value="${escapeText(current.copyCurrentUrlHotkeyCustom || '')}" placeholder="例如 Alt+Shift+U" readonly><button class="nsp-btn nsp-btnTiny" type="button" data-action="hotkeyRecord">录制快捷键</button><button class="nsp-btn nsp-btnTiny" type="button" data-action="hotkeyClear">清除</button><button class="nsp-btn nsp-btnTiny" type="button" data-action="hotkeyDefault">恢复默认</button><span class="nsp-muted" data-role="hotkeyRecordState"></span><div class="nsp-muted" style="margin-top:6px;">当前生效快捷键：<b>${escapeText(getCopyCurrentUrlHotkeyDisplay(current.copyCurrentUrlHotkey, current.copyCurrentUrlHotkeyCustom))}</b></div></div>` + renderRowFromSchemaV2('urlCleanEnabled') + renderToggleRow('urlCleanAggressive', '🧨', '激进清理（可能影响业务参数）', '默认关闭：只清理明确追踪参数（utm_*/gclid/spm/share_source 等）。开启后额外清理通用参数 from/source/src/ref/referer/share/track/channel/scene/business_id 及 *_id/*_token/*_track 后缀（可能误删业务参数，请谨慎）。') +
+                                `<div class="nsp-subCard"><div class="nsp-muted">当前页净化预览：</div><code data-role="copyUrlPreview" style="display:block;word-break:break-all;font-size:12px;">${escapeText(current.copyUrlMode === 'raw' ? String(location.href || '') : normalizeUrlForClipboard(cleanUrlTrackingParams(location.href, { allow: current.urlCleanAllowParams, deny: current.urlCleanDenyParams, aggressive: current.urlCleanAggressive, enabled: Boolean(current.urlCleanEnabled) && !isUrlCleanHostSkipped() }), true))}</code></div><div class="nsp-subCard"><div class="nsp-muted"><b>内置清理类别（默认）：</b>营销 UTM（utm_*）；广告点击（gclid/fbclid/msclkid/ttclid/dclid/twclid/gbraid/wbraid/s_kwcid）；统计埋点（spm/spm_*/_ga/_gl/hmsr*/hmpl*/hmcu*/hmkw*/hmci*/_openstat/trkid）；平台/系列（mc_cid/mc_eid/mkt_tok/oly_*/li_fat_id/sc_cid/campaignid/adgroupid/creativeid/adid）；分享（share_source/share_id/share_token/from_source/vd_source）。默认保留 from/source/ref/share/track/channel/scene 与 *_id/*_token/*_track；「激进清理」才会删。</div><div class="nsp-toolbar"><button class="nsp-btn nsp-btnTiny" type="button" data-action="copyUrlPreset" data-target="deny" data-tokens="utm_*,gclid,fbclid,msclkid,ttclid,dclid,twclid,gbraid,wbraid,s_kwcid">+ 清除营销/广告点击</button><button class="nsp-btn nsp-btnTiny" type="button" data-action="copyUrlPreset" data-target="deny" data-tokens="spm,spm_*,_ga,_gl,hmsr*,hmpl*,hmcu*,hmkw*,hmci*,_openstat,trkid">+ 清除统计埋点</button><button class="nsp-btn nsp-btnTiny" type="button" data-action="copyUrlPreset" data-target="allow" data-tokens="id,page,p,q,url,file,v,vid,category_id">+ 保护常见参数</button></div></div><details class="nsp-details"><summary>高级自定义 URL 规则（allow / deny）</summary><div class="nsp-muted">allow=强制保留（优先级最高）；deny=额外移除。支持精确名、前缀*、*后缀、/正则/flags。默认不删通用参数/宽泛后缀，只有开启「激进清理」才删。</div>` +
                                 renderTextareaFieldV2('urlCleanAllowParams', 'URL 净化 allowlist（保留参数，一行一个）', '命中这些参数名时强制保留（优先级最高）；支持通配符 *（如 utm_*）或 /正则/。', '留空表示不额外保留') +
-                                renderTextareaFieldV2('urlCleanDenyParams', 'URL 净化 denylist（额外移除参数，一行一个）', '在内置追踪参数清单基础上额外移除这些参数名；支持通配符 * 或 /正则/。同时命中 allow 与 deny 时 allow 优先。', '留空表示仅使用内置 denylist');
+                                renderTextareaFieldV2('urlCleanDenyParams', 'URL 净化 denylist（额外移除参数，一行一个）', '在内置追踪参数清单基础上额外移除这些参数名；支持通配符 * 或 /正则/。同时命中 allow 与 deny 时 allow 优先。', '留空表示仅使用内置 denylist') + '</details>' + renderTextareaFieldV2('urlCleanSkipHosts', '不净化站点（一行一个）', '命中这些站点时，复制/快捷键/菜单/悬浮提示不做追踪参数净化（中文解码仍按复制模式执行）；支持 *.example.com。', 'example.com', '<button class="nsp-btn nsp-btnTiny" type="button" data-action="addCurrentUrlCleanSkip">加入当前域名</button><button class="nsp-btn nsp-btnTiny" type="button" data-action="clearUrlCleanSkip">清空</button>');
                         case 'newtab':
                         return renderRowsV2('enableNewTabStrategy backgroundOpenNewTab') + renderTextareaFieldV2('newTabCompatHosts', '兼容站点（一行一个）', 'VIP解析/需要保持完全原始行为的站点：不修改 target、不拦截点击、不做重定向清洗/短链还原/自动跳转。', 'example.com', '') + renderTextareaFieldV2('newTabStayHosts', '禁止跳转站点（不新标签打开）', '命中域名不强制新标签打开、不设置 target；保持当前页/原站点打开方式，重定向清洗与中转页自动跳转仍按设置正常执行。', 'example.com', '') + `<div class="nsp-subCard"><div class="nsp-muted">普通站点：普通 http/https 链接统一新标签打开；#hash、非 http、download、显式 target=_self/_top/_parent/具名 target 以及 onclick 阻止跳转的链接保持当前页。兼容站点不干预；禁止跳转站点只取消新标签打开，重定向清洗与中转页自动跳转仍正常执行。</div></div>`;
 
@@ -6155,7 +6167,7 @@ if (searchEmptyEl) searchEmptyEl.style.display = q && visibleCount === 0 ? '' : 
                     };
                     const copyUrlToClipboardV2 = (url) => {
                         let u = String(url || '');
-                        try { if (current && current.urlCleanEnabled) u = cleanUrlTrackingParams(u, { allow: current.urlCleanAllowParams, deny: current.urlCleanDenyParams }); } catch (e) { DebugLogger.silentError('panelV2CopyUrlClean', e); }
+                        try { u = cleanUrlTrackingParams(u, { allow: current.urlCleanAllowParams, deny: current.urlCleanDenyParams }); } catch (e) { DebugLogger.silentError('panelV2CopyUrlClean', e); }
                         copyTextToClipboard(normalizeUrlForClipboard(u, true)).then((ok) => showToastV2(ok ? '已复制链接。' : '复制失败，请检查浏览器权限。', ok ? 'info' : 'error'));
                     };
                     const openUpdatePageV2 = () => {
@@ -6242,6 +6254,35 @@ if (searchEmptyEl) searchEmptyEl.style.display = q && visibleCount === 0 ? '' : 
                         refreshPanViewsV2();
                         refreshDataManagerV2();
                     };
+                    let hotkeyRecording = false;
+                    const refreshCopyUrlPreview = () => {
+                        const el = root ? root.querySelector('[data-role="copyUrlPreview"]') : null; if (!el) return;
+                        try {
+                            const fv = (k) => { const n = root.querySelector(`[data-field="${k}"]`); return n ? (n.type === 'checkbox' ? n.checked : n.value) : current[k]; };
+                            let u = String(location.href || '');
+                            if (fv('copyUrlMode') !== 'raw') u = cleanUrlTrackingParams(u, { allow: fv('urlCleanAllowParams'), deny: fv('urlCleanDenyParams'), aggressive: Boolean(fv('urlCleanAggressive')), enabled: Boolean(fv('urlCleanEnabled')) && !isUrlCleanHostSkipped() });
+                            el.textContent = fv('copyUrlMode') === 'raw' ? u : normalizeUrlForClipboard(u, true);
+                        } catch (e) { el.textContent = String(location.href || ''); }
+                    };
+                    const stopHotkeyRecording = () => { hotkeyRecording = false; try { window.removeEventListener('keydown', onHotkeyRecordKey, true); } catch (e) {} };
+                    const onHotkeyRecordKey = (e) => {
+                        if (!hotkeyRecording || !e) return;
+                        try { e.preventDefault(); e.stopPropagation(); if (typeof e.stopImmediatePropagation === 'function') e.stopImmediatePropagation(); } catch (e0) {}
+                        const key = String(e.key || ''), stateEl = root.querySelector('[data-role="hotkeyRecordState"]');
+                        if (key === 'Escape') { stopHotkeyRecording(); if (stateEl) stateEl.textContent = '已取消录制'; return; }
+                        if (/^(Control|Alt|Shift|Meta|OS)$/i.test(key)) return;
+                        const parts = []; if (e.ctrlKey) parts.push('Ctrl'); if (e.altKey) parts.push('Alt'); if (e.shiftKey) parts.push('Shift'); if (e.metaKey) parts.push('Meta');
+                        parts.push(key.length === 1 ? key.toUpperCase() : key);
+                        if (parts.length === 1) { if (stateEl) stateEl.textContent = '快捷键必须包含 Ctrl/Alt/Shift/Win 至少一个'; return; }
+                        const parsed = parseHotkeyText(parts.join('+'));
+                        const err = !parsed ? '无法识别该组合键，请重试' : !parsed.hasModifier ? '快捷键必须包含 Ctrl/Alt/Shift/Win 至少一个' : isBrowserReservedHotkey(parsed.normalized) ? '该组合键与浏览器常用快捷键冲突，请换一个' : '';
+                        if (err) { if (stateEl) stateEl.textContent = err; return; }
+                        const input = root.querySelector('input[data-field="copyCurrentUrlHotkeyCustom"]'), sel = root.querySelector('select[data-field="copyCurrentUrlHotkey"]');
+                        if (input) { input.value = parsed.display; input.dispatchEvent(new Event('input', { bubbles: true })); }
+                        if (sel) { sel.value = 'custom'; sel.dispatchEvent(new Event('change', { bubbles: true })); }
+                        if (stateEl) stateEl.textContent = '已录制：' + parsed.display + '（保存并刷新后生效）';
+                        stopHotkeyRecording();
+                    };
                     const actions = {
                         close: () => close(),
                         cancel: () => close(),
@@ -6249,6 +6290,12 @@ if (searchEmptyEl) searchEmptyEl.style.display = q && visibleCount === 0 ? '' : 
                         toggleAppearanceMenu: () => { try { scrollContentToTargetV2('appearance'); } catch (e) {} },
                         save: () => {
                             const before = current;
+                            const hkSel = root.querySelector('select[data-field="copyCurrentUrlHotkey"]'), hkInp = root.querySelector('input[data-field="copyCurrentUrlHotkeyCustom"]'), hkState = root.querySelector('[data-role="hotkeyRecordState"]');
+                            if (hkSel && hkSel.value === 'custom') {
+                                const hp = parseHotkeyText(String(hkInp && hkInp.value || '').trim());
+                                const hkErr = !hp ? '自定义快捷键格式无效或为空' : !hp.hasModifier ? '快捷键需包含 Ctrl/Alt/Shift/Win 至少一个' : isBrowserReservedHotkey(hp.normalized) ? '快捷键与浏览器常用快捷键冲突' : '';
+                                if (hkErr) { if (hkState) hkState.textContent = hkErr; showToastV2(hkErr + '，请重新录制。', 'error'); return; }
+                            }
                             let persistOk = false;
                             try { persistV2(); persistOk = true; } catch (e) { showToastV2('保存设置失败：' + (e && e.message ? e.message : e), 'error'); }
                             if (persistOk) {
@@ -6291,6 +6338,21 @@ if (searchEmptyEl) searchEmptyEl.style.display = q && visibleCount === 0 ? '' : 
                         addCurrentNewTabExclude: () => addCurrentNewTabExcludeV2(),
                         addCurrentExcludeHost: () => addCurrentToHostFieldV2('enableNewTabStrategyExcludeHosts', 'excludeHostAdd', '例外站点', '已将当前域名加入例外站点：', '当前域名已在例外站点中：', '加入例外站点'),
                         clearExcludeHosts: () => clearHostFieldV2('enableNewTabStrategyExcludeHosts', 'excludeHostClear', '清空例外站点', '已清空例外站点。', 'warn'),
+                        hotkeyRecord: () => {
+                            const stateEl = root.querySelector('[data-role="hotkeyRecordState"]');
+                            if (hotkeyRecording) { stopHotkeyRecording(); if (stateEl) stateEl.textContent = '已取消录制'; return; }
+                            hotkeyRecording = true; if (stateEl) stateEl.textContent = '请按下目标快捷键（Esc 取消）…';
+                            window.addEventListener('keydown', onHotkeyRecordKey, true);
+                        },
+                        hotkeyClear: () => { stopHotkeyRecording(); const input = root.querySelector('input[data-field="copyCurrentUrlHotkeyCustom"]'), stateEl = root.querySelector('[data-role="hotkeyRecordState"]'); if (input) { input.value = ''; input.dispatchEvent(new Event('input', { bubbles: true })); } if (stateEl) stateEl.textContent = '已清除（选择「自定义」时为空则不生效）'; },
+                        hotkeyDefault: () => { stopHotkeyRecording(); const input = root.querySelector('input[data-field="copyCurrentUrlHotkeyCustom"]'), sel = root.querySelector('select[data-field="copyCurrentUrlHotkey"]'), stateEl = root.querySelector('[data-role="hotkeyRecordState"]'); if (input) { input.value = 'Alt+Shift+C'; input.dispatchEvent(new Event('input', { bubbles: true })); } if (sel) { sel.value = 'altShiftC'; sel.dispatchEvent(new Event('change', { bubbles: true })); } if (stateEl) stateEl.textContent = '已恢复默认：Alt+Shift+C（保存后生效）'; },
+                        copyUrlPreset: (actionEl) => {
+                            const field = actionEl.getAttribute('data-target') === 'allow' ? 'urlCleanAllowParams' : 'urlCleanDenyParams', ta = root.querySelector(`textarea[data-field="${field}"]`); if (!ta) return;
+                            const set = new Set(String(ta.value || '').split(/[\n\r,，]+/g).map((s) => s.trim()).filter(Boolean)); String(actionEl.getAttribute('data-tokens') || '').split(',').map((s) => s.trim()).filter(Boolean).forEach((t) => set.add(t));
+                            ta.value = Array.from(set).join('\n'); ta.dispatchEvent(new Event('input', { bubbles: true })); showToastV2('已添加预设规则，保存并刷新后生效。', 'info');
+                        },
+                        addCurrentUrlCleanSkip: () => { addCurrentToHostFieldV2('urlCleanSkipHosts', 'urlCleanSkipAdd', '不净化站点', '已将当前域名加入不净化站点：', '当前域名已在列表：', '加入不净化站点'); refreshCopyUrlPreview(); },
+                        clearUrlCleanSkip: () => { clearHostFieldV2('urlCleanSkipHosts', 'urlCleanSkipClear', '清空不净化站点', '已清空不净化站点。', 'warn'); refreshCopyUrlPreview(); },
                         clearNewTabExcludeUrls: () => clearHostFieldV2('newTabExcludeUrls', 'newTabExcludeClear', '清空新标签打开 URL 例外', '已清空“新标签打开 URL 例外”。', 'warn'),
                         goTBToggleIgnoreSite: () => {
                             const host0 = ignoreSiteHost || normalizeIgnoreHost(getCurrentHost());
@@ -6442,6 +6504,7 @@ visitedCopyJson: () => {
                     on(root, 'change', (e) => {
                         const t = e && e.target;
                         if (!t || !t.getAttribute) return;
+                        if (/^(urlCleanEnabled|urlCleanAggressive|urlCleanAllowParams|urlCleanDenyParams|urlCleanSkipHosts|copyUrlMode)$/.test(String(t.getAttribute('data-field') || ''))) refreshCopyUrlPreview();
                         const role = String(t.getAttribute('data-role') || '');
                         if (role.indexOf('backupInclude') === 0) {
                             const val = Boolean(t.checked);
@@ -6475,6 +6538,7 @@ visitedCopyJson: () => {
                     on(root, 'input', (e) => {
                         const t = e && e.target;
                         if (!t || !t.getAttribute) return;
+                        if (/^(urlCleanEnabled|urlCleanAggressive|urlCleanAllowParams|urlCleanDenyParams|urlCleanSkipHosts|copyUrlMode)$/.test(String(t.getAttribute('data-field') || ''))) refreshCopyUrlPreview();
                         const role = String(t.getAttribute('data-role') || '');
                         if (role === 'settingsSearch') {
                             applySearchFilter();
@@ -6829,28 +6893,17 @@ try { DebugLogger.info('settingsPanelV2Open', { durationMs: Date.now() - __openN
                     register({
                         id: 'hoverTips', title: '悬浮提示', icon: '💬',
                         check: function () {
-                            var s = (typeof settings !== 'undefined' && settings) ? settings : {};
-                            var nd = Boolean(s.netdiskHoverRealUrlEnabled);
-                            var tl = Boolean(s.textLinkHoverFullUrlEnabled);
-                            var items = [
-                                { level: nd ? 'ok' : 'info', label: '网盘真实链接', detail: nd ? '已开启' : '关闭' },
-                                { level: tl ? 'ok' : 'info', label: '完整 URL', detail: tl ? '已开启' : '关闭' }
-                            ];
+                            var s = (typeof settings !== 'undefined' && settings) ? settings : {}, nd = Boolean(s.netdiskHoverRealUrlEnabled), tl = Boolean(s.textLinkHoverFullUrlEnabled);
+                            var items = [{ level: nd ? 'ok' : 'info', label: '网盘真实链接', detail: nd ? '已开启' : '关闭' }, { level: tl ? 'ok' : 'info', label: '完整 URL', detail: tl ? '已开启' : '关闭' }];
                             if (!nd && !tl) return { status: 'blocked', summary: '悬浮提示两个开关均已关闭', items: items };
-                            var host = String(location.hostname || '').toLowerCase();
-                            items.push({ level: 'info', label: '当前站点', detail: host || '(空)' });
-                            var ignored = false;
-                            try { ignored = Boolean(host && typeof isHostIgnored === 'function' && isHostIgnored(IGNORE_SITE_ENHANCE_KEY, host)); } catch (e) {}
+                            var host = String(location.hostname || '').toLowerCase(); items.push({ level: 'info', label: '当前站点', detail: host || '(空)' });
+                            var ignored = false; try { ignored = Boolean(host && typeof isHostIgnored === 'function' && isHostIgnored(IGNORE_SITE_ENHANCE_KEY, host)); } catch (e) {}
                             if (ignored) return { status: 'blocked', summary: '当前站点已忽略站点增强，悬浮提示不启用', items: items };
-                            var excluded = false;
-                            try { excluded = Boolean(typeof isExcludedDomain === 'function' && isExcludedDomain(s.excludeDomains)); } catch (e2) {}
+                            var excluded = false; try { excluded = Boolean(typeof isExcludedDomain === 'function' && isExcludedDomain(s.excludeDomains)); } catch (e2) {}
                             if (excluded) return { status: 'blocked', summary: '当前域名在排除列表中，悬浮提示不启用', items: items };
-                            var running = false;
-                            try { running = Boolean(State && State.hoverTitleEnhancerStop); } catch (e3) {}
+                            var running = false; try { running = Boolean(State && State.hoverTitleEnhancerStop); } catch (e3) {}
                             if (!running) return { status: 'idle', summary: '悬浮提示未启动（可能为非顶层页面或不支持 hover 的设备）', items: items };
-                            var vis = false;
-                            var hasTip = false;
-                            try { vis = Boolean(HoverTipState && HoverTipState.visible); hasTip = Boolean(document.getElementById('newtab-pro-hover-tip-root')); } catch (e4) {}
+                            var vis = false, hasTip = false; try { vis = Boolean(HoverTipState && HoverTipState.visible); hasTip = Boolean(document.getElementById('newtab-pro-hover-tip-root')); } catch (e4) {}
                             items.push({ level: 'ok', label: '运行状态', detail: '运行中' + (hasTip ? '（提示元素已就绪）' : '') + (vis ? '，当前正在显示' : '') });
                             return { status: 'pass', summary: '悬浮提示运行中', items: items };
                         }
@@ -6858,19 +6911,14 @@ try { DebugLogger.info('settingsPanelV2Open', { durationMs: Date.now() - __openN
                     register({
                         id: 'pinScroll', title: '置顶 / 置底', icon: '📌',
                         check: function () {
-                            var s = (typeof settings !== 'undefined' && settings) ? settings : {};
-                            var enabled = Boolean(s.pinScrollEnabled);
+                            var s = (typeof settings !== 'undefined' && settings) ? settings : {}, enabled = Boolean(s.pinScrollEnabled);
                             var items = [{ level: enabled ? 'ok' : 'info', label: '总开关', detail: enabled ? '已开启' : '已关闭' }];
                             if (!enabled) return { status: 'blocked', summary: '置顶/置底已关闭', items: items };
-                            var host = String(location.hostname || '').toLowerCase();
-                            items.push({ level: 'info', label: '当前站点', detail: host || '(空)' });
-                            var ignored = false;
-                            try { ignored = Boolean(host && typeof isHostIgnored === 'function' && isHostIgnored(IGNORE_GOTB_KEY, host)); } catch (e) {}
+                            var host = String(location.hostname || '').toLowerCase(); items.push({ level: 'info', label: '当前站点', detail: host || '(空)' });
+                            var ignored = false; try { ignored = Boolean(host && typeof isHostIgnored === 'function' && isHostIgnored(IGNORE_GOTB_KEY, host)); } catch (e) {}
                             if (ignored) return { status: 'blocked', summary: '当前站点已忽略置顶/置底', items: items };
-                            var active = false;
-                            try { active = Boolean(GoTBState && GoTBState.active); } catch (e2) {}
-                            var container = null;
-                            try { container = document.getElementById(GO_TB_UI_ID); } catch (e3) {}
+                            var active = false; try { active = Boolean(GoTBState && GoTBState.active); } catch (e2) {}
+                            var container = null; try { container = document.getElementById(GO_TB_UI_ID); } catch (e3) {}
                             items.push({ level: active ? 'ok' : 'info', label: '模块状态', detail: active ? '运行中' : '未启动' });
                             items.push({ level: container ? 'ok' : 'warn', label: '按钮容器', detail: container ? ('已注入（按钮 ' + String(container.querySelectorAll('.t-btn').length) + ' 个）') : '未注入' });
                             if (!active) return { status: 'idle', summary: '置顶/置底未启动', items: items };
@@ -7863,6 +7911,35 @@ try { DebugLogger.info('settingsPanelV2Open', { durationMs: Date.now() - __openN
                 lastBadCustomTipAt: 0,
             };
 
+            function getCopyPageUrlForCopy(s) {
+                const cur = s || settings, rawUrl = String(location.href || '');
+                if (cur.copyUrlMode === 'raw') return rawUrl;
+                let u = rawUrl;
+                if (cur.copyUrlMode !== 'decodeChinese') { try { u = cleanUrlTrackingParams(u, { allow: cur.urlCleanAllowParams, deny: cur.urlCleanDenyParams }); } catch (e) {} }
+                return normalizeUrlForClipboard(u, true);
+            }
+            function stopCopyCurrentUrlButton() {
+                try { const el = document.getElementById('npt-copy-url-fab'); if (el) el.remove(); } catch (e) {}
+                if (CopyCurrentUrlHotkeyState.fabTimer) { try { clearTimeout(CopyCurrentUrlHotkeyState.fabTimer); } catch (e2) {} CopyCurrentUrlHotkeyState.fabTimer = 0; }
+            }
+            function applyCopyCurrentUrlButton(active, s) {
+                stopCopyCurrentUrlButton();
+                if (!active || !s || !s.copyUrlEnabled || s.copyUrlFabEnabled === false || !isTopWindow() || !document.body) return;
+                const pos = s.copyUrlFabPosition || 'br', posCss = (pos === 'bl' || pos === 'tl' ? 'left:16px;' : 'right:16px;') + (pos === 'tr' || pos === 'tl' ? 'top:16px;' : 'bottom:16px;'), modeText = s.copyUrlMode === 'raw' ? '原始 URL' : s.copyUrlMode === 'decodeChinese' ? '仅中文解码' : '已净化 + 中文解码';
+                const btn = document.createElement('button'); btn.id = 'npt-copy-url-fab'; btn.type = 'button'; btn.textContent = '📋 复制链接'; btn.title = '复制当前页链接（' + modeText + '）'; btn.setAttribute('aria-label', btn.title);
+                btn.style.cssText = 'position:fixed;' + posCss + 'z-index:2147483646;height:34px;padding:0 12px;border:0;border-radius:17px;background:linear-gradient(135deg,#6966ff,#37e2d3);color:#fff;font:600 12px/1 -apple-system,BlinkMacSystemFont,"Segoe UI","Microsoft YaHei",sans-serif;cursor:pointer;box-shadow:0 6px 18px rgba(56,120,180,.35);opacity:.93;';
+                btn.addEventListener('click', function (ev) {
+                    try { ev.preventDefault(); ev.stopPropagation(); } catch (e0) {}
+                    Promise.resolve().then(() => copyTextToClipboard(getCopyPageUrlForCopy(s))).then((ok) => {
+                        try { showPassiveTip(ok ? '📋 已复制当前页链接' : '复制失败，请检查浏览器权限'); } catch (e1) {}
+                        btn.textContent = ok ? '✓ 已复制' : '📋 复制失败';
+                        try { if (CopyCurrentUrlHotkeyState.fabTimer) clearTimeout(CopyCurrentUrlHotkeyState.fabTimer); } catch (e2) {}
+                        CopyCurrentUrlHotkeyState.fabTimer = setTimeout(function () { btn.textContent = '📋 复制链接'; CopyCurrentUrlHotkeyState.fabTimer = 0; }, 1200);
+                    });
+                });
+                try { (document.body || document.documentElement).appendChild(btn); } catch (e3) {}
+            }
+
             function getCopyCurrentUrlHotkeyDisplay(mode, customText) {
                 const m = String(mode || 'off');
                 if (m === 'off') return '关闭';
@@ -8051,14 +8128,7 @@ try { DebugLogger.info('settingsPanelV2Open', { durationMs: Date.now() - __openN
                         e.stopPropagation();
                         if (typeof e.stopImmediatePropagation === 'function') e.stopImmediatePropagation();
                     } catch (e2) { DebugLogger.silentError('onKeyDown', e2); }
-                    let u = String(location.href || '');
-                    try {
-                        u = cleanUrlTrackingParams(u, {
-                            allow: settings.urlCleanAllowParams,
-                            deny: settings.urlCleanDenyParams,
-                        });
-                    } catch (e3) { DebugLogger.silentError('onKeyDown', e3); }
-                    const text = normalizeUrlForClipboard(u, true);
+                    const text = getCopyPageUrlForCopy(settings);
                     Promise.resolve()
                         .then(() => copyTextToClipboard(text))
                         .then((ok) => {
@@ -8492,9 +8562,30 @@ try { DebugLogger.info('settingsPanelV2Open', { durationMs: Date.now() - __openN
 
             const GO_TB_UI_ID = 'goTopBottom';
             const GO_TB_POS_KEY = 'gtb_pos';
+            const GO_TB_POS_HOSTS_KEY = 'gtb_pos_hosts';
             const GO_TB_IGNORED_KEY = 'goTBIgnoredSites';
             const GO_TB_ENHANCED_DRAG_SITES_KEY = 'goTBEnhancedDragSites';
             const GO_TB_STYLE_ID = 'goTopBottom-style';
+
+            function readGoTBHostPos(host) {
+                try { const m = getValue(GO_TB_POS_HOSTS_KEY, {}), p = host && m && typeof m === 'object' && !Array.isArray(m) ? m[host] : null; return p && typeof p.left === 'number' && typeof p.top === 'number' ? p : null; } catch (e) { return null; }
+            }
+            function saveGoTBPos(left, top) {
+                const pos = { left: Number(left) || 0, top: Number(top) || 0 };
+                try { setValue(GO_TB_POS_KEY, pos); } catch (e0) { DebugLogger.silentError('saveGoTBPos', e0); }
+                try {
+                    const host = getCurrentHost(); if (!host) return;
+                    const m = getValue(GO_TB_POS_HOSTS_KEY, {}), next = m && typeof m === 'object' && !Array.isArray(m) ? Object.assign({}, m) : {};
+                    next[host] = pos; setValue(GO_TB_POS_HOSTS_KEY, next);
+                } catch (e1) { DebugLogger.silentError('saveGoTBHostPos', e1); }
+            }
+            function clearGoTBPos() {
+                try { setValue(GO_TB_POS_KEY, {}); } catch (e0) {}
+                try {
+                    const host = getCurrentHost(), m = getValue(GO_TB_POS_HOSTS_KEY, {});
+                    if (host && m && typeof m === 'object' && !Array.isArray(m) && Object.prototype.hasOwnProperty.call(m, host)) { const next = Object.assign({}, m); delete next[host]; setValue(GO_TB_POS_HOSTS_KEY, next); }
+                } catch (e1) {}
+            }
 
             const GoTBState = {
                 stop: null,
@@ -8698,26 +8789,18 @@ try { DebugLogger.info('settingsPanelV2Open', { durationMs: Date.now() - __openN
                         if (candidates.length >= 16) break;
                     }
                     try {
-                        const roots = [];
-                        const allEls = root.querySelectorAll('*');
-                        for (let si = 0; si < allEls.length && si < 1200 && roots.length < 6; si++) {
-                            if (allEls[si].shadowRoot) roots.push(allEls[si].shadowRoot);
-                        }
+                        const roots = [], allEls = root.querySelectorAll('*');
+                        for (let si = 0; si < allEls.length && si < 1200 && roots.length < 6; si++) { if (allEls[si].shadowRoot) roots.push(allEls[si].shadowRoot); }
                         for (let sr = 0; sr < roots.length; sr++) {
                             const sw = document.createTreeWalker(roots[sr], NodeFilter.SHOW_ELEMENT);
                             let sn = 0;
                             while (sw.nextNode()) {
                                 const el = sw.currentNode;
                                 if (!(el instanceof Element) || ++sn > 300) continue;
-                                let sh = 0, ch = 0;
-                                try { sh = el.scrollHeight || 0; ch = el.clientHeight || 0; } catch (eM) { continue; }
+                                let sh = 0, ch = 0; try { sh = el.scrollHeight || 0; ch = el.clientHeight || 0; } catch (eM) { continue; }
                                 if (sh - ch < 120 || ch < minH) continue;
-                                let rect = null;
-                                try { rect = el.getBoundingClientRect(); } catch (eR) { rect = null; }
-                                if (!rect || rect.height < minH) continue;
-                                if (vw && rect.width < Math.min(520, vw * 0.6)) continue;
-                                if (rect.bottom < 40 || rect.top > vh - 40) continue;
-                                if (!isGoTBScrollableByStyle(el)) continue;
+                                let rect = null; try { rect = el.getBoundingClientRect(); } catch (eR) { rect = null; }
+                                if (!rect || rect.height < minH || (vw && rect.width < Math.min(520, vw * 0.6)) || rect.bottom < 40 || rect.top > vh - 40 || !isGoTBScrollableByStyle(el)) continue;
                                 candidates.push({ el, score: rect.height });
                                 if (candidates.length >= 24) break;
                             }
@@ -8870,7 +8953,7 @@ try { DebugLogger.info('settingsPanelV2Open', { durationMs: Date.now() - __openN
                     if (!offscreen) return { ok: true, offscreen: false };
                     try {
                         // 清空保存位置，避免下次仍然离屏
-                        setValue(GO_TB_POS_KEY, {});
+                        clearGoTBPos();
                     } catch (e2) { DebugLogger.silentError('goTBEnsureVisibleRect', e2); }
                     setImportant(container, 'left', 'auto');
                     setImportant(container, 'top', 'auto');
@@ -9563,7 +9646,7 @@ try { DebugLogger.info('settingsPanelV2Open', { durationMs: Date.now() - __openN
                 };
 
                 const applySavedPos = () => {
-                    let position = getValue(GO_TB_POS_KEY, {});
+                    let position = readGoTBHostPos(getCurrentHost()) || getValue(GO_TB_POS_KEY, {});
                     if (!position || typeof position !== 'object') position = {};
                     if (typeof position.left !== 'number' || typeof position.top !== 'number') return;
                     const vw = window.innerWidth || (document.documentElement && document.documentElement.clientWidth) || 0;
@@ -9714,7 +9797,7 @@ try { DebugLogger.info('settingsPanelV2Open', { durationMs: Date.now() - __openN
                     lastDragEndTime = Date.now();
                     try {
                         const rect = container.getBoundingClientRect();
-                        setValue(GO_TB_POS_KEY, { left: rect.left, top: rect.top });
+                        saveGoTBPos(rect.left, rect.top);
                         DebugLogger.debug('goTBDragUp', { left: rect.left, top: rect.top, dist, elapsed, t: Date.now() }, 'lifecycle');
                     } catch (e3) { DebugLogger.silentError('now', e3); }
                     try { if (e && typeof e.stopPropagation === 'function') e.stopPropagation(); } catch (e4) { DebugLogger.silentError('stopPropagation', e4); }
@@ -9879,7 +9962,7 @@ try { DebugLogger.info('settingsPanelV2Open', { durationMs: Date.now() - __openN
                     lastDragEndTime = Date.now();
                     try {
                         const rect = container.getBoundingClientRect();
-                        setValue(GO_TB_POS_KEY, { left: rect.left, top: rect.top });
+                        saveGoTBPos(rect.left, rect.top);
                         DebugLogger.debug('goTBDragUp', { left: rect.left, top: rect.top, t: Date.now(), mode: 'classic' }, 'lifecycle');
                     } catch (e2) { DebugLogger.silentError('onClassicUp', e2); }
                     try { if (e && typeof e.stopPropagation === 'function') e.stopPropagation(); } catch (e2) { DebugLogger.silentError('onClassicUp', e2); }
@@ -9918,27 +10001,13 @@ try { DebugLogger.info('settingsPanelV2Open', { durationMs: Date.now() - __openN
                 let resizeClampTimer = 0;
                 const clampContainerToViewport = () => {
                     try {
-                        const rect = container.getBoundingClientRect();
-                        const vw = window.innerWidth || (document.documentElement && document.documentElement.clientWidth) || 0;
-                        const vh = window.innerHeight || (document.documentElement && document.documentElement.clientHeight) || 0;
+                        const rect = container.getBoundingClientRect(), vw = window.innerWidth || (document.documentElement && document.documentElement.clientWidth) || 0, vh = window.innerHeight || (document.documentElement && document.documentElement.clientHeight) || 0;
                         if (!vw || !vh || (!rect.width && !rect.height)) return;
-                        const saved = getValue(GO_TB_POS_KEY, {});
-                        const hasSaved = saved && typeof saved.left === 'number' && typeof saved.top === 'number';
-                        const cs = window.getComputedStyle ? getComputedStyle(container) : null;
-                        const hasCustom = hasSaved || Boolean(cs && cs.left && cs.left !== 'auto' && cs.top && cs.top !== 'auto');
-                        if (!hasCustom) return;
-                        const w = rect.width || 40;
-                        const h = rect.height || 92;
-                        const maxLeft = Math.max(6, vw - w - 6);
-                        const maxTop = Math.max(6, vh - h - 6);
-                        const nextLeft = Math.max(6, Math.min(maxLeft, rect.left));
-                        const nextTop = Math.max(6, Math.min(maxTop, rect.top));
+                        const saved = readGoTBHostPos(getCurrentHost()) || getValue(GO_TB_POS_KEY, {}), hasSaved = saved && typeof saved.left === 'number' && typeof saved.top === 'number', cs = window.getComputedStyle ? getComputedStyle(container) : null;
+                        if (!(hasSaved || Boolean(cs && cs.left && cs.left !== 'auto' && cs.top && cs.top !== 'auto'))) return;
+                        const maxLeft = Math.max(6, vw - (rect.width || 40) - 6), maxTop = Math.max(6, vh - (rect.height || 92) - 6), nextLeft = Math.max(6, Math.min(maxLeft, rect.left)), nextTop = Math.max(6, Math.min(maxTop, rect.top));
                         if (Math.abs(nextLeft - rect.left) < 0.5 && Math.abs(nextTop - rect.top) < 0.5) return;
-                        setImportant(container, 'left', nextLeft + 'px');
-                        setImportant(container, 'top', nextTop + 'px');
-                        setImportant(container, 'right', 'auto');
-                        setImportant(container, 'bottom', 'auto');
-                        try { setValue(GO_TB_POS_KEY, { left: nextLeft, top: nextTop }); } catch (eSave) { DebugLogger.silentError('goTBResizeSave', eSave); }
+                        setImportant(container, 'left', nextLeft + 'px'); setImportant(container, 'top', nextTop + 'px'); setImportant(container, 'right', 'auto'); setImportant(container, 'bottom', 'auto'); saveGoTBPos(nextLeft, nextTop);
                         DebugLogger.debug('goTBResizeClamp', function () { return { left: nextLeft, top: nextTop, vw: vw, vh: vh }; }, 'lifecycle');
                     } catch (e) { DebugLogger.silentError('goTBResizeClamp', e); }
                 };
@@ -9950,13 +10019,7 @@ try { DebugLogger.info('settingsPanelV2Open', { durationMs: Date.now() - __openN
                 try { hookHistoryForGoTB(); } catch (eHook) { DebugLogger.silentError('hookHistoryForGoTB', eHook); }
 
                 GoTBState.stop = function () {
-                    try {
-                        for (let ti = 0; ti < GoTBReinjectState.timers.length; ti++) {
-                            try { clearTimeout(GoTBReinjectState.timers[ti]); } catch (eT) {}
-                        }
-                        GoTBReinjectState.timers = [];
-                        GoTBReinjectState.lastEnsureAt = 0;
-                    } catch (eTimers) { DebugLogger.silentError('goTBStopTimers', eTimers); }
+                    try { for (let ti = 0; ti < GoTBReinjectState.timers.length; ti++) { try { clearTimeout(GoTBReinjectState.timers[ti]); } catch (eT) {} } GoTBReinjectState.timers = []; GoTBReinjectState.lastEnsureAt = 0; } catch (eTimers) { DebugLogger.silentError('goTBStopTimers', eTimers); }
                     try { uninstallGoTBGenericRuntimeScrollSpy(); } catch (eSpy) { DebugLogger.silentError('goTBStopSpy', eSpy); }
                     try { GoTBScrollTargetState.host = ''; GoTBScrollTargetState.el = null; GoTBScrollTargetState.updatedAt = 0; } catch (eTargetCache) {}
                     try { window.removeEventListener('resize', onGoTBResize, true); } catch (eResizeOff) {}
@@ -19290,40 +19353,25 @@ State.ghxiAutoLoginStop = () => { submitted = true; scope.release(); };
                 if (!isTopWindow()) return null;
                 if (HoverTipState.root && document.body && HoverTipState.root.isConnected) return HoverTipState.root;
                 ensureHoverTipStyle();
-                const existing = document.getElementById(HOVER_TIP_ROOT_ID);
-                const root = existing || document.createElement('div');
+                const existing = document.getElementById(HOVER_TIP_ROOT_ID), root = existing || document.createElement('div');
                 root.id = HOVER_TIP_ROOT_ID;
                 let tip = root.querySelector ? root.querySelector('.nphover') : null;
                 if (!tip) {
-                    tip = document.createElement('div');
-                    tip.className = 'nphover';
-                    tip.setAttribute('data-visible', '0');
-                    tip.setAttribute('data-kind', '');
-                    const row = document.createElement('div');
-                    row.className = 'nphRow';
-                    const badge = document.createElement('span');
-                    badge.className = 'nphBadge';
-                    const host = document.createElement('span');
-                    host.className = 'nphHost';
-                    row.appendChild(badge);
-                    row.appendChild(host);
-                    const url = document.createElement('div');
-                    url.className = 'nphUrl';
-                    const meta = document.createElement('div');
-                    meta.className = 'nphMetaRow';
-                    const metaLabel = document.createElement('span');
-                    metaLabel.className = 'nphMetaLabel';
-                    metaLabel.textContent = '访问次数';
-                    const visit = document.createElement('span');
-                    visit.className = 'nphVisitCount';
-                    visit.textContent = '0';
-                    visit.setAttribute('data-level', '0');
-                    meta.appendChild(metaLabel);
-                    meta.appendChild(visit);
-                    tip.appendChild(row);
-                    tip.appendChild(url);
-                    tip.appendChild(meta);
-                    root.appendChild(tip);
+                    tip = document.createElement('div'); tip.className = 'nphover'; tip.setAttribute('data-visible', '0'); tip.setAttribute('data-kind', '');
+                    const row = document.createElement('div'); row.className = 'nphRow';
+                    const badge = document.createElement('span'); badge.className = 'nphBadge';
+                    const host = document.createElement('span'); host.className = 'nphHost';
+                    row.appendChild(badge); row.appendChild(host);
+                    const btnStyle = 'flex:0 0 auto;padding:2px 8px;border-radius:6px;border:1px solid rgba(255,255,255,.25);background:rgba(255,255,255,.08);color:inherit;font:inherit;cursor:pointer;text-decoration:none;line-height:1.35;margin-left:auto;';
+                    const copy = document.createElement('button');
+                    copy.type = 'button'; copy.className = 'nphCopy'; copy.textContent = '复制链接'; copy.style.cssText = btnStyle;
+                    copy.addEventListener('click', function (ev) { try { ev.preventDefault(); ev.stopPropagation(); } catch (e0) {} copyHoverTipUrl(); });
+                    row.appendChild(copy);
+                    const url = document.createElement('div'); url.className = 'nphUrl';
+                    const meta = document.createElement('div'); meta.className = 'nphMetaRow';
+                    const metaLabel = document.createElement('span'); metaLabel.className = 'nphMetaLabel'; metaLabel.textContent = '访问次数';
+                    const visit = document.createElement('span'); visit.className = 'nphVisitCount'; visit.textContent = '0'; visit.setAttribute('data-level', '0');
+                    meta.appendChild(metaLabel); meta.appendChild(visit); tip.appendChild(row); tip.appendChild(url); tip.appendChild(meta); root.appendChild(tip);
                 }
                 if (!existing) {
                     try { (document.body || document.documentElement || document).appendChild(root); } catch (e) {
@@ -19335,20 +19383,26 @@ State.ghxiAutoLoginStop = () => { submitted = true; scope.release(); };
                 HoverTipState.badge = tip.querySelector('.nphBadge');
                 HoverTipState.host = tip.querySelector('.nphHost');
                 HoverTipState.url = tip.querySelector('.nphUrl');
+                HoverTipState.copy = tip.querySelector('.nphCopy');
                 HoverTipState.visitCount = tip.querySelector('.nphVisitCount');
                 return root;
+            }
+
+            function copyHoverTipUrl() {
+                const url = String((typeof HoverTipState !== 'undefined' && HoverTipState.appliedUrl) || '').trim();
+                if (!url) return;
+                let ok = false;
+                try { if (typeof GM_setClipboard === 'function') { GM_setClipboard(url); ok = true; } } catch (e0) {}
+                try { if (!ok && navigator.clipboard && typeof navigator.clipboard.writeText === 'function') { navigator.clipboard.writeText(url).catch(function () {}); ok = true; } } catch (e1) {}
+                if (!ok) { try { const ta = document.createElement('textarea'); ta.value = url; ta.style.cssText = 'position:fixed;left:-9999px;top:0;opacity:0'; (document.body || document.documentElement).appendChild(ta); ta.select(); document.execCommand('copy'); ta.remove(); } catch (e2) { DebugLogger.silentError('copyHoverTipUrl', e2); } }
+                try { if (HoverTipState.copy) { HoverTipState.copy.textContent = '已复制'; setTimeout(function () { if (HoverTipState.copy) HoverTipState.copy.textContent = '复制链接'; }, 1200); } } catch (e3) {}
             }
 
             function hideHoverTip() {
                 const tip = HoverTipState.tip;
                 if (!tip) return;
-                try {
-                    tip.setAttribute('data-visible', '0');
-                    tip.style.pointerEvents = 'none';
-                } catch (e) { DebugLogger.silentError('hideHoverTip', e); }
-                HoverTipState.visible = false;
-                restoreNativeTitleForHoverTip(HoverTipState.anchor);
-                HoverTipState.anchor = null;
+                try { tip.setAttribute('data-visible', '0'); tip.style.pointerEvents = 'none'; } catch (e) { DebugLogger.silentError('hideHoverTip', e); }
+                HoverTipState.visible = false; restoreNativeTitleForHoverTip(HoverTipState.anchor); HoverTipState.anchor = null;
             }
 
             function placeHoverTipNearAnchor(anchor) {
@@ -19404,6 +19458,7 @@ State.ghxiAutoLoginStop = () => { submitted = true; scope.release(); };
                 if (HoverTipState.badge) HoverTipState.badge.textContent = String(badgeText || '').trim() || '链接';
                 if (HoverTipState.host) HoverTipState.host.textContent = hostText;
                 if (HoverTipState.url) HoverTipState.url.textContent = url;
+                try { if (HoverTipState.copy) HoverTipState.copy.textContent = '复制链接'; } catch (eCopy) {}
                 HoverTipState.visible = true;
                 updateHoverTipVisitCountUI();
                 if (HoverTipState.placeRaf) {
@@ -19899,7 +19954,7 @@ State.ghxiAutoLoginStop = () => { submitted = true; scope.release(); };
                         const provider = getPanCodeProviderInfoByHref(hrefAbs);
                         if (provider) {
                             const real = resolveRealHref(hrefAbs, a);
-                            if (real) return { kind: 'netdisk', badge: String(provider.provider || '网盘'), url: cleanUrlTrackingParams(real) };
+                            if (real) return { kind: 'netdisk', badge: String(provider.provider || '网盘'), url: cleanUrlTrackingParams(real, { allow: settings.urlCleanAllowParams, deny: settings.urlCleanDenyParams }) };
                         }
                     }
 
@@ -19920,7 +19975,7 @@ State.ghxiAutoLoginStop = () => { submitted = true; scope.release(); };
                                 if (/^(?:b23\.tv|t\.cn|url\.cn|tinyurl\.com|bit\.ly|t\.co|xhslink\.com|v\.douyin\.com|dwz\.cn|s\.id)$/.test(sh)) badge = { kind: 'textlink', badge: '短链·点击后解析' };
                             } catch (eShortBadge) {}
                         }
-                        return { kind: badge.kind || 'textlink', badge: badge.badge || '链接', url: cleanUrlTrackingParams(realOut) };
+                        return { kind: badge.kind || 'textlink', badge: badge.badge || '链接', url: cleanUrlTrackingParams(realOut, { allow: settings.urlCleanAllowParams, deny: settings.urlCleanDenyParams }) };
                     }
 
                     return null;
@@ -20008,8 +20063,27 @@ State.ghxiAutoLoginStop = () => { submitted = true; scope.release(); };
                     scheduleHide();
                 };
 
+                const onFocusIn = (e) => {
+                    const a = findAnchor(e);
+                    if (!a || !(a instanceof Element)) return;
+                    try { if (HoverTipState.tip && HoverTipState.tip.contains(a)) return; } catch (eInTip) {}
+                    clearTimeout(hoverTimer); clearTimeout(closeTimer);
+                    if (activeAnchor && activeAnchor !== a) hideHoverTip();
+                    activeAnchor = activateOn(a) ? a : null;
+                };
+                const onFocusOut = (e) => {
+                    const a = findAnchor(e); let inTip = false;
+                    try { inTip = Boolean(a && HoverTipState.tip && HoverTipState.tip.contains(a)); } catch (eInTip2) {}
+                    if (!a || (a !== activeAnchor && !inTip)) return;
+                    const rt = e && e.relatedTarget;
+                    if (rt instanceof Node) { try { if ((HoverTipState.tip && HoverTipState.tip.contains(rt)) || (activeAnchor && activeAnchor.contains(rt))) return; } catch (eRt) {} }
+                    scheduleHide();
+                };
+
                 document.addEventListener('mouseover', onOver, true);
                 document.addEventListener('mouseout', onOut, true);
+                document.addEventListener('focusin', onFocusIn, true);
+                document.addEventListener('focusout', onFocusOut, true);
                 const onKey = function (e) {
                     if (e && e.key === 'Escape') hideHoverTip();
                 };
@@ -20026,15 +20100,8 @@ State.ghxiAutoLoginStop = () => { submitted = true; scope.release(); };
                 window.addEventListener('resize', onViewportChange, true);
                 const checkActiveAnchorAlive = function () {
                     if (!activeAnchor) return;
-                    try {
-                        const rect = activeAnchor.getBoundingClientRect();
-                        if (activeAnchor.isConnected && (rect.width || rect.height)) return;
-                    } catch (eAlive) {}
-                    clearTimeout(hoverTimer);
-                    clearTimeout(closeTimer);
-                    hideHoverTip();
-                    activeAnchor = null;
-                    pendingAnchor = null;
+                    try { const rect = activeAnchor.getBoundingClientRect(); if (activeAnchor.isConnected && (rect.width || rect.height)) return; } catch (eAlive) {}
+                    clearTimeout(hoverTimer); clearTimeout(closeTimer); hideHoverTip(); activeAnchor = null; pendingAnchor = null;
                 };
                 anchorAliveTimer = setInterval(checkActiveAnchorAlive, 600);
 
@@ -20062,6 +20129,8 @@ State.ghxiAutoLoginStop = () => { submitted = true; scope.release(); };
                     try {
                         document.removeEventListener('mouseover', onOver, true);
                         document.removeEventListener('mouseout', onOut, true);
+                        document.removeEventListener('focusin', onFocusIn, true);
+                        document.removeEventListener('focusout', onFocusOut, true);
                         document.removeEventListener('keydown', onKey, true);
                         window.removeEventListener('scroll', onViewportChange, true);
                         window.removeEventListener('resize', onViewportChange, true);
@@ -20644,10 +20713,16 @@ State.ghxiAutoLoginStop = () => { submitted = true; scope.release(); };
                 if (!ModuleRegistry.get('baidu')) {
                 ModuleRegistry.define({
                     id: 'copy-hotkey',
-                    name: '复制当前页链接快捷键',
-                    settingKeys: ['copyUrlEnabled', 'copyCurrentUrlHotkey', 'copyCurrentUrlHotkeyCustom'],
-                    apply: (ctx) => applyCopyCurrentUrlHotkey(Boolean(ctx && ctx.runtimeShouldActive), (ctx && ctx.settings) || Services.settings.current()),
-                    stop: () => stopCopyCurrentUrlHotkey(),
+                    name: '复制与链接',
+                    settingKeys: ['copyUrlEnabled', 'copyCurrentUrlHotkey', 'copyCurrentUrlHotkeyCustom', 'urlCleanSkipHosts', 'urlCleanEnabled', 'urlCleanEnabled', 'urlCleanAllowParams', 'urlCleanDenyParams', 'urlCleanAggressive', 'urlCleanSkipHosts', 'copyUrlFabEnabled', 'copyUrlFabPosition', 'copyUrlMode'],
+                    ignoreKey: IGNORE_SITE_ENHANCE_KEY,
+                    apply: (ctx) => {
+                        const s = (ctx && ctx.settings) || Services.settings.current(), active = Boolean(ctx && ctx.runtimeShouldActive) && !(ctx && ctx.excluded);
+                        const allowed = active && Boolean(s.copyUrlEnabled) && !(getCurrentHost() && Services.ignore.isIgnored(IGNORE_SITE_ENHANCE_KEY, getCurrentHost()));
+                        applyCopyCurrentUrlHotkey(allowed, s);
+                        applyCopyCurrentUrlButton(allowed, s);
+                    },
+                    stop: () => { stopCopyCurrentUrlHotkey(); stopCopyCurrentUrlButton(); },
                 });
                 ModuleRegistry.define({
                     id: 'baidu',
@@ -20856,7 +20931,7 @@ ModuleRegistry.define({ id: '423down-auto-login', name: '423down 自动登录', 
                 DebugLogger.transition(null, 'READY', 'modulesReady');
                 const OPTIONAL_ADDON_PIPELINE = [
                     ['applyGoTopBottomControls', () => ModuleRegistry.apply('pin-scroll', { runtimeShouldActive, settings, excluded })],
-                    ['applyCopyCurrentUrlHotkey', () => ModuleRegistry.apply('copy-hotkey', { runtimeShouldActive, settings })],
+                    ['applyCopyCurrentUrlHotkey', () => ModuleRegistry.apply('copy-hotkey', { runtimeShouldActive, settings, excluded })],
                     // 百度增强属于“关键增强”，但为保证整体调用顺序不变，仍放在该阶段末尾执行
                     ['applyBaiduSearchEnhance', () => ModuleRegistry.apply('baidu', { runtimeShouldActive, settings })],
                 ];
@@ -23986,63 +24061,32 @@ ModuleRegistry.define({ id: '423down-auto-login', name: '423down 自动登录', 
             function isDiscuzPageStructure() {
                 try {
                     if (document.querySelector('meta[name="author"][content*="Discuz!"], meta[name="generator"][content*="Discuz!"]')) return true;
-                    const body = document.body;
-                    if (body) {
-                        const bid = String(body.id || '');
-                        const bcls = String(body.className || '');
-                        if (/^nv_/.test(bid) && /\bpg_/.test(bcls)) return true;
-                        if (bid === 'nv_forum' || bid === 'nv_search' || bid === 'nv_thread') return true;
-                    }
-                    // “新窗”开关是 Discuz 专用交互元素；已出现在 DOM 中即可判定为 Discuz 结构
+                    const body = document.body, bid = body ? String(body.id || '') : '', bcls = body ? String(body.className || '') : '';
+                    if ((/^nv_/.test(bid) && /\bpg_/.test(bcls)) || bid === 'nv_forum' || bid === 'nv_search' || bid === 'nv_thread') return true;
                     if (document.getElementById('atarget')) return true;
-                    const foot = document.getElementById('ft');
-                    if (foot && /Discuz!/i.test(String(foot.textContent || ''))) return true;
-                    const dzLink = document.querySelector('a[href*="www.discuz.net"]');
-                    if (dzLink && String(dzLink.textContent || '').indexOf('Discuz!') > -1) return true;
+                    const foot = document.getElementById('ft'); if (foot && /Discuz!/i.test(String(foot.textContent || ''))) return true;
+                    const dzLink = document.querySelector('a[href*="www.discuz.net"]'); if (dzLink && String(dzLink.textContent || '').indexOf('Discuz!') > -1) return true;
                 } catch (e) { DebugLogger.silentError('isDiscuzPageStructure', e); }
                 return false;
             }
-
-            // 兼容保留：单次尝试（生命周期监听由 applyDiscuzNewWindow / startDiscuzNewWindowGuard 管理）
             function targetDiscuz() {
-                try {
-                    if (!isDiscuzPageStructure()) return;
-                    const atarget = document.getElementById('atarget');
-                    if (atarget && !/(?:^|\s)atarget_1(?:\s|$)/.test(String(atarget.className || ''))) atarget.click();
-                } catch (e) { DebugLogger.silentError('targetDiscuz', e); }
+                try { if (!isDiscuzPageStructure()) return; const atarget = document.getElementById('atarget'); if (atarget && !/(?:^|\s)atarget_1(?:\s|$)/.test(String(atarget.className || ''))) atarget.click(); } catch (e) { DebugLogger.silentError('targetDiscuz', e); }
             }
-
             function stopDiscuzNewWindowGuard() {
                 if (!State.discuzNewWindowStop) return;
                 try { State.discuzNewWindowStop(); } catch (e) { DebugLogger.silentError('stopDiscuzNewWindowGuard', e); }
                 State.discuzNewWindowStop = null;
             }
-
             function startDiscuzNewWindowGuard() {
-                if (State.discuzNewWindowStop) return;
-                if (!isTopWindow()) return;
-                if (!isDiscuzPageStructure()) return;
-                const scope = createLifecycleScope();
-                let clickedEl = null;
-                let clickedAt = 0;
-                let clicks = 0;
-                let tipShown = false;
+                if (State.discuzNewWindowStop || !isTopWindow() || !isDiscuzPageStructure()) return;
+                const scope = createLifecycleScope(); let clickedEl = null, clickedAt = 0, clicks = 0, tipShown = false;
                 const ensureNewWindow = () => {
                     try {
-                        const atarget = document.getElementById('atarget');
-                        if (!atarget) return;
-                        if (/(?:^|\s)atarget_1(?:\s|$)/.test(String(atarget.className || ''))) return;
-                        const now = Date.now();
-                        if (atarget !== clickedEl) { clickedEl = atarget; clickedAt = 0; clicks = 0; }
-                        if (clicks >= 3) return;
-                        if (clickedAt && now - clickedAt < 2500) return;
-                        clickedAt = now;
-                        clicks++;
-                        atarget.click();
-                        if (!tipShown) {
-                            tipShown = true;
-                            try { showPassiveTip('🧷 Discuz：已切换为“新窗”打开'); } catch (eTip) {}
-                        }
+                        const atarget = document.getElementById('atarget'); if (!atarget || /(?:^|\s)atarget_1(?:\s|$)/.test(String(atarget.className || ''))) return;
+                        const now = Date.now(); if (atarget !== clickedEl) { clickedEl = atarget; clickedAt = 0; clicks = 0; }
+                        if (clicks >= 3 || (clickedAt && now - clickedAt < 2500)) return;
+                        clickedAt = now; clicks++; atarget.click();
+                        if (!tipShown) { tipShown = true; try { showPassiveTip('🧷 Discuz：已切换为“新窗”打开'); } catch (eTip) {} }
                         DebugLogger.info('discuzNewWindow', function () { return { clicked: clicks, cls: String(atarget.className || ''), url: location.href }; }, 'lifecycle');
                     } catch (e) { DebugLogger.silentError('ensureDiscuzNewWindow', e); }
                 };
@@ -24051,18 +24095,12 @@ ModuleRegistry.define({ id: '423down-auto-login', name: '423down 自动登录', 
                 scope.interval(ensureNewWindow, 1500);
                 State.discuzNewWindowStop = function () { scope.release(); };
             }
-
             function applyDiscuzNewWindow(ctx) {
-                const c = ctx && typeof ctx === 'object' ? ctx : {};
-                const s = c.settings && typeof c.settings === 'object' ? c.settings : settings;
-                const host = getCurrentHost();
-                const policy = getLinkPolicyForHost(host, s);
-                const ignored = Boolean(host && Services.ignore.isIgnored(IGNORE_SITE_ENHANCE_KEY, host));
-                const shouldEnable = Boolean(c.runtimeShouldActive) && !c.excluded && Boolean(s.enableDiscuz) && Boolean(policy.newTab) && !ignored;
+                const c = ctx && typeof ctx === 'object' ? ctx : {}, s = c.settings && typeof c.settings === 'object' ? c.settings : settings, host = getCurrentHost();
+                const shouldEnable = Boolean(c.runtimeShouldActive) && !c.excluded && Boolean(s.enableDiscuz) && Boolean(getLinkPolicyForHost(host, s).newTab) && !(host && Services.ignore.isIgnored(IGNORE_SITE_ENHANCE_KEY, host));
                 if (!shouldEnable) { stopDiscuzNewWindowGuard(); return; }
                 startDiscuzNewWindowGuard();
             }
-
 
             // 针对动态加载内容中的 a 标签
             function aObserver(settings) {
