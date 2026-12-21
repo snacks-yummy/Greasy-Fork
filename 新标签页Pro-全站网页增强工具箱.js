@@ -3,7 +3,7 @@
 // @namespace    https://github.com/snacks-yummy/Greasy-Fork
 // @supportURL   https://github.com/snacks-yummy/Greasy-Fork/issues
 // @homepageURL  https://github.com/snacks-yummy/Greasy-Fork
-// @version      1.13.140
+// @version      1.13.141
 // @author       零食怎么吃都不胖
 // @description  全站网页增强：新标签页打开/去重定向/短链还原/文本裸链转链接/网盘提取码识别填充/已访问变色统计/自动展开/通用登录遮挡/百度搜索增强（净化+深色+双列）/CSDN增强/广告与弹窗清理/登录辅助自动勾选/果核弹窗关闭/QQ邮箱VIP气泡清理/夸克弹窗关闭+广告引流屏蔽/百度网盘广告屏蔽/423down解锁弹窗屏蔽/置顶置底/设置面板与备份
 // @note         引用与致谢（参考脚本清单）：
@@ -1072,7 +1072,7 @@ const READING_GROUP = {
                                                 ['toggle', 'ghxiLoginRememberEnabled', '果核剥壳记住登录状态', '自动勾选 ghxi.com 登录页\u201c记住我的登录状态\u201dcheckbox。', { icon: '🔑' }],
                                                 ['toggle', 'ghxiAutoLoginEnabled', '果核剥壳：自动登录', '用户名和密码已填写后自动点击登录按钮。', { icon: '🚀' }],
                                                 ['toggle', '423downLoginRememberEnabled', '423down：记住密码', '自动勾选登录弹窗的“记住密码”。', { icon: '🔑' }],
-            ['toggle', '423downSliderAutoCompleteEnabled', '423down：滑块验证', '自动完成登录弹窗的滑块拖拽验证。', { icon: '🔑' }],
+            ['toggle', '423downSliderAutoCompleteEnabled', '423down：验证辅助', '兼容旧版滑块自动完成；新版 lv52 图形码弹窗会自动聚焦输入框（输入 4 位后由“423down 自动登录”自动确认）。', { icon: '🔑' }],
             ['toggle', '423downAutoLoginEnabled', '423down：自动登录', '账号密码已填写后自动登录；图形码由用户输入后自动确认。', { icon: '🚀' }],
                                                 ['toggle', 'greasyForkMarkdownAutoCheckEnabled', 'GreasyFork Markdown 自动勾选', '在 GreasyFork 发布新版本页面自动勾选"Markdown"更新日志格式。', { icon: '📝' }],
                                                 ['toggle', 'greasyForkSyntaxHighlightEnabled', 'GreasyFork 语法高亮', '在 GreasyFork 发布新版本页面自动勾选代码编辑器"语法高亮"。', { icon: '💡' }],
@@ -1380,6 +1380,7 @@ const READING_GROUP = {
                 '423downLoginRememberStop': null,
             '423downSliderAutoCompleteStop': null,
             '423downAutoLoginStop': null,
+                discuzNewWindowStop: null,
                 hoverTitleEnhancerStop: null,
                 loginPopupBypassStop: null,
                 globalCopyUnlockStop: null,
@@ -1430,7 +1431,7 @@ let settingsPanelOpeningAt = 0;
             let smartRedirectAutoJumpDone = false;
 
             const SCRIPT_LABEL = '新标签页Pro·全站网页增强工具箱';
-const SCRIPT_VERSION = '1.13.140';
+const SCRIPT_VERSION = '1.13.141';
             const SCRIPT_INSTALL_URL = 'https://update.greasyfork.org/scripts/563215/%E6%96%B0%E6%A0%87%E7%AD%BE%E9%A1%B5Pro-%E5%85%A8%E7%AB%99%E7%BD%91%E9%A1%B5%E5%A2%9E%E5%BC%BA%E5%B7%A5%E5%85%B7%E7%AE%B1.user.js';
             const SCRIPT_INFO_URL = 'https://greasyfork.org/zh-CN/scripts/563215-%E6%96%B0%E6%A0%87%E7%AD%BE%E9%A1%B5pro-%E5%85%A8%E7%AB%99%E7%BD%91%E9%A1%B5%E5%A2%9E%E5%BC%BA%E5%B7%A5%E5%85%B7%E7%AE%B1';
             const SCRIPT_UPDATE_URL = (function() {
@@ -6825,6 +6826,57 @@ try { DebugLogger.info('settingsPanelV2Open', { durationMs: Date.now() - __openN
                             return { status: info.errors > 0 ? 'warn' : 'pass', summary: info.errors > 0 ? '链接点击路由运行中，但存在路由异常' : '链接点击路由运行中（active）', items: items, actions: [{ label: '打开新标签页设置', action: 'openSettingsSection', section: 'newtab' }] };
                         }
                     });
+                    register({
+                        id: 'hoverTips', title: '悬浮提示', icon: '💬',
+                        check: function () {
+                            var s = (typeof settings !== 'undefined' && settings) ? settings : {};
+                            var nd = Boolean(s.netdiskHoverRealUrlEnabled);
+                            var tl = Boolean(s.textLinkHoverFullUrlEnabled);
+                            var items = [
+                                { level: nd ? 'ok' : 'info', label: '网盘真实链接', detail: nd ? '已开启' : '关闭' },
+                                { level: tl ? 'ok' : 'info', label: '完整 URL', detail: tl ? '已开启' : '关闭' }
+                            ];
+                            if (!nd && !tl) return { status: 'blocked', summary: '悬浮提示两个开关均已关闭', items: items };
+                            var host = String(location.hostname || '').toLowerCase();
+                            items.push({ level: 'info', label: '当前站点', detail: host || '(空)' });
+                            var ignored = false;
+                            try { ignored = Boolean(host && typeof isHostIgnored === 'function' && isHostIgnored(IGNORE_SITE_ENHANCE_KEY, host)); } catch (e) {}
+                            if (ignored) return { status: 'blocked', summary: '当前站点已忽略站点增强，悬浮提示不启用', items: items };
+                            var excluded = false;
+                            try { excluded = Boolean(typeof isExcludedDomain === 'function' && isExcludedDomain(s.excludeDomains)); } catch (e2) {}
+                            if (excluded) return { status: 'blocked', summary: '当前域名在排除列表中，悬浮提示不启用', items: items };
+                            var running = false;
+                            try { running = Boolean(State && State.hoverTitleEnhancerStop); } catch (e3) {}
+                            if (!running) return { status: 'idle', summary: '悬浮提示未启动（可能为非顶层页面或不支持 hover 的设备）', items: items };
+                            var vis = false;
+                            var hasTip = false;
+                            try { vis = Boolean(HoverTipState && HoverTipState.visible); hasTip = Boolean(document.getElementById('newtab-pro-hover-tip-root')); } catch (e4) {}
+                            items.push({ level: 'ok', label: '运行状态', detail: '运行中' + (hasTip ? '（提示元素已就绪）' : '') + (vis ? '，当前正在显示' : '') });
+                            return { status: 'pass', summary: '悬浮提示运行中', items: items };
+                        }
+                    });
+                    register({
+                        id: 'pinScroll', title: '置顶 / 置底', icon: '📌',
+                        check: function () {
+                            var s = (typeof settings !== 'undefined' && settings) ? settings : {};
+                            var enabled = Boolean(s.pinScrollEnabled);
+                            var items = [{ level: enabled ? 'ok' : 'info', label: '总开关', detail: enabled ? '已开启' : '已关闭' }];
+                            if (!enabled) return { status: 'blocked', summary: '置顶/置底已关闭', items: items };
+                            var host = String(location.hostname || '').toLowerCase();
+                            items.push({ level: 'info', label: '当前站点', detail: host || '(空)' });
+                            var ignored = false;
+                            try { ignored = Boolean(host && typeof isHostIgnored === 'function' && isHostIgnored(IGNORE_GOTB_KEY, host)); } catch (e) {}
+                            if (ignored) return { status: 'blocked', summary: '当前站点已忽略置顶/置底', items: items };
+                            var active = false;
+                            try { active = Boolean(GoTBState && GoTBState.active); } catch (e2) {}
+                            var container = null;
+                            try { container = document.getElementById(GO_TB_UI_ID); } catch (e3) {}
+                            items.push({ level: active ? 'ok' : 'info', label: '模块状态', detail: active ? '运行中' : '未启动' });
+                            items.push({ level: container ? 'ok' : 'warn', label: '按钮容器', detail: container ? ('已注入（按钮 ' + String(container.querySelectorAll('.t-btn').length) + ' 个）') : '未注入' });
+                            if (!active) return { status: 'idle', summary: '置顶/置底未启动', items: items };
+                            return { status: container ? 'pass' : 'warn', summary: container ? '置顶/置底运行中' : '置顶/置底已启用但按钮容器缺失', items: items };
+                        }
+                    });
                 registerDefaults();
                 return { register: register, run: run, list: list };
             })();
@@ -6947,7 +6999,7 @@ try { DebugLogger.info('settingsPanelV2Open', { durationMs: Date.now() - __openN
 
                     }).join('');
                     var rows = events.slice(-6).reverse().map(function (x) { return `<div class="drow ${esc(x.level)}"><span class="time">${esc(fmtTime(x.ts))}</span><span class="mod">${esc(x.module || 'core')}</span><span class="ev">${esc(x.event)}</span></div>`; }).join('');
-                    return `<div class="dhero ${cls}"><div>${cls === 'err' ? '⛔' : (cls ? '⚠️' : '✅')}</div><div><b>${esc(title)}</b><small>${esc(location.hostname || '(空)')} · 版本 ${esc(typeof SCRIPT_VERSION !== 'undefined' ? SCRIPT_VERSION : '')} · 诊断内核 + 模块适配器</small></div></div><div class="dkpis"><div class="dkpi"><span>页面</span><b>${esc(location.hostname || '(空)')}</b></div><div class="dkpi"><span>结构化事件</span><b>${events.length}</b></div><div class="dkpi"><span>诊断模块 / 错误</span><b>${diag.length} / ${errors.length + adapterFail}</b></div></div><div class="dsection">健康分：${healthScore}</div><div class="dsection">模块诊断</div>${diagHtml || '<div class="dempty">暂无诊断适配器</div>'}<div class="dsection">错误分组</div>${errGroupHtml || '<div class="dempty">暂无错误记录</div>'}<div class="dsection">最近操作</div>${rows || '<div class="dempty">暂无诊断事件</div>'}<div style="margin-top:12px;display:flex;gap:8px;flex-wrap:wrap"><button class="dbtn" data-act="refresh">重新检查</button><button class="dbtn" data-act="copy">复制诊断报告</button><button class="dbtn" data-act="copyMd">复制 Markdown 报告</button></div><div class="dsection">说明</div><div style="color:#64748b;font-size:12px">当前已接入 11 个模块诊断适配器：新标签页策略、百度搜索增强、登录辅助、AutoUnfold、网盘提取码助手、跳转优化、CSDN 体验优化、广告与弹窗清理、已访问链接统计、设置中心、链接点击路由。</div>`;
+                    return `<div class="dhero ${cls}"><div>${cls === 'err' ? '⛔' : (cls ? '⚠️' : '✅')}</div><div><b>${esc(title)}</b><small>${esc(location.hostname || '(空)')} · 版本 ${esc(typeof SCRIPT_VERSION !== 'undefined' ? SCRIPT_VERSION : '')} · 诊断内核 + 模块适配器</small></div></div><div class="dkpis"><div class="dkpi"><span>页面</span><b>${esc(location.hostname || '(空)')}</b></div><div class="dkpi"><span>结构化事件</span><b>${events.length}</b></div><div class="dkpi"><span>诊断模块 / 错误</span><b>${diag.length} / ${errors.length + adapterFail}</b></div></div><div class="dsection">健康分：${healthScore}</div><div class="dsection">模块诊断</div>${diagHtml || '<div class="dempty">暂无诊断适配器</div>'}<div class="dsection">错误分组</div>${errGroupHtml || '<div class="dempty">暂无错误记录</div>'}<div class="dsection">最近操作</div>${rows || '<div class="dempty">暂无诊断事件</div>'}<div style="margin-top:12px;display:flex;gap:8px;flex-wrap:wrap"><button class="dbtn" data-act="refresh">重新检查</button><button class="dbtn" data-act="copy">复制诊断报告</button><button class="dbtn" data-act="copyMd">复制 Markdown 报告</button></div><div class="dsection">说明</div><div style="color:#64748b;font-size:12px">当前已接入 13 个模块诊断适配器：新标签页策略、百度搜索增强、登录辅助、AutoUnfold、网盘提取码助手、跳转优化、CSDN 体验优化、广告与弹窗清理、已访问链接统计、设置中心、链接点击路由、悬浮提示、置顶 / 置底。</div>`;
                 }
                 function renderDebug(core, events) {
                     var kw = String(state.keyword || '').trim().toLowerCase();
@@ -8449,6 +8501,7 @@ try { DebugLogger.info('settingsPanelV2Open', { durationMs: Date.now() - __openN
                 retryTimer: 0,
                 retryCount: 0,
                 giveUpLogged: false,
+                active: false,
             };
 
             // goTBGenericRuntimeScrollSpy：通用滚动容器采样（仅监听 scroll 事件 + 强节流）
@@ -8457,6 +8510,7 @@ try { DebugLogger.info('settingsPanelV2Open', { durationMs: Date.now() - __openN
                 el: null,
                 updatedAt: 0,
                 lastAt: 0,
+                handler: null,
             };
 
             // goTBGenericKeepAliveObserver：通用保活（监测 goTopBottom 被移除后快速补注入，强节流）
@@ -8514,8 +8568,22 @@ try { DebugLogger.info('settingsPanelV2Open', { durationMs: Date.now() - __openN
                         GoTBGenericRuntimeScrollState.el = sc;
                         GoTBGenericRuntimeScrollState.updatedAt = now;
                     };
+                    GoTBGenericRuntimeScrollState.handler = onScrollCapture;
                     window.addEventListener('scroll', onScrollCapture, true);
                 } catch (e) { DebugLogger.silentError('onScrollCapture', e); }
+            }
+
+            function uninstallGoTBGenericRuntimeScrollSpy() {
+                try {
+                    if (GoTBGenericRuntimeScrollState.handler) {
+                        window.removeEventListener('scroll', GoTBGenericRuntimeScrollState.handler, true);
+                    }
+                } catch (e) { DebugLogger.silentError('uninstallGoTBGenericRuntimeScrollSpy', e); }
+                GoTBGenericRuntimeScrollState.handler = null;
+                GoTBGenericRuntimeScrollState.installed = false;
+                GoTBGenericRuntimeScrollState.el = null;
+                GoTBGenericRuntimeScrollState.updatedAt = 0;
+                GoTBGenericRuntimeScrollState.lastAt = 0;
             }
 
             // goTBScrollProbe (anchor): 判断一个元素“是否真的能滚动”
@@ -8629,6 +8697,32 @@ try { DebugLogger.info('settingsPanelV2Open', { durationMs: Date.now() - __openN
                         candidates.push({ el, score: rect.height });
                         if (candidates.length >= 16) break;
                     }
+                    try {
+                        const roots = [];
+                        const allEls = root.querySelectorAll('*');
+                        for (let si = 0; si < allEls.length && si < 1200 && roots.length < 6; si++) {
+                            if (allEls[si].shadowRoot) roots.push(allEls[si].shadowRoot);
+                        }
+                        for (let sr = 0; sr < roots.length; sr++) {
+                            const sw = document.createTreeWalker(roots[sr], NodeFilter.SHOW_ELEMENT);
+                            let sn = 0;
+                            while (sw.nextNode()) {
+                                const el = sw.currentNode;
+                                if (!(el instanceof Element) || ++sn > 300) continue;
+                                let sh = 0, ch = 0;
+                                try { sh = el.scrollHeight || 0; ch = el.clientHeight || 0; } catch (eM) { continue; }
+                                if (sh - ch < 120 || ch < minH) continue;
+                                let rect = null;
+                                try { rect = el.getBoundingClientRect(); } catch (eR) { rect = null; }
+                                if (!rect || rect.height < minH) continue;
+                                if (vw && rect.width < Math.min(520, vw * 0.6)) continue;
+                                if (rect.bottom < 40 || rect.top > vh - 40) continue;
+                                if (!isGoTBScrollableByStyle(el)) continue;
+                                candidates.push({ el, score: rect.height });
+                                if (candidates.length >= 24) break;
+                            }
+                        }
+                    } catch (eShadow) { DebugLogger.silentError('goTBShadowScan', eShadow); }
                     candidates.sort((a, b) => b.score - a.score);
                     // 逐个探测，选择第一个“真的可滚动”的容器
                     for (let i = 0; i < candidates.length; i++) {
@@ -8651,6 +8745,10 @@ try { DebugLogger.info('settingsPanelV2Open', { durationMs: Date.now() - __openN
                 // goTBGotopWindowFirst：置顶优先滚动 window/document，避免某些站点误选内部容器导致“只上移一点点”
                 const se = document.scrollingElement || document.documentElement || document.body;
                 const t = 0;
+                let preTop = 0;
+                let winDiff = 0;
+                try { preTop = Number(se && typeof se.scrollTop === 'number' ? se.scrollTop : window.scrollY || 0) || 0; } catch (ePre) { preTop = 0; }
+                try { winDiff = se ? Math.max(0, Number(se.scrollHeight || 0) - Number(se.clientHeight || 0)) : 0; } catch (eWinTop) { winDiff = 0; }
 
                 // 1) 先滚动 window/document（大多数网站正确）
                 try {
@@ -8662,10 +8760,55 @@ try { DebugLogger.info('settingsPanelV2Open', { durationMs: Date.now() - __openN
                         else window.scrollTo(0, t);
                     } catch (e2) { DebugLogger.silentError('goTBScrollToTop', e2); }
                 }
+                // 2) 若 window/document 完全没动（内部滚动容器 SPA），兜底尝试解析到的内部滚动容器
+                try {
+                    if (preTop > 2 || winDiff <= 120) {
+                        setTimeout(() => {
+                            try {
+                                const postTop = Number(se && typeof se.scrollTop === 'number' ? se.scrollTop : window.scrollY || 0) || 0;
+                                if (postTop <= preTop - 4) return;
+                                const inner = resolveGoTBScrollTarget(true);
+                                if (!inner || inner === se) return;
+                                if (typeof inner.scrollTo === 'function') inner.scrollTo({ top: 0, behavior: 'smooth' });
+                                else if (typeof inner.scrollTop === 'number') inner.scrollTop = 0;
+                                DebugLogger.debug('goTBTopInnerFallback', function () { return { preTop: preTop, postTop: postTop, host: getCurrentHost() }; }, 'lifecycle');
+                            } catch (eInner) { DebugLogger.silentError('goTBTopInnerFallback', eInner); }
+                        }, 180);
+                    }
+                } catch (eFallbackArm) { DebugLogger.silentError('goTBTopInnerFallbackArm', eFallbackArm); }
 
             }
 
             function goTBScrollToBottom() {
+                // 置底同样优先 window/document；避免曾被滚动过的次要内部容器抢占（如代码块/侧栏滚动）
+                const se0 = document.scrollingElement || document.documentElement || document.body;
+                let winDiff = 0;
+                try { winDiff = se0 ? Math.max(0, Number(se0.scrollHeight || 0) - Number(se0.clientHeight || 0)) : 0; } catch (eWin) { winDiff = 0; }
+                if (winDiff > 120) {
+                    let pre = 0;
+                    try { pre = Number(se0.scrollTop) || 0; } catch (ePre0) { pre = 0; }
+                    try {
+                        if (typeof se0.scrollTo === 'function') se0.scrollTo({ top: winDiff, behavior: 'smooth' });
+                        else window.scrollTo({ top: winDiff, behavior: 'smooth' });
+                    } catch (e) {
+                        try { se0.scrollTop = winDiff; } catch (e2) { try { window.scrollTo(0, winDiff); } catch (e3) {} }
+                    }
+                    if (winDiff - pre > 80) {
+                        setTimeout(() => {
+                            try {
+                                const post = Number(se0.scrollTop) || 0;
+                                if (post - pre >= 2) return;
+                                const inner = resolveGoTBScrollTarget(true);
+                                if (!inner || inner === se0) return;
+                                const maxInner = Math.max(0, Number(inner.scrollHeight || 0) - Number(inner.clientHeight || 0));
+                                if (typeof inner.scrollTo === 'function') inner.scrollTo({ top: maxInner, behavior: 'smooth' });
+                                else if (typeof inner.scrollTop === 'number') inner.scrollTop = maxInner;
+                                DebugLogger.debug('goTBBottomInnerFallback', function () { return { winDiff: winDiff, pre: pre, post: post, host: getCurrentHost() }; }, 'lifecycle');
+                            } catch (eInner) { DebugLogger.silentError('goTBBottomInnerFallback', eInner); }
+                        }, 180);
+                    }
+                    return;
+                }
                 const target = resolveGoTBScrollTarget(false);
                 let maxTop = 0;
                 try {
@@ -8760,9 +8903,7 @@ try { DebugLogger.info('settingsPanelV2Open', { durationMs: Date.now() - __openN
                     GoTBGenericKeepAliveState.installed = true;
 
                     const tryReinject = (reason) => {
-                        const now = Date.now();
-                        if (now - (GoTBGenericKeepAliveState.lastTryAt || 0) < 1200) return; // 强节流
-                        GoTBGenericKeepAliveState.lastTryAt = now;
+                        if (!GoTBState.active) return;
                         try { if (!settings || !settings.pinScrollEnabled) return; } catch (e0) {
                             return;
                         }
@@ -8772,6 +8913,9 @@ try { DebugLogger.info('settingsPanelV2Open', { durationMs: Date.now() - __openN
                             const cur = document.getElementById(GO_TB_UI_ID);
                             if (cur) return;
                         } catch (e) { DebugLogger.silentError('tryReinject', e); }
+                        const now = Date.now();
+                        if (now - (GoTBGenericKeepAliveState.lastTryAt || 0) < 1200) return; // 强节流（仅在确实缺失、准备补注入时消耗）
+                        GoTBGenericKeepAliveState.lastTryAt = now;
                         try {
                             startGoTopBottomControls();
                             DebugLogger.info('goTBGenericKeepAlive', { reason: String(reason || ''), url: location.href }, 'lifecycle');
@@ -8910,6 +9054,7 @@ try { DebugLogger.info('settingsPanelV2Open', { durationMs: Date.now() - __openN
                     try {
                         const t = setTimeout(() => {
                             try {
+                                if (!GoTBState.active) return;
                                 if (!settings || !settings.pinScrollEnabled) return;
                                 if (!isTopWindow()) return;
                                 const host = getCurrentHost();
@@ -8917,7 +9062,7 @@ try { DebugLogger.info('settingsPanelV2Open', { durationMs: Date.now() - __openN
                                 const cur = document.getElementById(GO_TB_UI_ID);
                                 if (cur) return;
                                 // goTBReinject: missing -> reinject once
-                                applyGoTopBottomControls(true);
+                                startGoTopBottomControls();
                                 try { DebugLogger.info('goTBReinject', { tag, reason: String(reason || ''), url: location.href }, 'lifecycle'); } catch (e2) { DebugLogger.silentError('schedule', e2); }
                             } catch (e) { DebugLogger.silentError('debugLog', e); }
                         }, ms);
@@ -9051,7 +9196,7 @@ try { DebugLogger.info('settingsPanelV2Open', { durationMs: Date.now() - __openN
                         '#goTopBottom{position:fixed !important;bottom:75px !important;right:15px !important;z-index:2147483647 !important;display:flex !important;flex-direction:column !important;row-gap:12px !important;opacity:.9 !important;transition:opacity .2s !important;pointer-events:auto !important;}' +
                         '#goTopBottom:hover{opacity:1 !important;}' +
                         '#goTopBottom,#goTopBottom *{box-sizing:border-box !important;}' +
-                        '#goTopBottom .t-btn{display:flex !important;justify-content:center !important;align-items:center !important;width:40px !important;height:40px !important;min-width:40px !important;min-height:40px !important;padding:0 !important;margin:0 !important;border:0 !important;outline:0 !important;cursor:pointer !important;color:#fff !important;border-radius:6px !important;background-image:linear-gradient(to top right,#6966ff,#37e2d3) !important;background-size:100% 100% !important;background-color:transparent !important;line-height:1 !important;text-decoration:none !important;user-select:none !important;}' +
+                        '#goTopBottom .t-btn{display:flex !important;justify-content:center !important;align-items:center !important;width:40px !important;height:40px !important;min-width:40px !important;min-height:40px !important;padding:0 !important;margin:0 !important;border:0 !important;outline:0 !important;cursor:pointer !important;color:#fff !important;border-radius:6px !important;background-image:linear-gradient(to top right,#6966ff,#37e2d3) !important;background-size:100% 100% !important;background-color:transparent !important;line-height:1 !important;text-decoration:none !important;user-select:none !important;touch-action:none !important;}' +
                         '#goTopBottom .t-btn svg{width:22px !important;height:22px !important;display:block !important;pointer-events:none !important;}' +
                         '#goTopBottom .t-btn path{pointer-events:none !important;}' +
                         '#goTopBottom .bottom{opacity:1 !important;}';
@@ -9092,12 +9237,18 @@ try { DebugLogger.info('settingsPanelV2Open', { durationMs: Date.now() - __openN
                     const top = document.createElement('span');
                     top.className = 't-btn gotop';
                     top.title = '返回顶部';
+                    top.setAttribute('role', 'button');
+                    top.setAttribute('tabindex', '0');
+                    top.setAttribute('aria-label', '返回顶部');
                     top.innerHTML =
                         '<svg t="1681901274619" viewBox="0 0 1024 1024" version="1.1" xmlns="http://www.w3.org/2000/svg" p-id="3044" width="22" height="22"><path d="M199.36 572.768a31.904 31.904 0 0 0 22.624-9.376l294.144-294.144 285.728 285.728a31.968 31.968 0 1 0 45.248-45.248l-308.352-308.352a32 32 0 0 0-45.28 0l-316.768 316.768a31.968 31.968 0 0 0 22.656 54.624z" p-id="3045" fill="#ffffff"></path><path d="M538.784 457.376a32 32 0 0 0-45.28 0l-316.768 316.768a31.968 31.968 0 1 0 45.248 45.248l294.144-294.144 285.728 285.728a31.968 31.968 0 1 0 45.248-45.248l-308.32-308.352z" p-id="3046" fill="#ffffff"></path></svg>';
 
                     const bottom = document.createElement('span');
                     bottom.className = 't-btn bottom';
                     bottom.title = '返回底部';
+                    bottom.setAttribute('role', 'button');
+                    bottom.setAttribute('tabindex', '0');
+                    bottom.setAttribute('aria-label', '返回底部');
                     bottom.innerHTML =
                         '<svg t="1681901383895" viewBox="0 0 1024 1024" version="1.1" xmlns="http://www.w3.org/2000/svg" p-id="4902" width="22" height="22"><path d="M493.504 558.144a31.904 31.904 0 0 0 45.28 0l308.352-308.352a31.968 31.968 0 1 0-45.248-45.248l-285.728 285.728-294.176-294.144a31.968 31.968 0 1 0-45.248 45.248l316.768 316.768z" p-id="4903" fill="#ffffff"></path><path d="M801.888 460.576l-285.728 285.728-294.144-294.144a31.968 31.968 0 1 0-45.248 45.248l316.768 316.768a31.904 31.904 0 0 0 45.28 0l308.352-308.352a32 32 0 1 0-45.28-45.248z" p-id="4904" fill="#ffffff"></path></svg>';
 
@@ -9113,6 +9264,20 @@ try { DebugLogger.info('settingsPanelV2Open', { durationMs: Date.now() - __openN
                 const hadContainer = !!existing;
                 const container = ensureContainer();
                 forceContainerVisible(container);
+                try {
+                    const topBtn = container.querySelector('.gotop');
+                    if (topBtn) {
+                        if (!topBtn.hasAttribute('role')) topBtn.setAttribute('role', 'button');
+                        if (!topBtn.hasAttribute('tabindex')) topBtn.setAttribute('tabindex', '0');
+                        if (!topBtn.hasAttribute('aria-label')) topBtn.setAttribute('aria-label', '返回顶部');
+                    }
+                    const bottomBtn = container.querySelector('.bottom');
+                    if (bottomBtn) {
+                        if (!bottomBtn.hasAttribute('role')) bottomBtn.setAttribute('role', 'button');
+                        if (!bottomBtn.hasAttribute('tabindex')) bottomBtn.setAttribute('tabindex', '0');
+                        if (!bottomBtn.hasAttribute('aria-label')) bottomBtn.setAttribute('aria-label', '返回底部');
+                    }
+                } catch (eA11y) { DebugLogger.silentError('goTBA11y', eA11y); }
                 try {
                     const btns = container.querySelectorAll('.t-btn');
                     for (let i = 0; i < btns.length; i++) {
@@ -9327,6 +9492,7 @@ try { DebugLogger.info('settingsPanelV2Open', { durationMs: Date.now() - __openN
                 let goTBPendingClickPointerId = null;
                 let goTBPendingClickTarget = null;
                 let goTBPendingClickTimer = 0;
+                let touchMenuTimer = 0;
 
                 const onContainerClick = (e) => {
                     goTBLastNativeClickAt = Date.now();
@@ -9353,6 +9519,22 @@ try { DebugLogger.info('settingsPanelV2Open', { durationMs: Date.now() - __openN
                         e.preventDefault();
                         e.stopPropagation();
                     } catch (e2) { DebugLogger.silentError('stopPropagation', e2); }
+                };
+
+                const onContainerKeyDown = (e) => {
+                    if (!e) return;
+                    const key = String(e.key || '');
+                    if (key !== 'Enter' && key !== ' ' && key !== 'Spacebar') return;
+                    const target = e.target && e.target.closest ? e.target.closest('.t-btn') : null;
+                    if (!target) return;
+                    try {
+                        e.preventDefault();
+                        e.stopPropagation();
+                    } catch (e2) { DebugLogger.silentError('goTBKeyStop', e2); }
+                    if (shouldPreventClick(lastDragEndTime)) return;
+                    const cls = String(target.className || '');
+                    if (cls.indexOf('gotop') !== -1) goTBScrollToTop();
+                    else goTBScrollToBottom();
                 };
 
                 let dragging = false;
@@ -9500,6 +9682,10 @@ try { DebugLogger.info('settingsPanelV2Open', { durationMs: Date.now() - __openN
                 };
                 const endDrag = (e) => {
                     if (!dragging && !dragArmed) return;
+                    if (touchMenuTimer) {
+                        try { clearTimeout(touchMenuTimer); } catch (eTM) {}
+                        touchMenuTimer = 0;
+                    }
                     const wasDragging = dragging;
                     dragging = false;
                     dragArmed = false;
@@ -9543,6 +9729,10 @@ try { DebugLogger.info('settingsPanelV2Open', { durationMs: Date.now() - __openN
                         const dy = latestY - startY;
                         const dist = Math.sqrt(dx * dx + dy * dy);
                         if (dist <= dragThreshold) return;
+                        if (touchMenuTimer) {
+                            try { clearTimeout(touchMenuTimer); } catch (eTM) {}
+                            touchMenuTimer = 0;
+                        }
                         beginDrag(e);
                     }
                     scheduleDragApply();
@@ -9600,6 +9790,7 @@ try { DebugLogger.info('settingsPanelV2Open', { durationMs: Date.now() - __openN
                 };
                 const onPointerDown = (e) => {
                     if (!e || e.button !== 0) return;
+                    if (!enhancedDrag && e.pointerType !== 'touch' && e.pointerType !== 'pen') return;
                     lastPointerDownAt = Date.now();
                     goTBPendingClickAt = lastPointerDownAt;
                     goTBPendingClickPointerId = e.pointerId;
@@ -9607,6 +9798,20 @@ try { DebugLogger.info('settingsPanelV2Open', { durationMs: Date.now() - __openN
                     if (goTBPendingClickTarget) {
                         const cls = String(goTBPendingClickTarget.className || '');
                         if (cls.indexOf('gotop') === -1 && cls.indexOf('bottom') === -1 && cls.indexOf('gobottom') === -1) goTBPendingClickTarget = null;
+                    }
+                    if (e.pointerType === 'touch') {
+                        if (touchMenuTimer) {
+                            try { clearTimeout(touchMenuTimer); } catch (eT0) {}
+                        }
+                        touchMenuTimer = setTimeout(() => {
+                            touchMenuTimer = 0;
+                            if (dragging || moved) return;
+                            const rect = container.getBoundingClientRect();
+                            goTBPendingClickTarget = null;
+                            goTBPendingClickAt = 0;
+                            endDrag(null);
+                            showContextMenu({ preventDefault: function () {}, stopPropagation: function () {}, clientX: rect.right || 0, clientY: rect.top || 0 });
+                        }, 650);
                     }
                     startDragAt(e.clientX || 0, e.clientY || 0, e.pointerId, e.pointerType || 'mouse');
                 };
@@ -9698,8 +9903,9 @@ try { DebugLogger.info('settingsPanelV2Open', { durationMs: Date.now() - __openN
 
                 container.addEventListener('contextmenu', showContextMenu, true);
                 container.addEventListener('click', onContainerClick, true);
+                container.addEventListener('keydown', onContainerKeyDown, true);
+                container.addEventListener('pointerdown', onPointerDown, true);
                 if (enhancedDrag) {
-                    container.addEventListener('pointerdown', onPointerDown, true);
                     container.addEventListener('mousedown', onMouseDown, true);
                     window.addEventListener('mouseup', onUp, true);
                 } else {
@@ -9709,7 +9915,53 @@ try { DebugLogger.info('settingsPanelV2Open', { durationMs: Date.now() - __openN
                 }
                 document.addEventListener('click', onDocClick, true);
 
+                let resizeClampTimer = 0;
+                const clampContainerToViewport = () => {
+                    try {
+                        const rect = container.getBoundingClientRect();
+                        const vw = window.innerWidth || (document.documentElement && document.documentElement.clientWidth) || 0;
+                        const vh = window.innerHeight || (document.documentElement && document.documentElement.clientHeight) || 0;
+                        if (!vw || !vh || (!rect.width && !rect.height)) return;
+                        const saved = getValue(GO_TB_POS_KEY, {});
+                        const hasSaved = saved && typeof saved.left === 'number' && typeof saved.top === 'number';
+                        const cs = window.getComputedStyle ? getComputedStyle(container) : null;
+                        const hasCustom = hasSaved || Boolean(cs && cs.left && cs.left !== 'auto' && cs.top && cs.top !== 'auto');
+                        if (!hasCustom) return;
+                        const w = rect.width || 40;
+                        const h = rect.height || 92;
+                        const maxLeft = Math.max(6, vw - w - 6);
+                        const maxTop = Math.max(6, vh - h - 6);
+                        const nextLeft = Math.max(6, Math.min(maxLeft, rect.left));
+                        const nextTop = Math.max(6, Math.min(maxTop, rect.top));
+                        if (Math.abs(nextLeft - rect.left) < 0.5 && Math.abs(nextTop - rect.top) < 0.5) return;
+                        setImportant(container, 'left', nextLeft + 'px');
+                        setImportant(container, 'top', nextTop + 'px');
+                        setImportant(container, 'right', 'auto');
+                        setImportant(container, 'bottom', 'auto');
+                        try { setValue(GO_TB_POS_KEY, { left: nextLeft, top: nextTop }); } catch (eSave) { DebugLogger.silentError('goTBResizeSave', eSave); }
+                        DebugLogger.debug('goTBResizeClamp', function () { return { left: nextLeft, top: nextTop, vw: vw, vh: vh }; }, 'lifecycle');
+                    } catch (e) { DebugLogger.silentError('goTBResizeClamp', e); }
+                };
+                const onGoTBResize = () => {
+                    try { clearTimeout(resizeClampTimer); } catch (e0) { DebugLogger.silentError('goTBResizeClear', e0); }
+                    resizeClampTimer = setTimeout(clampContainerToViewport, 120);
+                };
+                try { window.addEventListener('resize', onGoTBResize, true); } catch (eResize) { DebugLogger.silentError('goTBResizeListen', eResize); }
+                try { hookHistoryForGoTB(); } catch (eHook) { DebugLogger.silentError('hookHistoryForGoTB', eHook); }
+
                 GoTBState.stop = function () {
+                    try {
+                        for (let ti = 0; ti < GoTBReinjectState.timers.length; ti++) {
+                            try { clearTimeout(GoTBReinjectState.timers[ti]); } catch (eT) {}
+                        }
+                        GoTBReinjectState.timers = [];
+                        GoTBReinjectState.lastEnsureAt = 0;
+                    } catch (eTimers) { DebugLogger.silentError('goTBStopTimers', eTimers); }
+                    try { uninstallGoTBGenericRuntimeScrollSpy(); } catch (eSpy) { DebugLogger.silentError('goTBStopSpy', eSpy); }
+                    try { GoTBScrollTargetState.host = ''; GoTBScrollTargetState.el = null; GoTBScrollTargetState.updatedAt = 0; } catch (eTargetCache) {}
+                    try { window.removeEventListener('resize', onGoTBResize, true); } catch (eResizeOff) {}
+                    if (resizeClampTimer) { try { clearTimeout(resizeClampTimer); } catch (eResizeTimer) {} resizeClampTimer = 0; }
+                    if (touchMenuTimer) { try { clearTimeout(touchMenuTimer); } catch (eTouchTimer) {} touchMenuTimer = 0; }
                     if (GoTBState.retryTimer) {
                         try { clearTimeout(GoTBState.retryTimer); } catch (e) { DebugLogger.silentError('clearTimeout', e); }
                         GoTBState.retryTimer = 0;
@@ -9719,6 +9971,7 @@ try { DebugLogger.info('settingsPanelV2Open', { durationMs: Date.now() - __openN
                     try {
                         container.removeEventListener('contextmenu', showContextMenu, true);
                         container.removeEventListener('click', onContainerClick, true);
+                        container.removeEventListener('keydown', onContainerKeyDown, true);
                         container.removeEventListener('pointerdown', onPointerDown, true);
                         container.removeEventListener('mousedown', onMouseDown, true);
                         container.removeEventListener('mousedown', onClassicDown, true);
@@ -9788,6 +10041,7 @@ try { DebugLogger.info('settingsPanelV2Open', { durationMs: Date.now() - __openN
              * 停止并移除置顶/置底按钮及相关事件
              */
             function stopGoTopBottomControls() {
+                GoTBState.active = false;
                 if (!GoTBState.stop) return;
                 try { GoTBState.stop(); } catch (e) { DebugLogger.silentError('stopGoTopBottomControls', e); }
                 GoTBState.stop = null;
@@ -9803,9 +10057,10 @@ try { DebugLogger.info('settingsPanelV2Open', { durationMs: Date.now() - __openN
              * 根据配置开关应用或移除置顶/置底按钮
              */
             function applyGoTopBottomControls(active) {
-                if (!active) return stopGoTopBottomControls();
+                if (!active) { GoTBState.active = false; return stopGoTopBottomControls(); }
+                GoTBState.active = true;
                 const host = getCurrentHost();
-                if (host && isHostIgnored(IGNORE_GOTB_KEY, host)) return stopGoTopBottomControls();
+                if (host && isHostIgnored(IGNORE_GOTB_KEY, host)) { GoTBState.active = false; return stopGoTopBottomControls(); }
                 startGoTopBottomControls();
             }
 
@@ -15733,7 +15988,7 @@ State.ghxiAutoLoginStop = () => { submitted = true; scope.release(); };
 
             const _423downLoginRemember = createAutoCheckModule({
                 host: 'www.423down.com',
-                selector: '#rmb_check',
+                selector: '#loginForm input[name="rememberme"], #rmb_check',
                 settingKey: '423downLoginRememberEnabled',
                 stateKey: '423downLoginRememberStop',
                 tipText: '\uD83D\uDD11 \u5df2\u81ea\u52a8\u52fe\u9009\u201c\u8bb0\u4f4f\u5bc6\u7801\u201d'
@@ -15847,8 +16102,32 @@ State.ghxiAutoLoginStop = () => { submitted = true; scope.release(); };
                 };
                 run();
                 // 双重检测：MutationObserver（弹窗动态创建）+ setInterval（弹窗仅切换可见性）
+                let lv52WasVisible = false;
+                let lv52TipShown = false;
+                const focusLv52Captcha = () => {
+                    try {
+                        const mask = document.getElementById('lv52Mask');
+                        const inp = document.getElementById('lv52MIn');
+                        if (!mask || !inp) return false;
+                        const cs = window.getComputedStyle ? getComputedStyle(mask) : null;
+                        const display = cs ? String(cs.display || '') : '';
+                        const rect = mask.getBoundingClientRect ? mask.getBoundingClientRect() : null;
+                        const visible = display !== 'none' && (!cs || cs.visibility !== 'hidden') && (display === 'flex' || display === 'block' || (rect && rect.width > 0 && rect.height > 0));
+                        if (!visible) { lv52WasVisible = false; return false; }
+                        if (!lv52WasVisible) {
+                            lv52WasVisible = true;
+                            try { inp.focus(); } catch (eFocus) {}
+                            if (!lv52TipShown) {
+                                lv52TipShown = true;
+                                showPassiveTip('🔑 423down：请按图输入 4 位图形码，输入完成后自动确认');
+                            }
+                        }
+                        return true;
+                    } catch (e) { return false; }
+                };
                 let done = false;
                 const tryRun = () => {
+                    if (focusLv52Captcha()) return;
                     if (done) return;
                     const inp = document.getElementById('sliderPass');
                     if (inp) { run(); done = true; showPassiveTip('\uD83D\uDD11 \u5df2\u81ea\u52a8\u5b8c\u6210\u6ed1\u5757\u9a8c\u8bc1'); }
@@ -15899,9 +16178,11 @@ State.ghxiAutoLoginStop = () => { submitted = true; scope.release(); };
                     try { btn.click(); } catch (e) { DebugLogger.silentError('423downAutoLogin', e); }
                 };
                 const tryCaptcha = () => {
-                    const input = document.querySelector('input[placeholder*="图形码"],input[placeholder*="验证码"]');
-                    const ok = document.getElementById('lv52OkBtn');
+                    const input = document.querySelector('#lv52MIn, input[placeholder*="图形码"], input[placeholder*="验证码"]');
+                    const ok = document.querySelector('#lv52OkBtn');
                     if (!input || !ok || input.offsetParent === null || ok.offsetParent === null) return;
+                    const lv52Tip = document.getElementById('lv52MTip');
+                    if (lv52Tip && /错误次数过多|分钟后再试/.test(String(lv52Tip.textContent || ''))) return;
                     const val = String(input.value || '').trim();
                     if (!val) { lastCaptchaVal = ''; captchaStableAt = 0; return; }
                     if (val.length < 4) return;
@@ -15921,7 +16202,7 @@ State.ghxiAutoLoginStop = () => { submitted = true; scope.release(); };
             }
 
             function apply423downAutoLogin(runtimeShouldActive) {
-                const shouldEnable = Boolean(runtimeShouldActive) && Boolean(Services.settings.current()['423downAutoLoginEnabled']);
+                const shouldEnable = Boolean(runtimeShouldActive) && Boolean(settings['423downAutoLoginEnabled']);
                 if (!shouldEnable) return stop423downAutoLogin();
                 const host = getCurrentHost();
                 if (host && Services.ignore.isIgnored(IGNORE_SITE_ENHANCE_KEY, host)) return stop423downAutoLogin();
@@ -19331,6 +19612,7 @@ State.ghxiAutoLoginStop = () => { submitted = true; scope.release(); };
                 let hoverTimer = null;
                 let closeTimer = null;
                 let pendingAnchor = null;
+                let anchorAliveTimer = 0;
 
                 scheduleIncrementCurrentDomainVisitCount();
 
@@ -19569,7 +19851,14 @@ State.ghxiAutoLoginStop = () => { submitted = true; scope.release(); };
                     const raw = String(hrefAbs || '').trim();
                     if (!raw) return '';
                     const cached = cacheGet(raw);
-                    if (cached) return cached;
+                    if (cached && cached !== raw) return cached;
+                    try {
+                        const sl = SmartShortLinkSessionCache.get(raw);
+                        if (sl && sl.status === 'ok' && sl.target && (typeof sl.exp !== 'number' || Date.now() < sl.exp)) {
+                            cacheSet(raw, sl.target);
+                            return String(sl.target);
+                        }
+                    } catch (eShort) {}
                     const quickBaidu = resolveBaiduRealFromDataAttrs(raw, a);
                     if (quickBaidu) {
                         cacheSet(raw, quickBaidu);
@@ -19624,7 +19913,13 @@ State.ghxiAutoLoginStop = () => { submitted = true; scope.release(); };
                             }
                             if (isProbablyHttpUrlText(t)) return null;
                         }
-                        const badge = classifyHostBadge(realOut);
+                        let badge = classifyHostBadge(realOut);
+                        if (realOut === hrefAbs) {
+                            try {
+                                const sh = new URL(realOut).hostname.replace(/^www\./i, '').toLowerCase();
+                                if (/^(?:b23\.tv|t\.cn|url\.cn|tinyurl\.com|bit\.ly|t\.co|xhslink\.com|v\.douyin\.com|dwz\.cn|s\.id)$/.test(sh)) badge = { kind: 'textlink', badge: '短链·点击后解析' };
+                            } catch (eShortBadge) {}
+                        }
                         return { kind: badge.kind || 'textlink', badge: badge.badge || '链接', url: cleanUrlTrackingParams(realOut) };
                     }
 
@@ -19640,9 +19935,16 @@ State.ghxiAutoLoginStop = () => { submitted = true; scope.release(); };
 
                 const LINK_SELECTOR = 'a,area,[role="link"][data-href],[role="link"][data-url],[role="link"][data-link],[data-href],[data-url],[data-link],[data-redirect-url],[data-jump-url]';
 
-                const findAnchor = (t) => {
-                    if (!t || !(t instanceof Element)) return null;
-                    return t.closest ? t.closest(LINK_SELECTOR) : null;
+                const findAnchor = (ev) => {
+                    try {
+                        const path = ev && typeof ev.composedPath === 'function' ? ev.composedPath() : [ev && ev.target];
+                        for (let i = 0; i < path.length; i++) {
+                            const n = path[i];
+                            if (n && n.nodeType === 1 && n.closest) return n.closest(LINK_SELECTOR);
+                        }
+                    } catch (ePath) { DebugLogger.silentError('hoverFindAnchor', ePath); }
+                    const t = ev && ev.target;
+                    return t && t.nodeType === 1 && t.closest ? t.closest(LINK_SELECTOR) : null;
                 };
 
                 const scheduleShow = (a) => {
@@ -19676,7 +19978,7 @@ State.ghxiAutoLoginStop = () => { submitted = true; scope.release(); };
                         if (typeof e.clientX === 'number') HoverTipState.lastX = e.clientX;
                         if (typeof e.clientY === 'number') HoverTipState.lastY = e.clientY;
                     } catch (e0) { DebugLogger.silentError('onOver', e0); }
-                    var a = findAnchor(e.target);
+                    var a = findAnchor(e);
                     if (!a) return;
                     if (activeAnchor && a === activeAnchor) {
                         clearTimeout(closeTimer);
@@ -19696,7 +19998,7 @@ State.ghxiAutoLoginStop = () => { submitted = true; scope.release(); };
                 const onOut = (e) => {
                     if (!e) return;
                     if (!activeAnchor) return;
-                    var a = findAnchor(e.target);
+                    var a = findAnchor(e);
                     if (!a || a !== activeAnchor) return;
                     var rt = e.relatedTarget;
                     if (rt && rt instanceof Node) {
@@ -19712,6 +20014,29 @@ State.ghxiAutoLoginStop = () => { submitted = true; scope.release(); };
                     if (e && e.key === 'Escape') hideHoverTip();
                 };
                 document.addEventListener('keydown', onKey, true);
+                const onViewportChange = function () {
+                    if (!activeAnchor && !pendingAnchor && !HoverTipState.visible) return;
+                    clearTimeout(hoverTimer);
+                    clearTimeout(closeTimer);
+                    hideHoverTip();
+                    activeAnchor = null;
+                    pendingAnchor = null;
+                };
+                window.addEventListener('scroll', onViewportChange, true);
+                window.addEventListener('resize', onViewportChange, true);
+                const checkActiveAnchorAlive = function () {
+                    if (!activeAnchor) return;
+                    try {
+                        const rect = activeAnchor.getBoundingClientRect();
+                        if (activeAnchor.isConnected && (rect.width || rect.height)) return;
+                    } catch (eAlive) {}
+                    clearTimeout(hoverTimer);
+                    clearTimeout(closeTimer);
+                    hideHoverTip();
+                    activeAnchor = null;
+                    pendingAnchor = null;
+                };
+                anchorAliveTimer = setInterval(checkActiveAnchorAlive, 600);
 
                 var root = ensureHoverTipRoot();
                 var tip = root ? HoverTipState.tip : null;
@@ -19738,6 +20063,8 @@ State.ghxiAutoLoginStop = () => { submitted = true; scope.release(); };
                         document.removeEventListener('mouseover', onOver, true);
                         document.removeEventListener('mouseout', onOut, true);
                         document.removeEventListener('keydown', onKey, true);
+                        window.removeEventListener('scroll', onViewportChange, true);
+                        window.removeEventListener('resize', onViewportChange, true);
                     } catch (e) { DebugLogger.silentError('removeEventListener', e); }
                     try {
                         if (tip && tip.__nph_tip_enter) tip.removeEventListener('mouseenter', tip.__nph_tip_enter);
@@ -19745,10 +20072,26 @@ State.ghxiAutoLoginStop = () => { submitted = true; scope.release(); };
                     } catch (e) { DebugLogger.silentError('removeEventListener', e); }
                     clearTimeout(hoverTimer);
                     clearTimeout(closeTimer);
+                    try { clearInterval(anchorAliveTimer); } catch (eAliveTimer) {}
+                    anchorAliveTimer = 0;
                     hideHoverTip();
                     activeAnchor = null;
                     pendingAnchor = null;
                     clearNetdiskCache();
+                    try {
+                        if (HoverTipState.root && HoverTipState.root.parentNode) HoverTipState.root.parentNode.removeChild(HoverTipState.root);
+                        const styleEl = document.getElementById(HOVER_TIP_STYLE_ID);
+                        if (styleEl) styleEl.remove();
+                    } catch (eRootCleanup) { DebugLogger.silentError('hoverTipCleanup', eRootCleanup); }
+                    HoverTipState.root = null;
+                    HoverTipState.tip = null;
+                    HoverTipState.badge = null;
+                    HoverTipState.host = null;
+                    HoverTipState.url = null;
+                    HoverTipState.copy = null;
+                    HoverTipState.visitCount = null;
+                    HoverTipState.appliedUrl = '';
+                    HoverTipState.visible = false;
                 };
             }
 
@@ -20372,15 +20715,32 @@ State.ghxiAutoLoginStop = () => { submitted = true; scope.release(); };
                     id: 'hover-tips',
                     name: '悬浮提示',
                     settingKeys: ['netdiskHoverRealUrlEnabled', 'textLinkHoverFullUrlEnabled'],
-                    apply: (ctx) => applyHoverTitleEnhancer(!(ctx && ctx.excluded) && Boolean(((ctx && ctx.settings) || Services.settings.current()).netdiskHoverRealUrlEnabled || ((ctx && ctx.settings) || Services.settings.current()).textLinkHoverFullUrlEnabled), (ctx && ctx.settings) || Services.settings.current()),
+                    ignoreKey: IGNORE_SITE_ENHANCE_KEY,
+                    apply: (ctx) => {
+                        const s = (ctx && ctx.settings) || Services.settings.current();
+                        const runtimeActive = Boolean(ctx && ctx.runtimeShouldActive);
+                        const host = getCurrentHost();
+                        const ignored = Boolean(host && Services.ignore.isIgnored(IGNORE_SITE_ENHANCE_KEY, host));
+                        if (ctx && (ctx.excluded || ignored)) { if (runtimeActive) { hoverGreasyForkVisitStatsEnabled = Boolean(s && s.greasyForkVisitStatsEnabled); } stopHoverTitleEnhancer(); return; }
+                        applyHoverTitleEnhancer(runtimeActive && Boolean(s.netdiskHoverRealUrlEnabled || s.textLinkHoverFullUrlEnabled), s);
+                    },
                     stop: () => stopHoverTitleEnhancer(),
                 });
                 ModuleRegistry.define({
                     id: 'pin-scroll',
                     name: '置顶 / 置底',
                     settingKeys: ['pinScrollEnabled'],
-                    apply: (ctx) => applyGoTopBottomControls(Boolean(((ctx && ctx.settings) || Services.settings.current()).pinScrollEnabled)),
+                    ignoreKey: IGNORE_GOTB_KEY,
+                    apply: (ctx) => applyGoTopBottomControls(Boolean(ctx && ctx.runtimeShouldActive && !ctx.excluded && ((ctx.settings) || Services.settings.current()).pinScrollEnabled)),
                     stop: () => stopGoTopBottomControls(),
+                });
+                ModuleRegistry.define({
+                    id: 'discuz',
+                    name: 'Discuz 新窗勾选',
+                    settingKeys: ['enableDiscuz'],
+                    ignoreKey: IGNORE_SITE_ENHANCE_KEY,
+                    apply: (ctx) => applyDiscuzNewWindow(ctx),
+                    stop: () => stopDiscuzNewWindowGuard(),
                 });
                 ModuleRegistry.define({
                     id: 'lanzou-guard',
@@ -20404,15 +20764,15 @@ State.ghxiAutoLoginStop = () => { submitted = true; scope.release(); };
                 ModuleRegistry.define({ id: 'baidu-baike-adblock', name: '百度百科广告屏蔽', apply: (ctx) => applyBaiduBaikeAdBlock(Boolean(ctx && ctx.runtimeShouldActive)) });
                 ModuleRegistry.define({ id: 'ghxi-login-remember', name: '果核剥壳记住登录', apply: (ctx) => applyGhxiLoginRemember(Boolean(ctx && ctx.runtimeShouldActive)) });
                 ModuleRegistry.define({ id: 'ghxi-auto-login', name: '果核剥壳自动登录', apply: (ctx) => applyGhxiAutoLogin(Boolean(ctx && ctx.runtimeShouldActive)) });
-                ModuleRegistry.define({ id: '423down-login-remember', name: '423down 记住密码', apply: (ctx) => apply423downLoginRemember(Boolean(ctx && ctx.runtimeShouldActive)) });
+                ModuleRegistry.define({ id: '423down-login-remember', name: '423down 记住密码', settingKeys: ['423downLoginRememberEnabled'], ignoreKey: IGNORE_SITE_ENHANCE_KEY, apply: (ctx) => apply423downLoginRemember(Boolean(ctx && ctx.runtimeShouldActive)), stop: () => _423downLoginRemember.stop() });
                 ModuleRegistry.define({ id: 'greasyfork-markdown-autocheck', name: 'GreasyFork Markdown 自动勾选', apply: (ctx) => applyGreasyForkMarkdownAutoCheck(Boolean(ctx && ctx.runtimeShouldActive)) });
                 ModuleRegistry.define({ id: 'greasyfork-syntax-highlight', name: 'GreasyFork 语法高亮', apply: (ctx) => applyGreasyForkSyntaxHighlight(Boolean(ctx && ctx.runtimeShouldActive)) });
-ModuleRegistry.define({ id: '423down-slider-autocomplete', name: '423down 滑块自动完成', apply: (ctx) => apply423downSliderAutoComplete(Boolean(ctx && ctx.runtimeShouldActive)) });
-ModuleRegistry.define({ id: '423down-auto-login', name: '423down 自动登录', apply: (ctx) => apply423downAutoLogin(Boolean(ctx && ctx.runtimeShouldActive)) });
+ModuleRegistry.define({ id: '423down-slider-autocomplete', name: '423down 验证辅助', settingKeys: ['423downSliderAutoCompleteEnabled'], ignoreKey: IGNORE_SITE_ENHANCE_KEY, apply: (ctx) => apply423downSliderAutoComplete(Boolean(ctx && ctx.runtimeShouldActive && !ctx.excluded) && !isHostIgnored(IGNORE_SITE_ENHANCE_KEY, getCurrentHost())), stop: () => stop423downSliderAutoComplete() });
+ModuleRegistry.define({ id: '423down-auto-login', name: '423down 自动登录', settingKeys: ['423downAutoLoginEnabled'], ignoreKey: IGNORE_SITE_ENHANCE_KEY, apply: (ctx) => apply423downAutoLogin(Boolean(ctx && ctx.runtimeShouldActive && !ctx.excluded)), stop: () => stop423downAutoLogin() });
                 ModuleRegistry.define({ id: 'quark-login-dialog-close', name: '夸克登录弹窗清理', apply: (ctx) => applyQuarkLoginDialogClose(Boolean(ctx && ctx.runtimeShouldActive)) });
                 ModuleRegistry.define({ id: 'quark-share-adblock', name: '夸克分享页广告屏蔽', apply: (ctx) => applyQuarkShareAdBlock(Boolean(ctx && ctx.runtimeShouldActive)) });
                 ModuleRegistry.define({ id: 'baidupan-adblock', name: '百度网盘广告屏蔽', apply: (ctx) => applyBaiduPanAdBlock(Boolean(ctx && ctx.runtimeShouldActive)) });
-                ModuleRegistry.define({ id: '423down-fc-block', name: '423down FC 弹窗清理', apply: (ctx) => apply423downFCBlock(Boolean(ctx && ctx.runtimeShouldActive)) });
+                ModuleRegistry.define({ id: '423down-fc-block', name: '423down FC 弹窗清理', settingKeys: ['fc423downBlockEnabled'], ignoreKey: IGNORE_SITE_ENHANCE_KEY, apply: (ctx) => apply423downFCBlock(Boolean(ctx && ctx.runtimeShouldActive)), stop: () => stop423downFCBlock() });
                 ModuleRegistry.define({ id: 'observer', name: '全局链接 Observer', settingKeys: ['enableObserver'], apply: () => startObserver(), stop: () => stopObserver() });
                 ModuleRegistry.define({ id: 'text-linkify', name: '文本链接转换', settingKeys: ['enableTextLinkify', 'textLinkifyIncludeHosts', 'textLinkifyExcludeHosts'], ignoreKey: IGNORE_TEXTLINKIFY_KEY, apply: () => startTextLinkify(), stop: () => stopTextLinkify() });
                 ModuleRegistry.define({ id: 'auto-unfold', name: '自动展开', settingKeys: ['autoUnfoldEnabled'], apply: () => applyAutoUnfold(true), stop: () => stopAutoUnfold() });
@@ -20439,6 +20799,7 @@ ModuleRegistry.define({ id: '423down-auto-login', name: '423down 自动登录', 
                     ['applyCsdn_', () => ModuleRegistry.apply('csdn', { runtimeShouldActive, settings, excluded })],
                     ['applyQqMailCleanVipBubble', () => ModuleRegistry.apply('qq-mail-adblock', { runtimeShouldActive, settings, excluded })],
                     ['applyLoginAssistAutoCheck', () => ModuleRegistry.apply('login-assist', { runtimeShouldActive, settings })],
+                    ['applyDiscuzNewWindow', () => ModuleRegistry.apply('discuz', { runtimeShouldActive, settings, excluded })],
                     ['applyGhxiDialogClose', () => ModuleRegistry.apply('ghxi-dialog-close', { runtimeShouldActive, settings, excluded })],
                     ['applyBaiduBaikeAdBlock', () => ModuleRegistry.apply('baidu-baike-adblock', { runtimeShouldActive, settings, excluded })],
                     ['applyGhxiLoginRemember', () => ModuleRegistry.apply('ghxi-login-remember', { runtimeShouldActive, settings, excluded })],
@@ -20570,7 +20931,6 @@ ModuleRegistry.define({ id: '423down-auto-login', name: '423down 自动登录', 
                     else removeBaseTargetBlank();
                 }
 
-                if (settings.enableDiscuz) targetDiscuz();
                 ensureShortLinkCacheCleanup();
                 // 补偿扫描：处理 AJAX 动态加载的链接（如 GreasyFork 脚本列表），递增重试（最长 10s）
                 if (ApplyAllTargetsState.retryTimer) { try { clearTimeout(ApplyAllTargetsState.retryTimer); } catch (e) { DebugLogger.silentError('ensureShortLinkCacheCleanup', e); } }
@@ -23622,14 +23982,85 @@ ModuleRegistry.define({ id: '423down-auto-login', name: '423down 自动登录', 
                 };
             }
 
-            // 针对 Discuz! 论坛的帖子
-            function targetDiscuz() {
-                if (document.querySelector('meta[name="author"][content*="Discuz!"], meta[name="generator"][content*="Discuz!"]') || document.querySelector('body[id="nv_forum"][class^="pg_"][onkeydown*="27"]') || document.querySelector('body[id="nv_search"][onkeydown*="27"]') || (document.querySelector('a[href*="www.discuz.net"]') && document.querySelector('a[href*="www.discuz.net"]').textContent.indexOf('Discuz!') > -1) || (document.getElementById('ft') && document.getElementById('ft').textContent.indexOf('Discuz!') > -1)) {
-                    let atarget = document.getElementById('atarget');
-                    if (atarget && atarget.className.indexOf('atarget_1') === -1) { // 强制勾选 [新窗]
-                        atarget.click();
+            // Discuz! 论坛：识别站点结构并把帖子列表的“新窗”开关切到开启状态
+            function isDiscuzPageStructure() {
+                try {
+                    if (document.querySelector('meta[name="author"][content*="Discuz!"], meta[name="generator"][content*="Discuz!"]')) return true;
+                    const body = document.body;
+                    if (body) {
+                        const bid = String(body.id || '');
+                        const bcls = String(body.className || '');
+                        if (/^nv_/.test(bid) && /\bpg_/.test(bcls)) return true;
+                        if (bid === 'nv_forum' || bid === 'nv_search' || bid === 'nv_thread') return true;
                     }
-                }
+                    // “新窗”开关是 Discuz 专用交互元素；已出现在 DOM 中即可判定为 Discuz 结构
+                    if (document.getElementById('atarget')) return true;
+                    const foot = document.getElementById('ft');
+                    if (foot && /Discuz!/i.test(String(foot.textContent || ''))) return true;
+                    const dzLink = document.querySelector('a[href*="www.discuz.net"]');
+                    if (dzLink && String(dzLink.textContent || '').indexOf('Discuz!') > -1) return true;
+                } catch (e) { DebugLogger.silentError('isDiscuzPageStructure', e); }
+                return false;
+            }
+
+            // 兼容保留：单次尝试（生命周期监听由 applyDiscuzNewWindow / startDiscuzNewWindowGuard 管理）
+            function targetDiscuz() {
+                try {
+                    if (!isDiscuzPageStructure()) return;
+                    const atarget = document.getElementById('atarget');
+                    if (atarget && !/(?:^|\s)atarget_1(?:\s|$)/.test(String(atarget.className || ''))) atarget.click();
+                } catch (e) { DebugLogger.silentError('targetDiscuz', e); }
+            }
+
+            function stopDiscuzNewWindowGuard() {
+                if (!State.discuzNewWindowStop) return;
+                try { State.discuzNewWindowStop(); } catch (e) { DebugLogger.silentError('stopDiscuzNewWindowGuard', e); }
+                State.discuzNewWindowStop = null;
+            }
+
+            function startDiscuzNewWindowGuard() {
+                if (State.discuzNewWindowStop) return;
+                if (!isTopWindow()) return;
+                if (!isDiscuzPageStructure()) return;
+                const scope = createLifecycleScope();
+                let clickedEl = null;
+                let clickedAt = 0;
+                let clicks = 0;
+                let tipShown = false;
+                const ensureNewWindow = () => {
+                    try {
+                        const atarget = document.getElementById('atarget');
+                        if (!atarget) return;
+                        if (/(?:^|\s)atarget_1(?:\s|$)/.test(String(atarget.className || ''))) return;
+                        const now = Date.now();
+                        if (atarget !== clickedEl) { clickedEl = atarget; clickedAt = 0; clicks = 0; }
+                        if (clicks >= 3) return;
+                        if (clickedAt && now - clickedAt < 2500) return;
+                        clickedAt = now;
+                        clicks++;
+                        atarget.click();
+                        if (!tipShown) {
+                            tipShown = true;
+                            try { showPassiveTip('🧷 Discuz：已切换为“新窗”打开'); } catch (eTip) {}
+                        }
+                        DebugLogger.info('discuzNewWindow', function () { return { clicked: clicks, cls: String(atarget.className || ''), url: location.href }; }, 'lifecycle');
+                    } catch (e) { DebugLogger.silentError('ensureDiscuzNewWindow', e); }
+                };
+                ensureNewWindow();
+                scope.observe(document.documentElement || document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['class', 'id'] }, ensureNewWindow);
+                scope.interval(ensureNewWindow, 1500);
+                State.discuzNewWindowStop = function () { scope.release(); };
+            }
+
+            function applyDiscuzNewWindow(ctx) {
+                const c = ctx && typeof ctx === 'object' ? ctx : {};
+                const s = c.settings && typeof c.settings === 'object' ? c.settings : settings;
+                const host = getCurrentHost();
+                const policy = getLinkPolicyForHost(host, s);
+                const ignored = Boolean(host && Services.ignore.isIgnored(IGNORE_SITE_ENHANCE_KEY, host));
+                const shouldEnable = Boolean(c.runtimeShouldActive) && !c.excluded && Boolean(s.enableDiscuz) && Boolean(policy.newTab) && !ignored;
+                if (!shouldEnable) { stopDiscuzNewWindowGuard(); return; }
+                startDiscuzNewWindowGuard();
             }
 
 
