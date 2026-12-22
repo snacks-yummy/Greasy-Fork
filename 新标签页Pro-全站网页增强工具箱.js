@@ -3,7 +3,7 @@
 // @namespace    https://github.com/snacks-yummy/Greasy-Fork
 // @supportURL   https://github.com/snacks-yummy/Greasy-Fork/issues
 // @homepageURL  https://github.com/snacks-yummy/Greasy-Fork
-// @version      1.13.152
+// @version      1.13.153
 // @author       零食怎么吃都不胖
 // @description  全站网页增强：新标签页打开/去重定向/短链还原/文本裸链转链接/网盘提取码识别填充/已访问变色统计/自动展开/阅读增强（进度条/专注排版）/通用登录遮挡/通用复制解锁/遮罩清理/百度搜索增强（净化/布局/AI）/CSDN增强/广告与弹窗清理/登录辅助/云盘下载防护（蓝奏云直链/P2P拦截）/悬浮提示/置顶置底/外观主题/设置面板与备份
 // @note         引用与致谢（参考脚本与原作者清单，按项目《参考脚本与原作者索引》更新）：
@@ -719,6 +719,7 @@
                 panCodeAssistEnabled: true,
                 panCodeLinkMergeEnabled: true,
                 panCodeAutoFillEnabled: true,
+                panCodeOpenMode: 'foreground',
                 panCodeSmartSelectHotkey: 'off',
                 panCodeSmartSelectHotkeyCustom: '',
                 panCodeActiveScanEnabled: true,
@@ -843,6 +844,12 @@
                 [500, '500 条（默认）'],
                 [800, '800 条'],
                 [1000, '1000 条'],
+            ];
+            const PAN_CODE_OPEN_MODE_OPTIONS = [
+                ['foreground', '始终前台打开（推荐，默认）'],
+                ['smart', '智能：关键网盘前台，其余跟随全局'],
+                ['follow', '跟随全局设置'],
+                ['background', '始终后台打开（可能变慢/失败）'],
             ];
             const READING_FONT_SIZE_OPTIONS = [
                 ['100', '标准（100%）'],
@@ -1088,6 +1095,7 @@ const READING_GROUP = {
                     ['toggle', 'panCodeAssistEnabled', '启用网盘提取码助手', '识别常见网盘链接与“提取码/访问码/密码”等信息，提供链接合并与自动填充能力。', { icon: '🔍' }],
                     ['toggle', 'panCodeLinkMergeEnabled', '合并提取码到链接', '点击网盘链接时，若从附近文字识别到提取码，会将其合并到链接参数中，方便直达。', { icon: '🔗' }],
                     ['toggle', 'panCodeAutoFillEnabled', '自动填充提取码', '在网盘分享页自动识别并填充提取码（优先取 URL 参数，其次取最近缓存）。', { icon: '✍️' }],
+                    ['select', 'panCodeOpenMode', '网盘链接打开方式', '控制网盘提取码助手打开的链接在前台还是后台；仅影响网盘链接，不影响其它网站。实测前台更快更稳，默认前台；关键网盘后台可能不渲染/变慢。', PAN_CODE_OPEN_MODE_OPTIONS, { icon: '🧭' }],
                     ['select', 'panCodeSmartSelectHotkey', '快捷键触发选区识别', '选中文本后，按下快捷键可手动触发一次网盘选区识别（等价于 mouseup 触发）。自定义快捷键请在油猴菜单中设置。', PAN_CODE_SMART_SELECT_HOTKEY_OPTIONS, { icon: '⌨️' }],
                     ['toggle', 'panCodeActiveScanEnabled', '主动扫描页面网盘链接', '开启后扫描页面纯文本中的网盘/磁力链接并标注网盘图标（不处理已有链接、代码块、输入框；兼容站点不扫描）。', { icon: '🔎' }],
                     ['toggle', 'panCodeHistoryEnabled', '记录网盘历史记录', '记录最近识别到的网盘链接与提取码，便于在设置面板中快速查看、复制与收藏。', { icon: '🗂' }],
@@ -1421,7 +1429,7 @@ let settingsPanelOpeningAt = 0;
             let settingsPanelLastOpenAt = 0;
             let smartRedirectAutoJumpDone = false;
             const SCRIPT_LABEL = '新标签页Pro·全站网页增强工具箱';
-const SCRIPT_VERSION = '1.13.152';
+const SCRIPT_VERSION = '1.13.153';
             const SCRIPT_INSTALL_URL = 'https://update.greasyfork.org/scripts/563215/%E6%96%B0%E6%A0%87%E7%AD%BE%E9%A1%B5Pro-%E5%85%A8%E7%AB%99%E7%BD%91%E9%A1%B5%E5%A2%9E%E5%BC%BA%E5%B7%A5%E5%85%B7%E7%AE%B1.user.js';
             const SCRIPT_INFO_URL = 'https://greasyfork.org/zh-CN/scripts/563215-%E6%96%B0%E6%A0%87%E7%AD%BE%E9%A1%B5pro-%E5%85%A8%E7%AB%99%E7%BD%91%E9%A1%B5%E5%A2%9E%E5%BC%BA%E5%B7%A5%E5%85%B7%E7%AE%B1';
             const SCRIPT_UPDATE_URL = (function() {
@@ -3675,9 +3683,9 @@ const SCRIPT_VERSION = '1.13.152';
                 function openInNewTabImpl(url, opts) {
                     const u = String(url || '').trim();
                     if (!u) return { ok: false, method: 'none' };
-                    const active = !opts || opts.active !== false
-                        ? !(settings && settings.backgroundOpenNewTab)
-                        : false;
+                    const active = opts && opts.forceActive === true
+                        ? true
+                        : (!opts || opts.active !== false ? !(settings && settings.backgroundOpenNewTab) : false);
                     if (typeof GM_openInTab === 'function') {
                         try {
                             GM_openInTab(u, { active, insert: true, setParent: true });
@@ -17546,6 +17554,27 @@ State.ghxiAutoLoginStop = () => { submitted = true; scope.release(); };
                 return true;
             }
 
+            // 实测后台明显更慢或不可靠的网盘（2026-12-22 基准）：智能模式下强制前台。
+            const PAN_CODE_SMART_FOREGROUND_KEYS = ['360', '189', 'feijipan', '123pan', 'quark', 'flowus'];
+            function normalizePanCodeOpenMode(value) {
+                const v = String(value || '').trim();
+                return ['follow', 'foreground', 'smart', 'background'].includes(v) ? v : 'foreground';
+            }
+            function resolvePanOpenTabOptions(url, s) {
+                const u = String(url || '').trim();
+                if (!u) return { active: true };
+                if (/^magnet:\?/i.test(u)) return { active: true };
+                const mode = normalizePanCodeOpenMode(s && s.panCodeOpenMode);
+                if (mode === 'foreground') return { forceActive: true };
+                if (mode === 'background') return { active: false };
+                if (mode === 'smart') {
+                    let info = null;
+                    try { info = getPanCodeProviderInfoByHref(u); } catch (e) { info = null; }
+                    if (info && PAN_CODE_SMART_FOREGROUND_KEYS.indexOf(info.key) >= 0) return { forceActive: true };
+                }
+                return { active: true };
+            }
+
             const PAN_CODE_AUTOFILL_SELECTORS = {
                 baidu: {
                     input: [
@@ -18110,7 +18139,7 @@ State.ghxiAutoLoginStop = () => { submitted = true; scope.release(); };
                     const u = String(url || '').trim();
                     if (!u) return { ok: false, method: 'none' };
                     const isMagnetLink = /^magnet:\?/i.test(u);
-                    const out = Services.links.openInNewTab(u, { active: true });
+                    const out = Services.links.openInNewTab(u, isMagnetLink ? { active: true } : resolvePanOpenTabOptions(u, settings));
                     if (isMagnetLink) {
                         try { if (typeof GM_setClipboard === 'function') GM_setClipboard(u); } catch (eMagnetClip) {}
                         try { if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') navigator.clipboard.writeText(u).catch(() => {}); } catch (eMagnetClip2) {}
@@ -20567,7 +20596,7 @@ State.ghxiAutoLoginStop = () => { submitted = true; scope.release(); };
                 ModuleRegistry.define({
                     id: 'pan-code',
                     name: '网盘提取码',
-                    settingKeys: ['panCodeAssistEnabled', 'panCodeLinkMergeEnabled', 'panCodeAutoFillEnabled', 'panCodeSmartSelectHotkey', 'panCodeSmartSelectHotkeyCustom', 'panCodeActiveScanEnabled', 'panCodeHistoryEnabled', 'panCodeFavoritesEnabled', 'panCodeHistoryLimit'],
+                    settingKeys: ['panCodeAssistEnabled', 'panCodeLinkMergeEnabled', 'panCodeAutoFillEnabled', 'panCodeOpenMode', 'panCodeSmartSelectHotkey', 'panCodeSmartSelectHotkeyCustom', 'panCodeActiveScanEnabled', 'panCodeHistoryEnabled', 'panCodeFavoritesEnabled', 'panCodeHistoryLimit'],
                     ignoreKey: IGNORE_PAN_KEY,
                     apply: (ctx) => {
                         const s = (ctx && ctx.settings) || Services.settings.current();
