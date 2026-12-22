@@ -3,7 +3,7 @@
 // @namespace    https://github.com/snacks-yummy/Greasy-Fork
 // @supportURL   https://github.com/snacks-yummy/Greasy-Fork/issues
 // @homepageURL  https://github.com/snacks-yummy/Greasy-Fork
-// @version      1.13.151
+// @version      1.13.152
 // @author       零食怎么吃都不胖
 // @description  全站网页增强：新标签页打开/去重定向/短链还原/文本裸链转链接/网盘提取码识别填充/已访问变色统计/自动展开/阅读增强（进度条/专注排版）/通用登录遮挡/通用复制解锁/遮罩清理/百度搜索增强（净化/布局/AI）/CSDN增强/广告与弹窗清理/登录辅助/云盘下载防护（蓝奏云直链/P2P拦截）/悬浮提示/置顶置底/外观主题/设置面板与备份
 // @note         引用与致谢（参考脚本与原作者清单，按项目《参考脚本与原作者索引》更新）：
@@ -1421,7 +1421,7 @@ let settingsPanelOpeningAt = 0;
             let settingsPanelLastOpenAt = 0;
             let smartRedirectAutoJumpDone = false;
             const SCRIPT_LABEL = '新标签页Pro·全站网页增强工具箱';
-const SCRIPT_VERSION = '1.13.151';
+const SCRIPT_VERSION = '1.13.152';
             const SCRIPT_INSTALL_URL = 'https://update.greasyfork.org/scripts/563215/%E6%96%B0%E6%A0%87%E7%AD%BE%E9%A1%B5Pro-%E5%85%A8%E7%AB%99%E7%BD%91%E9%A1%B5%E5%A2%9E%E5%BC%BA%E5%B7%A5%E5%85%B7%E7%AE%B1.user.js';
             const SCRIPT_INFO_URL = 'https://greasyfork.org/zh-CN/scripts/563215-%E6%96%B0%E6%A0%87%E7%AD%BE%E9%A1%B5pro-%E5%85%A8%E7%AB%99%E7%BD%91%E9%A1%B5%E5%A2%9E%E5%BC%BA%E5%B7%A5%E5%85%B7%E7%AE%B1';
             const SCRIPT_UPDATE_URL = (function() {
@@ -17773,7 +17773,54 @@ State.ghxiAutoLoginStop = () => { submitted = true; scope.release(); };
                         return true;
                     };
 
-                    if (clickAndReport(btn)) return true;
+                    const findRetryButton = () => {
+                        const retryScopes = [];
+                        try {
+                            const p = input.parentElement;
+                            if (p) retryScopes.push(p);
+                            const gp = p && p.parentElement ? p.parentElement : null;
+                            if (gp) retryScopes.push(gp);
+                        } catch (eRetry) { DebugLogger.silentError('autoFillRetryScopes', eRetry); }
+                        retryScopes.push(document);
+                        for (let i = 0; i < retryScopes.length; i++) {
+                            const sc = retryScopes[i];
+                            if (!sc) continue;
+                            if (presetButtons) {
+                                const c1 = findFirstVisible(sc, presetButtons.join(', '));
+                                if (c1 && c1 !== input && !isElementDisabled(c1)) return c1;
+                            }
+                            const c2 = findFirstVisible(sc, 'button[type="submit"], input[type="submit"]');
+                            if (c2 && c2 !== input && !isElementDisabled(c2)) return c2;
+                            const c3 = findFirstClickableByText(sc, btnTextRe);
+                            if (c3 && c3 !== input && !isElementDisabled(c3)) return c3;
+                            const c4 = findFirstClickableByTextLoose(sc, /提取|进入|打开|确定|确认|提交|访问|解锁|继续|前往|查看文件/i);
+                            if (c4 && c4 !== input && !isElementDisabled(c4)) return c4;
+                        }
+                        return null;
+                    };
+                    const scheduleAutoFillClickRetries = () => {
+                        const delays = [900, 1800, 3200];
+                        for (let i = 0; i < delays.length; i++) {
+                            setTimeout(() => {
+                                try {
+                                    if (!input.isConnected) return;
+                                    const rect = input.getBoundingClientRect ? input.getBoundingClientRect() : null;
+                                    if (!rect || rect.width <= 0 || rect.height <= 0) return;
+                                    const curInfo = getPanCodeProviderInfoByHost(getCurrentHost());
+                                    if (!curInfo || !matched || curInfo.key !== matched.key) return;
+                                    if (String(input.value || '') !== c) return;
+                                    const nextBtn = findRetryButton();
+                                    if (!nextBtn) return;
+                                    safeClickElement(nextBtn);
+                                    try { DebugLogger.info('panCodeAutoFill', () => ({ ok: true, provider: matched.provider, host, stage: 'retryClick', delayMs: delays[i], code: maskPanCodeForLog(c) }), 'lifecycle'); } catch (eLog) { DebugLogger.silentError('retryClickLog', eLog); }
+                                } catch (eRetryClick) { DebugLogger.silentError('autoFillRetryClick', eRetryClick); }
+                            }, delays[i]);
+                        }
+                    };
+                    if (clickAndReport(btn)) {
+                        scheduleAutoFillClickRetries();
+                        return true;
+                    }
 
                     const retryClick = () => {
                         let tries = 0;
