@@ -3,27 +3,39 @@
 // @namespace    https://github.com/snacks-yummy/Greasy-Fork
 // @supportURL   https://github.com/snacks-yummy/Greasy-Fork/issues
 // @homepageURL  https://github.com/snacks-yummy/Greasy-Fork
-// @version      1.13.150
+// @version      1.13.151
 // @author       零食怎么吃都不胖
-// @description  全站网页增强：新标签页打开/去重定向/短链还原/文本裸链转链接/网盘提取码识别填充/已访问变色统计/自动展开/通用登录遮挡/百度搜索增强（净化+深色+双列）/CSDN增强/广告与弹窗清理/登录辅助自动勾选/果核弹窗关闭/QQ邮箱VIP气泡清理/夸克弹窗关闭+广告引流屏蔽/百度网盘广告屏蔽/423down解锁弹窗屏蔽/置顶置底/设置面板与备份
-// @note         引用与致谢（参考脚本清单）：
+// @description  全站网页增强：新标签页打开/去重定向/短链还原/文本裸链转链接/网盘提取码识别填充/已访问变色统计/自动展开/阅读增强（进度条/专注排版）/通用登录遮挡/通用复制解锁/遮罩清理/百度搜索增强（净化/布局/AI）/CSDN增强/广告与弹窗清理/登录辅助/云盘下载防护（蓝奏云直链/P2P拦截）/悬浮提示/置顶置底/外观主题/设置面板与备份
+// @note         引用与致谢（参考脚本与原作者清单，按项目《参考脚本与原作者索引》更新）：
 // @note         （1）新标签页打开（X.I.U）
 // @note         （2）返回顶部和底部-美化版（bzw1204）
-// @note         （3）百度全页面样式优化-去广告，深色模式（Ai-Rcccccccc (Enhanced)）
+// @note         （3）百度全页面样式优化-去广告，深色模式（Ai-Rcccccccc）
 // @note         （4）CSDN优化（WhiteSevs）
-// @note         （5）Links Helpe r（🔗 链接助手）（Pipecraft）
-// @note         （6）知乎增强（XIU2）
+// @note         （5）🔗 链接助手（Links Helper）（Pipecraft）
+// @note         （6）知乎增强（X.I.U）
 // @note         （7）跳转链接修复（移除重定向外链直达）（maomao1996）
 // @note         （8）网盘有效性检查（Leon406）
 // @note         （9）链接助手（一个北七）
 // @note         （10）AC-baidu-重定向优化百度搜狗谷歌必应搜索_favicon_双列（inDarkness）
 // @note         （11）网盘智能识别助手（🥇_🥇）
-// @note         （12）「CSDNGreener」CSDN广告完全过滤 / 免登录 / 个性化排版（adlered_）
+// @note         （12）「CSDNGreener」CSDN广告完全过滤|免登录|个性化排版|持续更新（adlered_）
 // @note         （13）去除链接重定向（Meriel Varen）
 // @note         （14）已浏览链接变色（dddddd）
 // @note         （15）自动展开（AutoUnfold）（厌学的骚年）
 // @note         （16）redirect 外链跳转（sakura-flutter）
-// @note         （17）全局复制解锁（基于 CSDN 优化通用化）
+// @note         （17）百度搜索AI回答自动展开（DeepSeek）
+// @note         （18）网盘链接识别（WhiteSevs）
+// @note         （19）百度广告(首尾推广及右侧广告)清理（Kill Baidu AD）（hoothin）
+// @note         （20）蓝奏云自动下载（LANZOU Auto Download）（Xavier Wong）
+// @note         （21）LANZOU Auto Download Fix（柚木悠哉）
+// @note         （22）Lanzou-Auto-Verify（happy0853077）
+// @note         （23）Fab Helper（run king）
+// @note         （24）Logging Handler & UI Overlay（SassyRhombus）
+// @note         （25）X修复器 - 智能网站修复（jics999）
+// @note         （26）全局复制解锁（基于 CSDN优化 WhiteSevs 通用化扩展）
+// @note         （27）百度搜索元素 -开-展开 copy / -关-收起（未知，本地片段）
+// @note         （28）自动展开（复制扩展脚本使用）（snacks-yummy）
+// @note         说明：1-16 原有索引来源；17-25 调研/参考来源；26-28 派生实现/本地片段/旧引用变体（仅致谢参考，不代表都直接包含其代码）。
 // @match        *://*/*
 // @compatible   chrome
 // @compatible   edge
@@ -322,7 +334,7 @@
             const IGNORE_PAN_KEY = 'newtab-pro-ignore-pan';
             const IGNORE_TEXTLINKIFY_KEY = 'newtab-pro-ignore-textlinkify';
             const IGNORE_SITE_ENHANCE_KEY = 'newtab-pro-ignore-siteenhance';
-            // Task4：置顶/置底（GoTopBottom）单站禁用（接入统一 ignore 系统）
+            // 置顶/置底（GoTopBottom）单站禁用：接入统一 ignore 系统
             const IGNORE_GOTB_KEY = 'newtab-pro-ignore-gotb';
             const ALL_IGNORE_KEYS = [
                 IGNORE_AUTOUNFOLD_KEY,
@@ -538,6 +550,9 @@
                 else list = [];
                 const normalized = list.map((x) => normalizeIgnoreHost(x)).filter(Boolean);
                 return Array.from(new Set(normalized));
+            }
+            function readLegacyIgnoredSites() {
+                try { const raw = safeJsonParse(localStorage.getItem('btnScript_ignoredSites') || '[]', []); return Array.isArray(raw) ? raw : []; } catch (e) { return []; }
             }
             function isHostIgnored(key, host) {
                 const h = normalizeIgnoreHost(host || getCurrentHost());
@@ -947,7 +962,7 @@
                 rows: rowsFromTuples([
                     ['toggle', 'copyUrlEnabled', '复制链接功能', '总开关：启用后页面右下角显示「复制链接」按钮、快捷键与油猴菜单复制入口生效（净化追踪参数+中文解码；完整菜单另含「复制原始 URL（不净化）」）。', { iconOn: '\uD83D\uDCCB', iconOff: '\uD83D\uDCCB' }],
                     ['select', 'copyCurrentUrlHotkey', '快捷键复制当前页链接', '需开启「复制链接功能」。按下快捷键复制当前页链接（净化+中文解码）；选择「自定义」后在下方输入组合键；浏览器地址栏聚焦时无法触发。', COPY_CURRENT_URL_HOTKEY_OPTIONS, { icon: '⌨️' }],
-                    ['toggle', 'copyUrlFabEnabled', '页面复制按钮', '复制链接功能开启时，在页面内显示「📋 复制链接」悬浮按钮；关闭后仅保留菜单与快捷键。', { iconOn: '📋', iconOff: '📋' }],
+                    ['toggle', 'copyUrlFabEnabled', '页面复制按钮', '复制链接功能开启时，在页面内显示「复制链接」悬浮按钮；关闭后仅保留菜单与快捷键。', { iconOn: '📋', iconOff: '📋' }],
                     ['select', 'copyUrlFabPosition', '复制按钮位置', '悬浮按钮停靠位置；页面缩放时会自动保持在视口内。', COPY_URL_FAB_POSITION_OPTIONS, { icon: '📍' }],
                     ['select', 'copyUrlMode', '复制链接模式', '默认复制净化+中文解码后的链接；可改为仅中文解码（不净化）或原始 URL。', COPY_URL_MODE_OPTIONS, { icon: '📋' }],
                 ]),
@@ -1406,7 +1421,7 @@ let settingsPanelOpeningAt = 0;
             let settingsPanelLastOpenAt = 0;
             let smartRedirectAutoJumpDone = false;
             const SCRIPT_LABEL = '新标签页Pro·全站网页增强工具箱';
-const SCRIPT_VERSION = '1.13.150';
+const SCRIPT_VERSION = '1.13.151';
             const SCRIPT_INSTALL_URL = 'https://update.greasyfork.org/scripts/563215/%E6%96%B0%E6%A0%87%E7%AD%BE%E9%A1%B5Pro-%E5%85%A8%E7%AB%99%E7%BD%91%E9%A1%B5%E5%A2%9E%E5%BC%BA%E5%B7%A5%E5%85%B7%E7%AE%B1.user.js';
             const SCRIPT_INFO_URL = 'https://greasyfork.org/zh-CN/scripts/563215-%E6%96%B0%E6%A0%87%E7%AD%BE%E9%A1%B5pro-%E5%85%A8%E7%AB%99%E7%BD%91%E9%A1%B5%E5%A2%9E%E5%BC%BA%E5%B7%A5%E5%85%B7%E7%AE%B1';
             const SCRIPT_UPDATE_URL = (function() {
@@ -1746,10 +1761,10 @@ const SCRIPT_VERSION = '1.13.150';
             const PAN_CODE_PROVIDER_TABLE = [
                 { key: 'baidu', provider: '百度网盘', queryKey: 'pwd', hosts: ['pan.baidu.com', 'yun.baidu.com', 'eyun.baidu.com'] },
                 { key: 'aliyun', provider: '阿里云盘', queryKey: 'pwd', hosts: ['www.aliyundrive.com', 'www.alipan.com', 'alywp.net'] },
-                { key: '123pan', provider: '123盘', queryKey: 'pwd', hosts: ['123pan.com', 'www.123pan.com', '123pan.cn', 'www.123pan.cn', 'share.123pan.cn'], matchHost: (h) => /(^|\.)123pan\.(com|cn)$/i.test(String(h || '').trim().toLowerCase()) },
+                { key: '123pan', provider: '123盘', queryKey: 'pwd', hosts: ['123pan.com', 'www.123pan.com', '123pan.cn', 'www.123pan.cn', 'share.123pan.cn', '123684.com', 'www.123684.com', '123865.com', 'www.123865.com', '123912.com', 'www.123912.com', '123952.com', 'www.123952.com', '123635.com', 'www.123635.com'], matchHost: (h) => /(^|\.)(123pan\.(com|cn)|123684\.com|123865\.com|123912\.com|123952\.com|123635\.com)$/i.test(String(h || '').trim().toLowerCase()) },
                 { key: 'quark', provider: '夸克网盘', queryKey: '', hosts: ['pan.quark.cn', 'drive.quark.cn'] },
                 { key: 'uc', provider: 'UC 网盘', queryKey: '', hosts: ['drive.uc.cn'] },
-                { key: '189', provider: '天翼云盘', queryKey: '', hosts: ['cloud.189.cn'] },
+                { key: '189', provider: '天翼云盘', queryKey: '', hosts: ['cloud.189.cn', 'h5.cloud.189.cn'] },
                 { key: 'weiyun', provider: '腾讯微云', queryKey: '', hosts: ['share.weiyun.com', 'weiyun.com', 'www.weiyun.com'] },
                 { key: 'xunlei', provider: '迅雷云盘', queryKey: '', hosts: ['pan.xunlei.com', 'www.pan.xunlei.com'] },
                 { key: 'caiyun', provider: '和彩云', queryKey: '', hosts: ['caiyun.139.com', 'yun.139.com', 'pan.139.com'] },
@@ -1781,7 +1796,7 @@ const SCRIPT_VERSION = '1.13.150';
                     key: '360',
                     provider: '360云盘',
                     queryKey: '',
-                    hosts: ['yunpan.360.cn', 'link.yunpan.360.cn', 'yunpan.com', 'www.yunpan.com'],
+                    hosts: ['yunpan.360.cn', 'link.yunpan.360.cn', 'yunpan.com', 'www.yunpan.com', 'link.yunpan.com'],
                     matchHost: (h) => {
                         const host = String(h || '').trim().toLowerCase();
                         if (!host) return false;
@@ -2457,7 +2472,7 @@ const SCRIPT_VERSION = '1.13.150';
                 let color = String((currentSettings && currentSettings.visitedLinkColor) || '').trim();
                 if (!/^#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})$/.test(color)) color = '#8b5cf6';
                 const originalVisitedColor = color;
-                // v1.5.640: RGB 欧氏距离模糊匹配同色冲突检测（可通过 visitedLinkColorAutoAdjust 关闭）
+                // RGB 欧氏距离模糊匹配同色冲突检测（可通过 visitedLinkColorAutoAdjust 关闭）
                 if (!currentSettings || currentSettings.visitedLinkColorAutoAdjust !== false) try {
                     var hexToRgb = function (h) { var c = h.slice(1); if (c.length === 3) c = c[0]+c[0]+c[1]+c[1]+c[2]+c[2]; return [parseInt(c.slice(0,2),16), parseInt(c.slice(2,4),16), parseInt(c.slice(4,6),16)]; };
                     var colorDist = function (a, b) { var dr = a[0]-b[0], dg = a[1]-b[1], db = a[2]-b[2]; return Math.sqrt(dr*dr + dg*dg + db*db); };
@@ -3005,7 +3020,7 @@ const SCRIPT_VERSION = '1.13.150';
                 try {
                 } catch (e) { DebugLogger.silentError('selfCheckCrypto', e); }
             }
-            // Task4：启动后置检查（不阻塞启用）
+            // 启动后置检查（异步执行，不阻塞启用）
             // - 启动阶段的 settingsUiCoverage selfCheck + 若干 unit tests 可能带来同步开销
             // - 这里统一延后到首次成功完成 applyRuntimeSettings（ok=true）之后再异步执行
             function schedulePostInitChecks() {
@@ -3093,7 +3108,7 @@ const SCRIPT_VERSION = '1.13.150';
                 };
                 // 常见结构优先（尽量少扫 DOM）
                 const selectors = [
-                    // 兼容旧版 AutoUnfold/CSDN 结构（Task4：补齐 selector）
+                    // 兼容旧版 AutoUnfold/CSDN 代码块展开按钮选择器
                     '.hide-preCode-bt',
                     '.hide-preCode-bt a',
                     '.hide-preCode-bt button',
@@ -3242,6 +3257,33 @@ const SCRIPT_VERSION = '1.13.150';
                 }
                 return defaultValue;
             }
+            function validateImportedMetaV2(meta) {
+                if (!meta || typeof meta !== 'object') return { ok: true, reason: '' };
+                if (meta.label && String(meta.label) !== SCRIPT_LABEL) return { ok: false, reason: '配置文件来源与当前脚本不匹配。' };
+                if (meta.version) {
+                    const parse = (v) => String(v).split('.').map((x) => parseInt(x, 10) || 0);
+                    const a = parse(meta.version), b = parse(SCRIPT_VERSION);
+                    if (a[0] > b[0]) return { ok: false, reason: '配置文件版本为 ' + meta.version + '，高于当前脚本版本 ' + SCRIPT_VERSION + '。' };
+                }
+                if (meta.configVersion != null && (parseInt(meta.configVersion, 10) || 0) > CONFIG_VERSION) return { ok: false, reason: '配置结构版本为 ' + meta.configVersion + '，高于当前支持的版本 ' + CONFIG_VERSION + '。' };
+                return { ok: true, reason: '' };
+            }
+            function normalizeSettingsObjectV2(source, base, defaultsObj) {
+                const defs = (defaultsObj && typeof defaultsObj === 'object') ? defaultsObj : DEFAULT_SETTINGS;
+                const result = {};
+                const keys = Object.keys(defs);
+                const src = source && typeof source === 'object' ? source : {};
+                const baseObj = base && typeof base === 'object' ? base : null;
+                for (let i = 0; i < keys.length; i++) {
+                    const key = keys[i];
+                    let value;
+                    if (Object.prototype.hasOwnProperty.call(src, key)) value = src[key];
+                    else if (baseObj && Object.prototype.hasOwnProperty.call(baseObj, key)) value = baseObj[key];
+                    else value = defs[key];
+                    result[key] = normalizeSettingValue(key, value, defs[key]);
+                }
+                return result;
+            }
             function loadSettings(defaults) {
                 const result = {};
                 const hadRecordKey = getValue('visitedLinkRecordEnabled', null) != null;
@@ -3287,14 +3329,6 @@ const SCRIPT_VERSION = '1.13.150';
                 try { migrateNewTabPolicyConfigV1(); } catch (e) {}
                 const isFirstRunThisVersion = !last || last !== String(SCRIPT_VERSION);
                 if (!isFirstRunThisVersion) return;
-                // 迁移 1：强制关闭一次“屏蔽AI回答”（用户要求）。后续默认也保持关闭。
-                try {
-                    if (s && false /* migration removed */) {
-                        s.baiduHideAiAnswerEnabled = false;
-                        try { setValue('baiduHideAiAnswerEnabled', false); } catch (e2) { DebugLogger.silentError('runStartupMigrations', e2); }
-                        try { showPassiveTip('百度：已自动关闭“屏蔽AI回答”'); } catch (e3) { DebugLogger.silentError('setValue', e3); }
-                    }
-                } catch (e) { DebugLogger.silentError('showPassiveTip', e); }
                 try { setValue(LAST_RUN_VERSION_KEY, String(SCRIPT_VERSION)); } catch (e) { DebugLogger.silentError('setValue', e); }
         // 读取上次崩溃日志
         try {
@@ -3306,7 +3340,7 @@ const SCRIPT_VERSION = '1.13.150';
         } catch (e) { DebugLogger.silentError('warn', e); }
             }
             // ---------------------------------------------------------------------
-            // 启动性能优化（Task3）：缓存“已存 key 集合”，用于 getValue fast-path
+            // 启动性能优化：缓存已存 key 集合，用于 getValue fast-path
             // - gmKeys：优先用 GM_listValues() 一次性读取
             // - lsKeys：一次性扫描 localStorage 的 STORAGE_PREFIX 前缀
             // 目标：不改变语义（GM_getValue 优先级不变），仅减少无意义读取次数
@@ -4372,7 +4406,7 @@ if (isFullMenu) {
                             setValue(key, next);
                         } catch (e2) { DebugLogger.silentError('setValue', e2); }
                         try {
-                            const legacy = safeJsonParse(localStorage.getItem('btnScript_ignoredSites') || '[]', []);
+                            const legacy = readLegacyIgnoredSites();
                             if (Array.isArray(legacy) && legacy.length) {
                                 const nextLegacy = legacy
                                     .map((x) => String(x || '').trim().toLowerCase())
@@ -4471,6 +4505,212 @@ if (isFullMenu) {
                 'globalCopyUnlockAllowHosts',
                 'overlayCleanerAllowHosts',
             ]);
+            // 设置面板统一 SVG 线性图标（替换旧 emoji 图标；全部使用 currentColor 跟随主题）
+            const PANEL_V2_ICON_PATHS = {
+                home: '<path d="M3 10.5 12 3l9 7.5"/><path d="M5.5 9.5V21h13V9.5"/><path d="M9.5 21v-6h5v6"/>',
+                clipboard: '<rect x="6" y="4" width="12" height="17" rx="2"/><path d="M9 4V2.8h6V4"/><path d="M9.5 9h5M9.5 13h5M9.5 17h2.5"/>',
+                globe: '<circle cx="12" cy="12" r="9"/><path d="M3 12h18"/><path d="M12 3c3.2 3.2 3.2 14.8 0 18M12 3c-3.2 3.2-3.2 14.8 0 18"/>',
+                rocket: '<path d="M5 15c-1.5 1.4-2 5-2 5s3.6-.5 5-2"/><path d="M14 4c2.3-1 5-1 6-1 0 1 0 3.7-1 6-1.4 3.2-5 6.2-8 8l-4-4c1.8-3 4.8-7.6 7-9Z"/><circle cx="14.5" cy="9.5" r="1.6"/>',
+                chat: '<path d="M4 5h16v11H9l-5 4V5Z"/><path d="M8 9h8M8 12.5h5"/>',
+                pencil: '<path d="M4 20l4.5-1 11-11-3.5-3.5-11 11L4 20Z"/><path d="M14.5 6l3.5 3.5M4 20h16"/>',
+                book: '<path d="M4 5c2.5-1 5.5-1 8 0 2.5-1 5.5-1 8 0v15c-2.5-1-5.5-1-8 0-2.5-1-5.5-1-8 0V5Z"/><path d="M12 5v15"/>',
+                search: '<circle cx="10.5" cy="10.5" r="6.5"/><path d="m15.5 15.5 5 5"/>',
+                leaf: '<path d="M5 19c0-9 5-14 14-14 0 9-5 14-14 14Z"/><path d="M5 19c3-5 6-8 10-10"/>',
+                ban: '<circle cx="12" cy="12" r="9"/><path d="m5.6 5.6 12.8 12.8"/>',
+                cloud: '<path d="M7 18h10a4 4 0 0 0 .7-7.9A6 6 0 0 0 6.2 9 4.5 4.5 0 0 0 7 18Z"/><path d="M12 11v6M9.5 14.5 12 17l2.5-2.5"/>',
+                key: '<circle cx="8" cy="15" r="4"/><path d="m11 12 8-8 2 2-2 2 2 2-3 3-2-2-2 2"/>',
+                database: '<ellipse cx="12" cy="5.5" rx="7" ry="3"/><path d="M5 5.5v6c0 1.7 3.1 3 7 3s7-1.3 7-3v-6M5 11.5v6c0 1.7 3.1 3 7 3s7-1.3 7-3v-6"/>',
+                bulb: '<path d="M9 18h6M10 21h4"/><path d="M8.5 14.5A6.5 6.5 0 1 1 15.5 14.5c-.8.7-1.5 1.5-1.5 2.5h-4c0-1-.7-1.8-1.5-2.5Z"/>',
+                pin: '<path d="M9 3h6l-1 6 3 3H7l3-3-1-6Z"/><path d="M12 12v9"/>',
+                palette: '<path d="M12 3a9 9 0 1 0 0 18c1.5 0 2.5-1 2.5-2.2 0-1.5-1.2-1.9-1.2-3 0-.9.8-1.3 1.7-1.3H17a4 4 0 0 0 4-4C21 6 17 3 12 3Z"/><circle cx="7.5" cy="11" r="1"/><circle cx="10" cy="7" r="1"/><circle cx="15" cy="7" r="1"/>',
+                archive: '<rect x="3" y="4" width="18" height="5" rx="1.5"/><path d="M5 9v10h14V9M9 13h6"/>',
+                shield: '<path d="M12 3 20 6v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6l8-3Z"/><path d="m8.5 12 2.5 2.5 4.5-5"/>',
+                bug: '<path d="M8 9V7a4 4 0 0 1 8 0v2"/><rect x="7" y="9" width="10" height="11" rx="5"/><path d="M3.5 11H7M17 11h3.5M3.5 16H7M17 16h3.5M8 6 6 4M16 6l2-2M8 21l-2 1M16 21l2 1"/>',
+                menu: '<path d="M4 7h16M4 12h16M4 17h16"/>',
+                close: '<path d="M6 6l12 12M18 6 6 18"/>',
+                sliders: '<path d="M4 6h8M16 6h4M4 12h3M11 12h9M4 18h10M18 18h2"/><circle cx="14" cy="6" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="16" cy="18" r="2"/>',
+                bell: '<path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4l2-2Z"/><path d="M10 21h4"/>',
+                bellOff: '<path d="M6 16V11a6 6 0 0 1 9.5-5M18 11v5l2 2H8M10 21h4M4 4l16 16"/>',
+                clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+                compass: '<circle cx="12" cy="12" r="9"/><path d="m15.5 8.5-2 5-5 2 2-5 5-2Z"/>',
+                chart: '<path d="M4 20V11M9.5 20V5M15 20v-8M20.5 20H3.5"/>',
+                lock: '<rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/>',
+                unlock: '<rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 7-2.6"/>',
+                refresh: '<path d="M20 7v5h-5"/><path d="M4 17v-5h5"/><path d="M6.5 8.5A7 7 0 0 1 20 12M4 12a7 7 0 0 0 13.5 3.5"/>',
+                hourglass: '<path d="M6 3h12M6 21h12M8 3c0 4 8 5 8 9s-8 5-8 9M16 3c0 4-8 5-8 9s8 5 8 9"/>',
+                eyeOff: '<path d="M3 3l18 18"/><path d="M10.6 5.2A10 10 0 0 1 12 5c5 0 8.5 4.5 9 7-.3 1.3-1.2 3-2.7 4.3M6.5 6.5C4.5 8 3.5 10 3 12c.5 2.5 4 7 9 7 1.4 0 2.7-.4 3.9-1"/><path d="M10 10a2.8 2.8 0 0 0 4 4"/>',
+                flame: '<path d="M12 3c1 3 4 4.5 4 8a4 4 0 0 1-8 0c0-1 .4-2 1-2.7.2 1.4 1 2 1.8 1.8C10 8.3 11.5 5.5 12 3Z"/><path d="M7 15c.5 3.5 2.5 6 5 6s4.5-2.5 5-6"/>',
+                magnet: '<path d="M5 4h4v8a3 3 0 0 0 6 0V4h4v8a7 7 0 0 1-14 0V4Z"/><path d="M5 8h4M15 8h4"/>',
+                sparkles: '<path d="m12 3 1.8 4.7L18.5 9.5l-4.7 1.8L12 16l-1.8-4.7L5.5 9.5l4.7-1.8L12 3ZM19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8L19 15Z"/>',
+                broom: '<path d="m14 4 6 6M13 7l-6 6-3 7 7-3 6-6M8 13l3 3"/>',
+                type: '<path d="m3 19 4-14 4 14M5 13h4M13 19l3-10 3 10M14.2 15h3.6"/>',
+                layout: '<rect x="4" y="4" width="7" height="7" rx="1.2"/><rect x="13" y="4" width="7" height="7" rx="1.2"/><rect x="4" y="13" width="7" height="7" rx="1.2"/><rect x="13" y="13" width="7" height="7" rx="1.2"/>',
+                dot: '<circle cx="12" cy="12" r="3" fill="currentColor" stroke="none"/>',
+diamond: '<path d="M12 3 21 12l-9 9-9-9 9-9Z"/><path d="M8.5 12h7"/>',
+                target: '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.2" fill="currentColor" stroke="none"/>',
+                snowflake: '<path d="M12 3v18M4.2 7.5l15.6 9M19.8 7.5 4.2 16.5"/><path d="m9 4 3 2 3-2M9 20l3-2 3 2"/>',
+                fastForward: '<path d="m4 5 7 7-7 7V5ZM13 5l7 7-7 7V5Z"/>',
+                mail: '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="m4 7 8 6 8-6"/>',
+                stop: '<rect x="6" y="6" width="12" height="12" rx="2"/>',
+                door: '<path d="M4 21V4h10v17M4 21h16M8 12h.01"/><path d="M14 9h6v6M17 12h3"/>',
+                file: '<path d="M6 3h8l4 4v14H6V3Z"/><path d="M14 3v4h4M9 13h6M9 17h4"/>',
+                keyboard: '<rect x="2.5" y="6" width="19" height="12" rx="2"/><path d="M6 10h.01M10 10h.01M14 10h.01M18 10h.01M7 14h10"/>',
+                monitor: '<rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/>',
+                moon: '<path d="M20 15.5A8.5 8.5 0 0 1 8.5 4 8.5 8.5 0 1 0 20 15.5Z"/>',
+                eye: '<path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12Z"/><circle cx="12" cy="12" r="3"/>',
+                warning: '<path d="M12 3 22 20H2L12 3Z"/><path d="M12 9v5M12 17.5v.2"/>',
+                robot: '<rect x="5" y="8" width="14" height="11" rx="2"/><path d="M12 4v4M8.5 13h.01M15.5 13h.01M9 16h6M4 12H2M22 12h-2"/>',
+                star: '<path d="m12 3 2.8 5.7 6.2.9-4.5 4.4 1.1 6.2L12 17.3 6.4 20.2l1.1-6.2L3 9.6l6.2-.9L12 3Z"/>',
+                link: '<path d="M10 14a4 4 0 0 1 0-5.7l2.3-2.3a4 4 0 0 1 5.7 5.7L16.5 13"/><path d="M14 10a4 4 0 0 1 0 5.7l-2.3 2.3a4 4 0 0 1-5.7-5.7L7.5 11"/>',
+                arrowDown: '<path d="M12 4v16M6 14l6 6 6-6"/>',
+            };
+            const PANEL_V2_ICON_TONES = {
+                home: 'indigo',
+                clipboard: 'blue',
+                globe: 'cyan',
+                rocket: 'orange',
+                chat: 'cyan',
+                pencil: 'amber',
+                book: 'emerald',
+                search: 'blue',
+                leaf: 'emerald',
+                ban: 'rose',
+                cloud: 'cyan',
+                key: 'amber',
+                database: 'indigo',
+                bulb: 'amber',
+                pin: 'rose',
+                palette: 'violet',
+                archive: 'slate',
+                shield: 'emerald',
+                bug: 'rose',
+                menu: 'slate',
+                close: 'slate',
+                sliders: 'indigo',
+                bell: 'amber',
+                bellOff: 'slate',
+                clock: 'blue',
+                compass: 'cyan',
+                chart: 'emerald',
+                lock: 'slate',
+                unlock: 'amber',
+                refresh: 'blue',
+                hourglass: 'violet',
+                eyeOff: 'slate',
+                flame: 'orange',
+                magnet: 'rose',
+                sparkles: 'violet',
+                broom: 'cyan',
+                type: 'indigo',
+                layout: 'blue',
+                dot: 'slate',
+diamond: 'blue',
+                target: 'rose',
+                snowflake: 'cyan',
+                fastForward: 'violet',
+                mail: 'blue',
+                stop: 'rose',
+                door: 'orange',
+                file: 'indigo',
+                keyboard: 'slate',
+                monitor: 'blue',
+                moon: 'violet',
+                eye: 'cyan',
+                warning: 'amber',
+                robot: 'violet',
+                star: 'amber',
+                link: 'blue',
+                arrowDown: 'emerald',
+            };
+            const PANEL_V2_EMOJI_ICONS = {
+                '🏠': 'home',
+                '📋': 'clipboard',
+                '🌐': 'globe',
+                '🚀': 'rocket',
+                '💬': 'chat',
+                '✏': 'pencil',
+                '📖': 'book',
+                '🔍': 'search',
+                '🔎': 'search',
+                '🍃': 'leaf',
+                '🚫': 'ban',
+                '☁': 'cloud',
+                '🔑': 'key',
+                '💾': 'database',
+                '💡': 'bulb',
+                '📌': 'pin',
+                '📍': 'pin',
+                '🎨': 'palette',
+                '🗂': 'archive',
+                '🗃': 'archive',
+                '🛡': 'shield',
+                '🐞': 'bug',
+                '☰': 'menu',
+                '✕': 'close',
+                '⚙': 'sliders',
+                '🎛': 'sliders',
+                '🔔': 'bell',
+                '🔕': 'bellOff',
+                '⏱': 'clock',
+                '⏰': 'clock',
+                '🔄': 'refresh',
+                '⏳': 'hourglass',
+                '🙈': 'eyeOff',
+                '🫥': 'eyeOff',
+                '🧹': 'broom',
+                '🧼': 'broom',
+                '🔠': 'type',
+                '🔥': 'flame',
+                '🧨': 'warning',
+                '⚠': 'warning',
+                '🧲': 'magnet',
+                '📊': 'chart',
+                '🧭': 'compass',
+                '⌨': 'keyboard',
+                '🔓': 'unlock',
+                '🔒': 'lock',
+                '📐': 'layout',
+                '🧱': 'layout',
+                '🔹': 'diamond',
+                '🎯': 'target',
+                '📚': 'book',
+                '🧊': 'snowflake',
+                '⏩': 'fastForward',
+                '✉': 'mail',
+                '🛑': 'stop',
+                '🚪': 'door',
+                '📝': 'file',
+                '📄': 'file',
+                '📰': 'file',
+                '🧷': 'link',
+                '🔗': 'link',
+                '⭐': 'star',
+                '🤖': 'robot',
+                '🖥': 'monitor',
+                '🌓': 'moon',
+                '👀': 'eye',
+                '♻': 'refresh',
+                '⬇': 'arrowDown',
+            };
+            const PANEL_V2_ICON_CACHE = {};
+            function panelIconV2(value) {
+                const raw = String(value == null ? '' : value).trim().replace(/\uFE0F/g, '');
+                if (PANEL_V2_ICON_CACHE[raw]) return PANEL_V2_ICON_CACHE[raw];
+                const name = Object.prototype.hasOwnProperty.call(PANEL_V2_ICON_PATHS, raw) ? raw : (PANEL_V2_EMOJI_ICONS[raw] || 'sliders');
+                const paths = PANEL_V2_ICON_PATHS[name] || PANEL_V2_ICON_PATHS.sliders;
+                const tone = PANEL_V2_ICON_TONES[name] || 'slate';
+                const html = `<span class="nsp-svgIco nsp-ic-${tone}" data-icon="${name}" aria-hidden="true"><svg viewBox="0 0 24 24" stroke="currentColor">${paths}</svg></span>`;
+                PANEL_V2_ICON_CACHE[raw] = html;
+                return html;
+            }
+            function panelIconsInHtmlV2(html) {
+                try {
+                    return String(html == null ? '' : html).replace(/[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\u{2300}-\u{23FF}\u{2B00}-\u{2BFF}]\uFE0F?/gu, (m) => {
+                        const base = m.replace(/\uFE0F/g, '');
+                        return PANEL_V2_EMOJI_ICONS[base] ? panelIconV2(base) : m;
+                    });
+                } catch (e) { return String(html == null ? '' : html); }
+            }
             const PANEL_V2_CSS = `
                 :host { all: initial; }
                 .nsp-backdrop { --panel: #ffffff; --surface: #ffffff; --surface-2: #f6f7fc; --border: #e8eaf3; --text: #1b2233; --muted: #6f7890; --primary: #5b5ff0; --primary-2: #8b5cf6; --primary-soft: #eef0ff; --primary-border: #d9dcff; --success: #16a34a; --danger: #ef4444; --toggle-off: #d8dce9; --shadow: 0 32px 80px rgba(23,31,64,.22), 0 8px 24px rgba(23,31,64,.10); position: absolute; inset: 0; z-index: 1; display: flex; align-items: center; justify-content: center; padding: 24px; box-sizing: border-box; color: var(--text); font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Microsoft YaHei", "PingFang SC", sans-serif; font-size: 13px; line-height: 1.45; background: rgba(8, 12, 24, .46); }
@@ -4597,6 +4837,39 @@ if (isFullMenu) {
                 .nsp-toast[data-type="warn"] { background: rgba(180,83,9,.96); }
                 .nsp-muted { color: var(--muted); font-size: 11.5px; }
                 @media (max-width: 760px) { .nsp-backdrop { padding: 8px; } .nsp-panel { border-radius: 16px; } .nsp-body { grid-template-columns: 1fr; position: relative; } .nsp-sidebar { display: none; position: absolute; left: 0; top: 0; bottom: 0; width: 240px; max-width: 82%; z-index: 12; box-shadow: 0 12px 40px rgba(0,0,0,.28); } .nsp-panel[data-sidebar-open="1"] .nsp-sidebar { display: block; } .nsp-menuBtn { display: grid; } .nsp-brand { min-width: 0; } .nsp-brandSub, .nsp-kbd { display: none; } .nsp-header { gap: 8px; padding: 0 12px; } .nsp-headerRight .nsp-btn:not(.nsp-iconBtn) { display: none; } }
+                /* 设置子选项直观布局：桌面端一行两列，复杂宽控件跨列，移动端单列 */
+                .nsp-card, .nsp-detailsBody { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 14px; align-items: stretch; }
+                .nsp-card { padding: 12px 14px; }
+                .nsp-card > :not(.nsp-row), .nsp-detailsBody > :not(.nsp-row) { grid-column: 1 / -1; }
+                .nsp-detailsBody { padding: 12px 14px; }
+                .nsp-card > .nsp-row, .nsp-detailsBody > .nsp-row { border: 1px solid var(--border); border-radius: 12px; padding: 12px 14px; gap: 12px; background: var(--surface-2); min-width: 0; }
+                .nsp-detailsBody > .nsp-row { background: var(--surface); }
+                .nsp-rowMain { flex: 1 1 auto; min-width: 0; }
+                .nsp-backdrop[data-density="compact"] .nsp-card > .nsp-row, .nsp-backdrop[data-density="compact"] .nsp-detailsBody > .nsp-row { padding: 9px 12px; }
+                @media (max-width: 760px) { .nsp-card, .nsp-detailsBody { grid-template-columns: 1fr; } }
+                /* 新版 SVG 图标体系：按语义着色 + 柔和色块底，恢复彩色风格 */
+                .nsp-backdrop { --ic-indigo:#6366f1; --ic-indigo-bg:#eef2ff; --ic-blue:#3b82f6; --ic-blue-bg:#eff6ff; --ic-cyan:#0891b2; --ic-cyan-bg:#ecfeff; --ic-emerald:#10b981; --ic-emerald-bg:#ecfdf5; --ic-amber:#d97706; --ic-amber-bg:#fffbeb; --ic-orange:#ea580c; --ic-orange-bg:#fff7ed; --ic-rose:#e11d48; --ic-rose-bg:#fff1f2; --ic-violet:#7c3aed; --ic-violet-bg:#f5f3ff; --ic-slate:#64748b; --ic-slate-bg:#f1f5f9; }
+                .nsp-backdrop[data-theme="dark"] { --ic-indigo:#a5b4fc; --ic-indigo-bg:rgba(99,102,241,.20); --ic-blue:#93c5fd; --ic-blue-bg:rgba(59,130,246,.18); --ic-cyan:#67e8f9; --ic-cyan-bg:rgba(6,182,212,.16); --ic-emerald:#6ee7b7; --ic-emerald-bg:rgba(16,185,129,.16); --ic-amber:#fcd34d; --ic-amber-bg:rgba(245,158,11,.16); --ic-orange:#fdba74; --ic-orange-bg:rgba(249,115,22,.16); --ic-rose:#fda4af; --ic-rose-bg:rgba(244,63,94,.16); --ic-violet:#c4b5fd; --ic-violet-bg:rgba(139,92,246,.18); --ic-slate:#cbd5e1; --ic-slate-bg:rgba(100,116,139,.18); }
+                .nsp-svgIco.nsp-ic-indigo { --ic: var(--ic-indigo); --ic-bg: var(--ic-indigo-bg); } .nsp-svgIco.nsp-ic-blue { --ic: var(--ic-blue); --ic-bg: var(--ic-blue-bg); } .nsp-svgIco.nsp-ic-cyan { --ic: var(--ic-cyan); --ic-bg: var(--ic-cyan-bg); } .nsp-svgIco.nsp-ic-emerald { --ic: var(--ic-emerald); --ic-bg: var(--ic-emerald-bg); } .nsp-svgIco.nsp-ic-amber { --ic: var(--ic-amber); --ic-bg: var(--ic-amber-bg); } .nsp-svgIco.nsp-ic-orange { --ic: var(--ic-orange); --ic-bg: var(--ic-orange-bg); } .nsp-svgIco.nsp-ic-rose { --ic: var(--ic-rose); --ic-bg: var(--ic-rose-bg); } .nsp-svgIco.nsp-ic-violet { --ic: var(--ic-violet); --ic-bg: var(--ic-violet-bg); } .nsp-svgIco.nsp-ic-slate { --ic: var(--ic-slate); --ic-bg: var(--ic-slate-bg); }
+                .nsp-svgIco { display: inline-flex; align-items: center; justify-content: center; flex: 0 0 auto; line-height: 0; vertical-align: middle; }
+                .nsp-svgIco svg { display: block; width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
+                .nsp-ico { display: inline-flex; align-items: center; justify-content: center; }
+                .nsp-navItem .nsp-ico { width: 23px; flex: 0 0 23px; font-size: 0; }
+                .nsp-navItem .nsp-ico .nsp-svgIco { width: 23px; height: 23px; border-radius: 7px; color: var(--ic, var(--primary)); background: var(--ic-bg, var(--primary-soft)); }
+                .nsp-navItem .nsp-ico .nsp-svgIco svg { width: 15px; height: 15px; }
+                .nsp-navItem:hover .nsp-ico .nsp-svgIco, .nsp-navItem.active .nsp-ico .nsp-svgIco { box-shadow: inset 0 0 0 1px currentColor; }
+                .nsp-titleIco { background: transparent; border-color: transparent; }
+                .nsp-titleIco .nsp-svgIco { width: 34px; height: 34px; border-radius: 10px; background: var(--ic-bg, var(--primary-soft)); color: var(--ic, var(--primary)); }
+                .nsp-titleIco .nsp-svgIco svg { width: 19px; height: 19px; }
+                .nsp-rowIco { display: inline-flex; align-items: center; justify-content: center; width: 24px; height: 24px; flex: 0 0 24px; }
+                .nsp-rowIco .nsp-svgIco { width: 24px; height: 24px; border-radius: 7px; background: var(--ic-bg, var(--primary-soft)); color: var(--ic, var(--primary)); }
+                .nsp-rowIco .nsp-svgIco svg { width: 15px; height: 15px; }
+                .nsp-details summary .nsp-svgIco { width: 22px; height: 22px; border-radius: 6px; background: var(--ic-bg, var(--surface-2)); color: var(--ic, var(--muted)); }
+                .nsp-details summary .nsp-svgIco svg { width: 14px; height: 14px; }
+                .nsp-subTitle .nsp-svgIco { width: 24px; height: 24px; border-radius: 7px; background: var(--ic-bg, var(--primary-soft)); color: var(--ic, var(--primary)); margin-right: 6px; vertical-align: -5px; }
+                .nsp-subTitle .nsp-svgIco svg { width: 15px; height: 15px; }
+                .nsp-menuBtn .nsp-svgIco { color: currentColor; }
+                .nsp-iconBtn .nsp-svgIco svg { width: 16px; height: 16px; }
             `;
             function openSettingsPanel(defaults) {
                 if (!isTopWindow()) return;
@@ -4617,7 +4890,7 @@ if (settingsPanelOpening && Date.now() - settingsPanelOpeningAt < 3000) return;
 settingsPanelOpening = false;
 settingsPanelOpening = true;
 settingsPanelOpeningAt = Date.now();
-                const current = loadSettings(defaults);
+                const current = loadSettings(defaults || DEFAULT_SETTINGS);
                 const hostname = String(location.hostname || '').trim().toLowerCase();
                 const ignoreSiteHost = normalizeIgnoreHost(hostname);
                 const getExportFileNameV2 = () => `新标签页Pro-设置-${formatDateTimeForFile(new Date())}.json`;
@@ -4709,7 +4982,7 @@ settingsPanelOpeningAt = Date.now();
                 const renderSwitch = (key, checked) =>
                     `<label class="nsp-switch"><input type="checkbox" data-field="${escapeText(key)}" ${checked ? 'checked' : ''}><span></span></label>`;
                 const renderRowShell = (key, icon, label, desc, controlHtml) =>
-                    `<div class="nsp-row" data-row-key="${escapeText(key)}"><div class="nsp-rowMain"><div class="nsp-rowLabel">${icon ? `<span>${escapeText(icon)}</span>` : ''}${escapeText(label)}</div><div class="nsp-rowDesc">${escapeText(desc)}</div></div><div class="nsp-rowCtl">${controlHtml}</div></div>`;
+                    `<div class="nsp-row" data-row-key="${escapeText(key)}"><div class="nsp-rowMain"><div class="nsp-rowLabel">${icon ? `<span class="nsp-rowIco">${panelIconV2(icon)}</span>` : ''}${escapeText(label)}</div><div class="nsp-rowDesc">${escapeText(desc)}</div></div><div class="nsp-rowCtl">${controlHtml}</div></div>`;
                 const renderToggleRow = (key, icon, label, desc) => renderRowShell(key, icon, label, desc, renderSwitch(key, Boolean(current[key])));
                 const renderSelectRow = (key, icon, label, desc, optionsRaw) => {
                     const options = Array.isArray(optionsRaw) ? optionsRaw : [];
@@ -4763,7 +5036,7 @@ settingsPanelOpeningAt = Date.now();
                     return `<div class="nsp-field" data-row-key="${escapeText(key)}"><div class="nsp-fieldLabel">${escapeText(label)}</div><div class="nsp-fieldDesc">${escapeText(desc)}</div><textarea class="nsp-textarea" data-field="${escapeText(key)}" spellcheck="false" placeholder="${escapeText(placeholder || '')}">${escapeText(value)}</textarea>${afterHtml ? `<div class="nsp-toolbar">${afterHtml}</div>` : ''}</div>`;
                 };
                 const renderDetailsV2 = (submenu, summaryHtml, bodyHtml, open) =>
-                    `<details class="nsp-details" data-submenu="${escapeText(submenu)}"${open ? ' open' : ''}><summary>${summaryHtml}</summary><div class="nsp-detailsBody">${bodyHtml}</div></details>`;
+                    `<details class="nsp-details" data-submenu="${escapeText(submenu)}"${open ? ' open' : ''}><summary>${panelIconsInHtmlV2(summaryHtml)}</summary><div class="nsp-detailsBody">${bodyHtml}</div></details>`;
                 const renderPlaceholderV2 = (html) => `<div class="nsp-placeholder">${html}</div>`;
                 const IGNORE_SITE_ITEMS_V2 = [
                     { key: IGNORE_AUTOUNFOLD_KEY, label: '自动展开' },
@@ -4784,27 +5057,27 @@ settingsPanelOpeningAt = Date.now();
                     return rows;
                 };
                 const renderVisitedSectionV2 = () =>
-                    `<div class="nsp-subCard" data-role="visitedSection"><div class="nsp-subHead"><div><div class="nsp-subTitle">📊 已访问链接统计（用于“已访问变色”）</div><div class="nsp-subDesc" data-role="visitedStatsSummary"></div></div><div class="nsp-toolbar" style="margin-top:0;"><div class="nsp-search nsp-searchSm"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.2-3.2"/></svg><input data-role="visitedStatsSearch" placeholder="搜索链接或站点" spellcheck="false"></div><select class="nsp-select" data-role="visitedCountMode" title="统计显示口径" style="width:auto;padding:4px 6px;height:28px;font-size:12px;"><option value="page">单页访问次数</option><option value="domain">域名访问次数</option></select><button class="nsp-btn nsp-btnTiny" type="button" data-action="visitedClear">清空记录</button><button class="nsp-btn nsp-btnTiny" type="button" data-action="visitedCopyJson">复制为 JSON</button></div></div><div data-role="visitedDisplayPreview" class="nsp-muted" style="margin:4px 0 8px;"></div><div data-role="visitedSiteTop" style="margin:0 0 8px;"></div><div data-role="visitedList"><div class="nsp-empty">正在加载…</div></div><div class="nsp-muted" style="margin-top:8px;">提示：记录会自动去除 #hash 与常见追踪参数，并最多保留约 180 天。</div></div>`;
+                    `<div class="nsp-subCard" data-role="visitedSection"><div class="nsp-subHead"><div><div class="nsp-subTitle">${panelIconV2('📊')} 已访问链接统计（用于“已访问变色”）</div><div class="nsp-subDesc" data-role="visitedStatsSummary"></div></div><div class="nsp-toolbar" style="margin-top:0;"><div class="nsp-search nsp-searchSm"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.2-3.2"/></svg><input data-role="visitedStatsSearch" placeholder="搜索链接或站点" spellcheck="false"></div><select class="nsp-select" data-role="visitedCountMode" title="统计显示口径" style="width:auto;padding:4px 6px;height:28px;font-size:12px;"><option value="page">单页访问次数</option><option value="domain">域名访问次数</option></select><button class="nsp-btn nsp-btnTiny" type="button" data-action="visitedClear">清空记录</button><button class="nsp-btn nsp-btnTiny" type="button" data-action="visitedCopyJson">复制为 JSON</button></div></div><div data-role="visitedDisplayPreview" class="nsp-muted" style="margin:4px 0 8px;"></div><div data-role="visitedSiteTop" style="margin:0 0 8px;"></div><div data-role="visitedList"><div class="nsp-empty">正在加载…</div></div><div class="nsp-muted" style="margin-top:8px;">提示：记录会自动去除 #hash 与常见追踪参数，并最多保留约 180 天。</div></div>`;
                 const renderPanSectionV2 = () => {
                     const makeBlock = (mode, label, searchRole, countRole, exportAction, copyAction, clearAction) =>
                         `<div class="nsp-subCard" data-pan-block="${mode}"><div class="nsp-subHead"><div class="nsp-subTitle">${label}<span class="nsp-countBadge" data-role="${countRole}">0</span></div><div class="nsp-toolbar" style="margin-top:0;"><div class="nsp-search nsp-searchSm"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.2-3.2"/></svg><input data-role="${searchRole}" placeholder="搜索网盘/链接/提取码" spellcheck="false"></div><select class="nsp-select nsp-selectSm" data-role="panExportFormat"><option value="text">TXT</option><option value="md">MD</option><option value="csv">CSV</option><option value="json">JSON</option></select><label class="nsp-check"><input type="checkbox" data-role="panBatchDedup" checked>去重</label><label class="nsp-check"><input type="checkbox" data-role="panBatchWithCode" checked>含码</label><button class="nsp-btn nsp-btnTiny" type="button" data-action="${copyAction}">批量复制</button><button class="nsp-btn nsp-btnTiny" type="button" data-action="${exportAction}">导出</button><button class="nsp-btn nsp-btnTiny nsp-btnDanger" type="button" data-action="${clearAction}">清空</button></div></div><div data-role="${mode === 'history' ? 'panHistoryList' : 'panFavoritesList'}"><div class="nsp-empty">正在加载…</div></div></div>`;
-                    return makeBlock('history', '🗂 历史记录', 'panHistorySearch', 'panHistoryCount', 'panHistoryExport', 'panHistoryBatchCopy', 'panHistoryClear') +
-                        (current.panCodeFavoritesEnabled ? makeBlock('favorites', '⭐ 收藏', 'panFavoritesSearch', 'panFavoritesCount', 'panFavoritesExport', 'panFavoritesBatchCopy', 'panFavoritesClear') : '');
+                    return makeBlock('history', panelIconV2('🗂') + ' 历史记录', 'panHistorySearch', 'panHistoryCount', 'panHistoryExport', 'panHistoryBatchCopy', 'panHistoryClear') +
+                        (current.panCodeFavoritesEnabled ? makeBlock('favorites', panelIconV2('⭐') + ' 收藏', 'panFavoritesSearch', 'panFavoritesCount', 'panFavoritesExport', 'panFavoritesBatchCopy', 'panFavoritesClear') : '');
                 };
                 const renderAutoUnfoldPanelV2 = () =>
                     renderDetailsV2('autoUnfoldCache', '🗃 自动展开规则缓存', `<div class="nsp-muted">仅展示 GM 离线缓存状态。</div><div class="nsp-ignoreList" data-role="autoUnfoldCachePanel"><div class="nsp-ignoreRow"><span class="nsp-ignoreLabel">缓存状态</span><span class="nsp-ignoreState" data-role="auCacheHas">—</span></div><div class="nsp-ignoreRow"><span class="nsp-ignoreLabel">更新时间</span><span class="nsp-ignoreState" data-role="auCacheUpdated">—</span></div><div class="nsp-ignoreRow"><span class="nsp-ignoreLabel">规则数量</span><span class="nsp-ignoreState" data-role="auCacheCount">0</span></div><div class="nsp-ignoreRow"><span class="nsp-ignoreLabel">上次错误</span><span class="nsp-ignoreState" data-role="auCacheError">—</span></div><div class="nsp-ignoreRow"><span class="nsp-ignoreLabel">当前站点</span><span class="nsp-ignoreState" data-role="auSiteStatus">—</span></div></div><div class="nsp-toolbar"><button class="nsp-btn nsp-btnTiny" type="button" data-action="autoUnfoldRetry" data-role="auRetryBtn">立即重试展开</button><button class="nsp-btn nsp-btnTiny" type="button" data-action="autoUnfoldToggleIgnoreSite" data-role="auSiteIgnoreBtn">本网站禁用自动展开</button><button class="nsp-btn nsp-btnTiny" type="button" data-action="autoUnfoldCacheUpdate">立即更新</button><button class="nsp-btn nsp-btnTiny" type="button" data-action="autoUnfoldCacheRollback">回滚</button><button class="nsp-btn nsp-btnTiny nsp-btnDanger" type="button" data-action="autoUnfoldCacheClear">清空</button></div><div class="nsp-muted" style="margin-top:6px;">“更新”会发起一次网络请求（非阻塞）；“立即重试展开”仅作用于当前页面；本站禁用后需恢复才再次生效。</div>`, false) +
                     renderDetailsV2('autoUnfoldAutoUpdateLog', '📋 自动更新日志', `<div data-role="autoUnfoldLogList"><div class="nsp-muted">暂无自动更新记录。</div></div><div class="nsp-toolbar"><button class="nsp-btn nsp-btnTiny nsp-btnDanger" type="button" data-action="autoUnfoldAutoUpdateLogClear">清空日志</button></div>`, false);
                 const renderDataManagerV2 = () =>
-                    `<div class="nsp-subCard" data-role="dataManager"><div class="nsp-subTitle">🧹 数据管理（统计 / 清理）</div><div class="nsp-subDesc">所有清理操作都需要二次确认，建议先导出配置备份。</div><div class="nsp-ignoreList"><div class="nsp-ignoreRow"><span class="nsp-ignoreLabel">tipOnce 一次性提示</span><span class="nsp-ignoreState">条数：<span data-role="dataTipOnceCount">-</span></span><button class="nsp-btn nsp-btnTiny nsp-btnDanger" type="button" data-action="dataClearTipOnce">清理</button></div><div class="nsp-ignoreRow"><span class="nsp-ignoreLabel">本站禁用</span><span class="nsp-ignoreState">当前站点：${escapeText(ignoreSiteHost || '(空)')}</span><button class="nsp-btn nsp-btnTiny nsp-btnDanger" type="button" data-action="dataClearIgnoreSite">清理</button></div><div class="nsp-ignoreRow"><span class="nsp-ignoreLabel">全部站点禁用</span><span class="nsp-ignoreState" data-role="dataIgnoreAllSummary">-</span><button class="nsp-btn nsp-btnTiny nsp-btnDanger" type="button" data-action="dataClearIgnoreAll">清空</button></div><div class="nsp-ignoreRow"><span class="nsp-ignoreLabel">已访问链接统计</span><span class="nsp-ignoreState">条数：<span data-role="dataVisitedCount">-</span></span><button class="nsp-btn nsp-btnTiny nsp-btnDanger" type="button" data-action="dataClearVisited">清空</button></div><div class="nsp-ignoreRow"><span class="nsp-ignoreLabel">网盘历史</span><span class="nsp-ignoreState">条数：<span data-role="dataPanHistoryCount">-</span></span><button class="nsp-btn nsp-btnTiny nsp-btnDanger" type="button" data-action="dataClearPanHistory">清空</button></div><div class="nsp-ignoreRow"><span class="nsp-ignoreLabel">网盘收藏</span><span class="nsp-ignoreState">条数：<span data-role="dataPanFavoritesCount">-</span></span><button class="nsp-btn nsp-btnTiny nsp-btnDanger" type="button" data-action="dataClearPanFavorites">清空</button></div><div class="nsp-ignoreRow"><span class="nsp-ignoreLabel">配置操作日志</span><span class="nsp-ignoreState">条数：<span data-role="dataConfigAuditCount">-</span></span><button class="nsp-btn nsp-btnTiny nsp-btnDanger" type="button" data-action="dataClearConfigAudit">清空</button></div></div></div>`;
+                    `<div class="nsp-subCard" data-role="dataManager"><div class="nsp-subTitle">${panelIconV2('🧹')} 数据管理（统计 / 清理）</div><div class="nsp-subDesc">所有清理操作都需要二次确认，建议先导出配置备份。</div><div class="nsp-ignoreList"><div class="nsp-ignoreRow"><span class="nsp-ignoreLabel">tipOnce 一次性提示</span><span class="nsp-ignoreState">条数：<span data-role="dataTipOnceCount">-</span></span><button class="nsp-btn nsp-btnTiny nsp-btnDanger" type="button" data-action="dataClearTipOnce">清理</button></div><div class="nsp-ignoreRow"><span class="nsp-ignoreLabel">本站禁用</span><span class="nsp-ignoreState">当前站点：${escapeText(ignoreSiteHost || '(空)')}</span><button class="nsp-btn nsp-btnTiny nsp-btnDanger" type="button" data-action="dataClearIgnoreSite">清理</button></div><div class="nsp-ignoreRow"><span class="nsp-ignoreLabel">全部站点禁用</span><span class="nsp-ignoreState" data-role="dataIgnoreAllSummary">-</span><button class="nsp-btn nsp-btnTiny nsp-btnDanger" type="button" data-action="dataClearIgnoreAll">清空</button></div><div class="nsp-ignoreRow"><span class="nsp-ignoreLabel">已访问链接统计</span><span class="nsp-ignoreState">条数：<span data-role="dataVisitedCount">-</span></span><button class="nsp-btn nsp-btnTiny nsp-btnDanger" type="button" data-action="dataClearVisited">清空</button></div><div class="nsp-ignoreRow"><span class="nsp-ignoreLabel">网盘历史</span><span class="nsp-ignoreState">条数：<span data-role="dataPanHistoryCount">-</span></span><button class="nsp-btn nsp-btnTiny nsp-btnDanger" type="button" data-action="dataClearPanHistory">清空</button></div><div class="nsp-ignoreRow"><span class="nsp-ignoreLabel">网盘收藏</span><span class="nsp-ignoreState">条数：<span data-role="dataPanFavoritesCount">-</span></span><button class="nsp-btn nsp-btnTiny nsp-btnDanger" type="button" data-action="dataClearPanFavorites">清空</button></div><div class="nsp-ignoreRow"><span class="nsp-ignoreLabel">配置操作日志</span><span class="nsp-ignoreState">条数：<span data-role="dataConfigAuditCount">-</span></span><button class="nsp-btn nsp-btnTiny nsp-btnDanger" type="button" data-action="dataClearConfigAudit">清空</button></div></div></div>`;
                 const renderBackupSectionV2 = () => {
                     const inc = (role, label, title) =>
-                        `<label class="nsp-check" title="${escapeText(title || label)}"><input type="checkbox" data-role="${role}" ${current[role] ? 'checked' : ''}>${escapeText(label)}</label>`;
+                        `<label class="nsp-check" title="${escapeText(title || label)}"><input type="checkbox" data-role="${role}" data-field="${role}" ${current[role] ? 'checked' : ''}>${escapeText(label)}</label>`;
                     return `${renderDataManagerV2()}
-                        <div class="nsp-subCard" data-role="backupPanel"><div class="nsp-subTitle">💾 导入 / 导出设置（JSON）</div><div class="nsp-subDesc">推荐流程：先导出为 JSON 文件保存当前配置，再按需复制 JSON 或从文件/剪贴板导入。导入前会展示变化预览。</div>
+                        <div class="nsp-subCard" data-role="backupPanel"><div class="nsp-subTitle">${panelIconV2('💾')} 导入 / 导出设置（JSON）</div><div class="nsp-subDesc">推荐流程：先导出为 JSON 文件保存当前配置，再按需复制 JSON 或从文件/剪贴板导入。导入前会展示变化预览。</div>
                         <div class="nsp-toolbar"><span class="nsp-muted">附带数据：</span>${inc('backupIncludePanHistory', '网盘历史', '网盘链接与提取码历史记录')}${inc('backupIncludePanFavorites', '网盘收藏', '网盘收藏')}${inc('backupIncludeVisitedHistory', '已访问记录', '已访问链接记录（可能包含站点/路径信息）')}${inc('backupIncludeConfigAuditLog', '配置操作日志', '设置面板中的配置操作日志')}</div>
                         <div class="nsp-toolbar"><button class="nsp-btn" type="button" data-action="exportSettings">导出为 JSON 文件</button><label class="nsp-btn"><input type="file" data-role="settingsFile" accept="application/json,.json" style="display:none">选择 JSON 文件</label><button class="nsp-btn" type="button" data-action="copySettings">复制配置为 JSON</button><button class="nsp-btn" type="button" data-action="pasteSettings">从剪贴板导入配置</button></div>
                         <div class="nsp-toolbar"><span class="nsp-muted">导入模式：</span><select class="nsp-select nsp-selectSm" data-role="importMode"><option value="merge">合并（保留当前未在文件中的设置）</option><option value="overwrite">覆盖（以文件内容为准）</option></select><button class="nsp-btn nsp-btnPrimary" type="button" data-action="importSettings">从文件导入配置</button><span class="nsp-muted">导出文件名：${escapeText(getExportFileNameV2())}</span></div></div>
-                        <div class="nsp-subCard" data-role="auditPanel"><div class="nsp-subHead"><div><div class="nsp-subTitle">📋 最近配置操作</div><div class="nsp-subDesc">记录设置变更、导入导出与名单调整历史（最多 50 条）。</div></div><div class="nsp-toolbar" style="margin-top:0;"><select class="nsp-select nsp-selectSm" data-role="configAuditFilter"><option value="all">全部类型</option><option value="settings">仅设置变更</option><option value="importExport">仅导入 / 导出</option><option value="listChange">仅名单调整</option><option value="logExport">仅日志导出</option></select><div class="nsp-search nsp-searchSm"><input data-role="configAuditSearch" placeholder="搜索域名或详情" spellcheck="false"></div><button class="nsp-btn nsp-btnTiny" type="button" data-action="exportConfigAuditLog">导出配置操作日志</button><button class="nsp-btn nsp-btnTiny" type="button" data-action="copyConfigAuditLog">复制配置操作日志</button></div></div><div data-role="configAuditBody"><div class="nsp-empty">正在加载…</div></div></div>`;
+                        <div class="nsp-subCard" data-role="auditPanel"><div class="nsp-subHead"><div><div class="nsp-subTitle">${panelIconV2('📋')} 最近配置操作</div><div class="nsp-subDesc">记录设置变更、导入导出与名单调整历史（最多 50 条）。</div></div><div class="nsp-toolbar" style="margin-top:0;"><select class="nsp-select nsp-selectSm" data-role="configAuditFilter"><option value="all">全部类型</option><option value="settings">仅设置变更</option><option value="importExport">仅导入 / 导出</option><option value="listChange">仅名单调整</option><option value="logExport">仅日志导出</option></select><div class="nsp-search nsp-searchSm"><input data-role="configAuditSearch" placeholder="搜索域名或详情" spellcheck="false"></div><button class="nsp-btn nsp-btnTiny" type="button" data-action="exportConfigAuditLog">导出配置操作日志</button><button class="nsp-btn nsp-btnTiny" type="button" data-action="copyConfigAuditLog">复制配置操作日志</button></div></div><div data-role="configAuditBody"><div class="nsp-empty">正在加载…</div></div></div>`;
                 };
                 const renderBlacklistSectionV2 = () => {
                     const host0 = ignoreSiteHost || '(空)';
@@ -4819,14 +5092,14 @@ settingsPanelOpeningAt = Date.now();
                     const moduleButtons = globalKeys.map((it) => `<button class="nsp-btn nsp-btnTiny nsp-btnDanger" type="button" data-action="ignoreGlobalClearKey" data-ignore-key="${escapeText(it.key)}">${escapeText(it.label)}</button>`).join('');
                     const siteIgnore = renderDetailsV2('ignoreSite', '🚫 本站禁用（仅当前站点）', `<div class="nsp-muted">当前站点：${escapeText(host0)}</div><div class="nsp-ignoreList" data-role="ignoreSiteList">${buildIgnoreSiteRowsV2()}</div><div class="nsp-toolbar">${ignoreSiteHost ? `<button class="nsp-btn nsp-btnTiny nsp-btnDanger" type="button" data-action="ignoreClearAll">恢复本站全部禁用</button>` : ''}</div><div class="nsp-muted" style="margin-top:6px;">说明：此处仅展示/取消“按站点禁用”，不会自动写入禁用记录。</div>`, true);
                     const globalIgnore = renderDetailsV2('ignoreGlobal', '🚫 全局禁用管理', `<div class="nsp-subHead"><div class="nsp-toolbar" style="margin-top:0;"><div class="nsp-search nsp-searchSm"><input data-role="ignoreGlobalSearch" placeholder="搜索域名（例如 example.com）" spellcheck="false"></div><button class="nsp-btn nsp-btnTiny nsp-btnDanger" type="button" data-action="ignoreGlobalClearAll">清空全部禁用</button></div></div><div class="nsp-muted" data-role="ignoreGlobalSummary"></div><div class="nsp-toolbar"><span class="nsp-muted">按模块清空：</span>${moduleButtons}</div><div data-role="ignoreGlobalBody"><div class="nsp-empty">正在加载…</div></div><div class="nsp-muted" style="margin-top:6px;">提示：这里展示的是“按站点禁用”的汇总视角；不影响全局开关。恢复后需要刷新页面生效。</div>`, true);
-                    return `${siteIgnore}${globalIgnore}${renderTextareaFieldV2('excludeDomains', '全局黑名单域名（一行一个）', '⚠️ 黑名单是最高优先级：命中后脚本对该站点完全失效，所有功能全部停止。填写 example.com 会匹配 sub.example.com；支持通配符（*.example.com）与正则（/正则/flags）。', 'example.com', `<button class="nsp-btn" type="button" data-action="addCurrent">加入黑名单</button><button class="nsp-btn" type="button" data-action="removeCurrent">移出黑名单</button><button class="nsp-btn nsp-btnDanger" type="button" data-action="clearExclude">清空黑名单</button>`)}<div class="nsp-muted" style="margin-top:6px;">提示：也可通过油猴菜单「🚫 添加当前域名到黑名单」快速添加。</div>`;
+                    return `${siteIgnore}${globalIgnore}${renderTextareaFieldV2('excludeDomains', '全局黑名单域名（一行一个）', '重要：黑名单是最高优先级：命中后脚本对该站点完全失效，所有功能全部停止。填写 example.com 会匹配 sub.example.com；支持通配符（*.example.com）与正则（/正则/flags）。', 'example.com', `<button class="nsp-btn" type="button" data-action="addCurrent">加入黑名单</button><button class="nsp-btn" type="button" data-action="removeCurrent">移出黑名单</button><button class="nsp-btn nsp-btnDanger" type="button" data-action="clearExclude">清空黑名单</button>`)}<div class="nsp-muted" style="margin-top:6px;">提示：也可通过油猴菜单「${panelIconV2('🚫')} 添加当前域名到黑名单」快速添加。</div>`;
                 };
                 const renderSectionBodyV2 = (key) => {
                     switch (key) {
                         case 'basic':
                             return renderGroupRowsV2('basic') + renderVisitedSectionV2();
                         case 'copyUrl':
-                            return renderRowFromSchemaV2('copyUrlEnabled') + renderRowFromSchemaV2('copyCurrentUrlHotkey') + `<details class="nsp-details"${current.copyCurrentUrlHotkey === 'custom' ? ' open' : ''}><summary>自定义快捷键录制（选择「自定义」时使用）</summary><div class="nsp-field" data-row-key="copyCurrentUrlHotkeyCustom"><div class="nsp-fieldLabel">自定义快捷键（选择「自定义」时生效）</div><div class="nsp-fieldDesc">例如 Alt+Shift+U / Ctrl+Alt+U，需包含 Ctrl/Alt/Shift/Win 至少一个；浏览器地址栏聚焦时无法触发。</div><input class="nsp-input" style="width:100%;margin-top:8px;" type="text" data-field="copyCurrentUrlHotkeyCustom" value="${escapeText(current.copyCurrentUrlHotkeyCustom || '')}" placeholder="例如 Alt+Shift+U" readonly><button class="nsp-btn nsp-btnTiny" type="button" data-action="hotkeyRecord">录制快捷键</button><button class="nsp-btn nsp-btnTiny" type="button" data-action="hotkeyClear">清除</button><button class="nsp-btn nsp-btnTiny" type="button" data-action="hotkeyDefault">恢复默认</button><span class="nsp-muted" data-role="hotkeyRecordState"></span><div class="nsp-muted" style="margin-top:6px;">当前生效快捷键：<b>${escapeText(getCopyCurrentUrlHotkeyDisplay(current.copyCurrentUrlHotkey, current.copyCurrentUrlHotkeyCustom))}</b></div></div></details>` + renderRowFromSchemaV2('urlCleanEnabled') + `<details class="nsp-details"><summary>高级设置（复制模式 / 按钮 / URL 规则 / 预览）</summary>` + renderRowFromSchemaV2('copyUrlMode') + renderRowFromSchemaV2('copyUrlFabEnabled') + renderRowFromSchemaV2('copyUrlFabPosition') + renderToggleRow('urlCleanAggressive', '🧨', '激进清理（可能影响业务参数）', '默认关闭：只清理明确追踪参数（utm_*/gclid/spm/share_source 等）。开启后额外清理通用参数 from/source/src/ref/referer/share/track/channel/scene/business_id 及 *_id/*_token/*_track 后缀（可能误删业务参数，请谨慎）。') +
+                            return renderRowFromSchemaV2('copyUrlEnabled') + renderRowFromSchemaV2('copyCurrentUrlHotkey') + `<details class="nsp-details"${current.copyCurrentUrlHotkey === 'custom' ? ' open' : ''}><summary>自定义快捷键录制（选择「自定义」时使用）</summary><div class="nsp-field" data-row-key="copyCurrentUrlHotkeyCustom"><div class="nsp-fieldLabel">自定义快捷键（选择「自定义」时生效）</div><div class="nsp-fieldDesc">例如 Alt+Shift+U / Ctrl+Alt+U，需包含 Ctrl/Alt/Shift/Win 至少一个；浏览器地址栏聚焦时无法触发。</div><input class="nsp-input" style="width:100%;margin-top:8px;" type="text" data-field="copyCurrentUrlHotkeyCustom" value="${escapeText(current.copyCurrentUrlHotkeyCustom || '')}" placeholder="例如 Alt+Shift+U" readonly><button class="nsp-btn nsp-btnTiny" type="button" data-action="hotkeyRecord">录制快捷键</button><button class="nsp-btn nsp-btnTiny" type="button" data-action="hotkeyClear">清除</button><button class="nsp-btn nsp-btnTiny" type="button" data-action="hotkeyDefault">恢复默认</button><span class="nsp-muted" data-role="hotkeyRecordState"></span><div class="nsp-muted" style="margin-top:6px;">当前生效快捷键：<b>${escapeText(getCopyCurrentUrlHotkeyDisplay(current.copyCurrentUrlHotkey, current.copyCurrentUrlHotkeyCustom))}</b></div></div></details>` + renderRowFromSchemaV2('urlCleanEnabled') + `<details class="nsp-details" open><summary>高级设置（复制模式 / 按钮 / URL 规则 / 预览）</summary>` + renderRowFromSchemaV2('copyUrlMode') + renderRowFromSchemaV2('copyUrlFabEnabled') + renderRowFromSchemaV2('copyUrlFabPosition') + renderToggleRow('urlCleanAggressive', '🧨', '激进清理（可能影响业务参数）', '默认关闭：只清理明确追踪参数（utm_*/gclid/spm/share_source 等）。开启后额外清理通用参数 from/source/src/ref/referer/share/track/channel/scene/business_id 及 *_id/*_token/*_track 后缀（可能误删业务参数，请谨慎）。') +
                                 `<div class="nsp-subCard"><div class="nsp-muted">当前页净化预览：</div><code data-role="copyUrlPreview" style="display:block;word-break:break-all;font-size:12px;">${escapeText(current.copyUrlMode === 'raw' ? String(location.href || '') : normalizeUrlForClipboard(cleanUrlTrackingParams(location.href, { allow: current.urlCleanAllowParams, deny: current.urlCleanDenyParams, aggressive: current.urlCleanAggressive, enabled: Boolean(current.urlCleanEnabled) && !isUrlCleanHostSkipped() }), true))}</code></div><div class="nsp-subCard"><div class="nsp-muted"><b>内置清理类别（默认）：</b>营销 UTM（utm_*）；广告点击（gclid/fbclid/msclkid/ttclid/dclid/twclid/gbraid/wbraid/s_kwcid）；统计埋点（spm/spm_*/_ga/_gl/hmsr*/hmpl*/hmcu*/hmkw*/hmci*/_openstat/trkid）；平台/系列（mc_cid/mc_eid/mkt_tok/oly_*/li_fat_id/sc_cid/campaignid/adgroupid/creativeid/adid）；分享（share_source/share_id/share_token/from_source/vd_source）。默认保留 from/source/ref/share/track/channel/scene 与 *_id/*_token/*_track；「激进清理」才会删。</div><div class="nsp-toolbar"><button class="nsp-btn nsp-btnTiny" type="button" data-action="copyUrlPreset" data-target="deny" data-tokens="utm_*,gclid,fbclid,msclkid,ttclid,dclid,twclid,gbraid,wbraid,s_kwcid">+ 清除营销/广告点击</button><button class="nsp-btn nsp-btnTiny" type="button" data-action="copyUrlPreset" data-target="deny" data-tokens="spm,spm_*,_ga,_gl,hmsr*,hmpl*,hmcu*,hmkw*,hmci*,_openstat,trkid">+ 清除统计埋点</button><button class="nsp-btn nsp-btnTiny" type="button" data-action="copyUrlPreset" data-target="allow" data-tokens="id,page,p,q,url,file,v,vid,category_id">+ 保护常见参数</button></div></div><div class="nsp-muted" style="margin-top:10px;font-weight:600;">自定义 URL 规则（allow / deny）</div><div class="nsp-muted">allow=强制保留（优先级最高）；deny=额外移除。支持精确名、前缀*、*后缀、/正则/flags。默认不删通用参数/宽泛后缀，只有开启「激进清理」才删。</div>` +
                                 renderTextareaFieldV2('urlCleanAllowParams', 'URL 净化 allowlist（保留参数，一行一个）', '命中这些参数名时强制保留（优先级最高）；支持通配符 *（如 utm_*）或 /正则/。', '留空表示不额外保留') +
                                 renderTextareaFieldV2('urlCleanDenyParams', 'URL 净化 denylist（额外移除参数，一行一个）', '在内置追踪参数清单基础上额外移除这些参数名；支持通配符 * 或 /正则/。同时命中 allow 与 deny 时 allow 优先。', '留空表示仅使用内置 denylist') + renderTextareaFieldV2('urlCleanSkipHosts', '不净化站点（一行一个）', '命中这些站点时，复制/快捷键/菜单/悬浮提示不做追踪参数净化（中文解码仍按复制模式执行）；支持 *.example.com。', 'example.com', '<button class="nsp-btn nsp-btnTiny" type="button" data-action="addCurrentUrlCleanSkip">加入当前域名</button><button class="nsp-btn nsp-btnTiny" type="button" data-action="clearUrlCleanSkip">清空</button>') + '</details>';
@@ -4836,7 +5109,7 @@ settingsPanelOpeningAt = Date.now();
                             return renderGroupRowsV2('redirect');
                         case 'pin': {
                             const ignored = ignoreSiteHost ? isHostIgnored(IGNORE_GOTB_KEY, ignoreSiteHost) : false;
-                            return renderGroupRowsV2('pin') + `<div class="nsp-subCard" data-role="pinSiteCard"><div class="nsp-subHead"><div><div class="nsp-subTitle">📍 本站禁用/恢复</div><div class="nsp-subDesc">仅对当前站点生效；恢复后需要刷新页面生效。</div></div><div class="nsp-toolbar" style="margin-top:0;"><button class="nsp-btn nsp-btnTiny ${ignored ? '' : 'nsp-btnDanger'}" type="button" data-action="goTBToggleIgnoreSite" data-role="goTBSiteIgnoreBtn">${ignored ? '恢复本网站置顶/置底' : '本网站禁用置顶/置底'}</button></div></div><div class="nsp-muted">当前站点：${escapeText(ignoreSiteHost || '(空)')}</div></div>`;
+                            return renderGroupRowsV2('pin') + `<div class="nsp-subCard" data-role="pinSiteCard"><div class="nsp-subHead"><div><div class="nsp-subTitle">${panelIconV2('📍')} 本站禁用/恢复</div><div class="nsp-subDesc">仅对当前站点生效；恢复后需要刷新页面生效。</div></div><div class="nsp-toolbar" style="margin-top:0;"><button class="nsp-btn nsp-btnTiny ${ignored ? '' : 'nsp-btnDanger'}" type="button" data-action="goTBToggleIgnoreSite" data-role="goTBSiteIgnoreBtn">${ignored ? '恢复本网站置顶/置底' : '本网站禁用置顶/置底'}</button></div></div><div class="nsp-muted">当前站点：${escapeText(ignoreSiteHost || '(空)')}</div></div>`;
                         }
                         case 'hover':
                             return renderGroupRowsV2('hover') + `<div class="nsp-subCard"><div class="nsp-muted">优先级：网盘真实链接 &gt; 普通链接完整 URL。</div></div>`;
@@ -4845,8 +5118,8 @@ settingsPanelOpeningAt = Date.now();
                                 renderDetailsV2('readingAdvanced', '⚙ 自动展开 / 遮挡 / 复制高级设置', renderRowsV2('autoUnfoldInterval autoUnfoldMaxTicks autoUnfoldAutoUpdateEnabled autoUnfoldAutoUpdateInterval loginPopupBypassMode') +
                                 renderTextareaFieldV2('loginPopupBypassAllowHosts', '隐藏登录遮挡允许列表（一行一个）', '留空表示对所有已适配站点生效；填写后仅在命中这些站点时启用。', '留空表示所有已适配站点均生效', '<button class="nsp-btn nsp-btnTiny" type="button" data-action="addCurrentLoginBypassAllow">加入当前域名</button>') +
                                 renderTextareaFieldV2('globalCopyUnlockAllowHosts', '通用允许选择/复制白名单（一行一个）', '留空表示对所有站点生效；建议按需加入站点，降低误伤风险。', '留空表示所有站点均生效', '<button class="nsp-btn nsp-btnTiny" type="button" data-action="addCurrentGlobalCopyUnlockAllow">加入当前域名</button>') +
-                                renderTextareaFieldV2('overlayCleanerAllowHosts', '轻量遮罩/弹窗助手白名单（一行一个）', '留空表示对所有站点生效；该功能默认只提供“本页清理/撤销”。', '留空表示所有站点均生效', '<button class="nsp-btn nsp-btnTiny" type="button" data-action="addCurrentOverlayCleanerAllow">加入当前域名</button><button class="nsp-btn nsp-btnTiny" type="button" data-action="overlayCleanNow">本页清理</button><button class="nsp-btn nsp-btnTiny" type="button" data-action="overlayCleanUndo">撤销</button>'), false) +
-                                renderDetailsV2('readingTools', '📖 阅读辅助（进度条 / 专注排版）', renderRowFromSchemaV2('readingProgressEnabled') + renderRowFromSchemaV2('readingFocusWidthEnabled') + renderRowFromSchemaV2('readingFontSize'), false) +
+                                renderTextareaFieldV2('overlayCleanerAllowHosts', '轻量遮罩/弹窗助手白名单（一行一个）', '留空表示对所有站点生效；该功能默认只提供“本页清理/撤销”。', '留空表示所有站点均生效', '<button class="nsp-btn nsp-btnTiny" type="button" data-action="addCurrentOverlayCleanerAllow">加入当前域名</button><button class="nsp-btn nsp-btnTiny" type="button" data-action="overlayCleanNow">本页清理</button><button class="nsp-btn nsp-btnTiny" type="button" data-action="overlayCleanUndo">撤销</button>'), true) +
+                                renderDetailsV2('readingTools', '📖 阅读辅助（进度条 / 专注排版）', renderRowFromSchemaV2('readingProgressEnabled') + renderRowFromSchemaV2('readingFocusWidthEnabled') + renderRowFromSchemaV2('readingFontSize'), true) +
                                 renderAutoUnfoldPanelV2();
                         case 'pan':
                             return renderGroupRowsV2('pan') + renderPanSectionV2();
@@ -4854,18 +5127,18 @@ settingsPanelOpeningAt = Date.now();
                             return renderGroupRowsV2('search');
                         case 'csdn':
                             return renderRowFromSchemaV2('csdnStrongCopyEnabled') + renderRowFromSchemaV2('csdnCleanPageEnabled') + renderRowFromSchemaV2('csdnCenterContentEnabled') +
-                                renderDetailsV2('csdnAdvanced', '⚙ CSDN 高级设置（净化子项 / 评论区 / 底部推荐 / 滚动锁 / 中转秒跳）', renderRowsV2('csdnCleanHideTopToolbar csdnCleanHideSideToolbar csdnCleanHideLoginPopup csdnCleanHideRecommend csdnCleanHideRightAside csdnCleanHideAds csdnCommentEnabled csdnBottomArticleEnabled csdnUnfreezeScrollEnabled csdnRedirectFastJumpEnabled'), false);
+                                renderDetailsV2('csdnAdvanced', '⚙ CSDN 高级设置（净化子项 / 评论区 / 底部推荐 / 滚动锁 / 中转秒跳）', renderRowsV2('csdnCleanHideTopToolbar csdnCleanHideSideToolbar csdnCleanHideLoginPopup csdnCleanHideRecommend csdnCleanHideRightAside csdnCleanHideAds csdnCommentEnabled csdnBottomArticleEnabled csdnUnfreezeScrollEnabled csdnRedirectFastJumpEnabled'), true);
                         case 'adblock':
                             return renderRowsV2('qqMailCleanVipBubbleEnabled ghxiDialogCloseEnabled quarkLoginDialogCloseEnabled quarkShareAdBlockEnabled') +
-                                renderDetailsV2('adblockAdvanced', '⚙ 高级广告与弹窗清理（百度网盘 / 423down / 百度百科）', renderRowsV2('baiduPanAdBlockEnabled fc423downBlockEnabled baiduBaikeAdBlockEnabled'), false);
+                                renderDetailsV2('adblockAdvanced', '⚙ 高级广告与弹窗清理（百度网盘 / 423down / 百度百科）', renderRowsV2('baiduPanAdBlockEnabled fc423downBlockEnabled baiduBaikeAdBlockEnabled'), true);
                         case 'cloudGuard':
                             return renderRowsV2('lanzouGuardEnabled lanzouGuardAutoExtract lanzouGuardDirectAction') +
-                                renderDetailsV2('lanzouGuardAdvanced', '⚙ 蓝奏云高级设置（备选嗅探 / P2P 拦截 / 安全高亮）', renderRowsV2('lanzouGuardFallbackSniff lanzouGuardBlockRedirect lanzouGuardHighlightSafe'), false);
+                                renderDetailsV2('lanzouGuardAdvanced', '⚙ 蓝奏云高级设置（备选嗅探 / P2P 拦截 / 安全高亮）', renderRowsV2('lanzouGuardFallbackSniff lanzouGuardBlockRedirect lanzouGuardHighlightSafe'), true);
 case 'loginAssist':
 return renderRowsV2('loginAssistAutoCheckEnabled') +
-renderDetailsV2('ghxi-login', '🔑 果核剥壳登录辅助', renderRowsV2('ghxiLoginRememberEnabled ghxiAutoLoginEnabled')) +
-renderDetailsV2('423down-login', '🔑 423down 登录辅助', renderRowsV2('423downLoginRememberEnabled 423downSliderAutoCompleteEnabled 423downAutoLoginEnabled')) +
-renderDetailsV2('greasyfork-publish', '📝 GreasyFork 发布辅助', renderRowsV2('greasyForkMarkdownAutoCheckEnabled greasyForkSyntaxHighlightEnabled'));
+renderDetailsV2('ghxi-login', '🔑 果核剥壳登录辅助', renderRowsV2('ghxiLoginRememberEnabled ghxiAutoLoginEnabled'), true) +
+renderDetailsV2('423down-login', '🔑 423down 登录辅助', renderRowsV2('423downLoginRememberEnabled 423downSliderAutoCompleteEnabled 423downAutoLoginEnabled'), true) +
+renderDetailsV2('greasyfork-publish', '📝 GreasyFork 发布辅助', renderRowsV2('greasyForkMarkdownAutoCheckEnabled greasyForkSyntaxHighlightEnabled'), true);
                         case 'appearance':
                             return renderGroupRowsV2('appearance');
                         case 'text':
@@ -4892,11 +5165,12 @@ renderDetailsV2('greasyfork-publish', '📝 GreasyFork 发布辅助', renderRows
                     host.style.zIndex = '2147483646';
                     host.setAttribute('role', 'dialog');
                     host.setAttribute('aria-modal', 'true');
+                    host.setAttribute('aria-label', '新标签页Pro 设置中心');
                     root = host.attachShadow ? host.attachShadow({ mode: 'open' }) : host;
                     (document.documentElement || document.body).appendChild(host);
                     const navHtml = PANEL_V2_NAV_GROUPS.map((ng) => {
                         const items = PANEL_V2_SECTIONS.filter((s) => s.group === ng.id).map((s) =>
-                            `<button class="nsp-navItem${s.key === 'basic' ? ' active' : ''}" type="button" data-action="nav" data-section="${escapeText(s.key)}"><span class="nsp-ico">${escapeText(s.icon)}</span><span>${escapeText(s.title)}</span></button>`
+                            `<button class="nsp-navItem${s.key === 'basic' ? ' active' : ''}" type="button" data-action="nav" data-section="${escapeText(s.key)}"><span class="nsp-ico">${panelIconV2(s.icon)}</span><span>${escapeText(s.title)}</span></button>`
                         ).join('');
                         return `<div class="nsp-navGroup"><div class="nsp-navGroupLabel">${escapeText(ng.title)}</div>${items}</div>`;
                     }).join('');
@@ -4905,7 +5179,7 @@ renderDetailsV2('greasyfork-publish', '📝 GreasyFork 发布辅助', renderRows
                     if (settingsPanelSectionsCacheV2.key === sectionsCacheKey) sectionsHtml = settingsPanelSectionsCacheV2.html;
                     else {
                         sectionsHtml = PANEL_V2_SECTIONS.map((s) =>
-                        `<section class="nsp-section" data-section="${escapeText(s.key)}" id="nsp-sec-${escapeText(s.key)}"><div class="nsp-sectionHead"><div><div class="nsp-sectionTitle"><span class="nsp-titleIco">${escapeText(s.icon)}</span>${escapeText(s.title)}</div><div class="nsp-sectionDesc">${escapeText(s.desc)}</div></div></div><div class="nsp-card">${renderSectionBodyV2(s.key)}</div></section>`
+                        `<section class="nsp-section" data-section="${escapeText(s.key)}" id="nsp-sec-${escapeText(s.key)}"><div class="nsp-sectionHead"><div><div class="nsp-sectionTitle"><span class="nsp-titleIco">${panelIconV2(s.icon)}</span>${escapeText(s.title)}</div><div class="nsp-sectionDesc">${escapeText(s.desc)}</div></div></div><div class="nsp-card">${renderSectionBodyV2(s.key)}</div></section>`
                         ).join('');
                         settingsPanelSectionsCacheV2 = { key: sectionsCacheKey, html: sectionsHtml };
                     }
@@ -4915,11 +5189,11 @@ renderDetailsV2('greasyfork-publish', '📝 GreasyFork 发布辅助', renderRows
                             <div class="nsp-panel" tabindex="-1">
                                 <header class="nsp-header">
                                     <div class="nsp-brand">
-                                        <button class="nsp-iconBtn nsp-menuBtn" type="button" data-action="toggleSidebar" aria-label="分组导航">☰</button>
+                                        <button class="nsp-iconBtn nsp-menuBtn" type="button" data-action="toggleSidebar" aria-label="分组导航">${panelIconV2('menu')}</button>
                                         <div class="nsp-brandMark" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none"><rect x="3" y="3" width="8" height="8" rx="2.2" fill="currentColor"/><rect x="13" y="3" width="8" height="8" rx="2.2" fill="currentColor" opacity=".72"/><rect x="3" y="13" width="8" height="8" rx="2.2" fill="currentColor" opacity=".72"/><rect x="13" y="13" width="8" height="8" rx="2.2" fill="currentColor" opacity=".45"/></svg></div>
                                         <div><div class="nsp-brandTitle">新标签页Pro · 设置中心</div><div class="nsp-brandSub">当前域名 <span class="nsp-hostPill">${escapeText(hostname || '(空)')}</span></div></div>
                                     </div>
-                                    <div class="nsp-search"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.2-3.2"/></svg><input data-role="settingsSearch" placeholder="搜索设置项…" spellcheck="false" aria-label="搜索设置项"><span class="nsp-kbd">Esc</span></div>
+                                    <div class="nsp-search"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.2-3.2"/></svg><input data-role="settingsSearch" aria-label="搜索设置项" placeholder="搜索设置项…" spellcheck="false" aria-label="搜索设置项"><span class="nsp-kbd">Esc</span></div>
                                     <div class="nsp-headerRight"><span class="nsp-versionBadge">v${escapeText(SCRIPT_VERSION)}</span><button class="nsp-btn" type="button" data-action="checkUpdate">检查更新</button><button class="nsp-iconBtn" type="button" data-action="close" aria-label="关闭"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
                                 </header>
                                 <div class="nsp-body">
@@ -4931,7 +5205,7 @@ renderDetailsV2('greasyfork-publish', '📝 GreasyFork 发布辅助', renderRows
                                     <div class="nsp-footerActions"><button class="nsp-btn nsp-btnGhost" type="button" data-action="reset">恢复默认</button><button class="nsp-btn" type="button" data-action="cancel">取消</button><button class="nsp-btn nsp-btnPrimary" type="button" data-action="save">保存并刷新</button></div>
                                 </footer>
                             </div>
-                            <div class="nsp-toast" data-role="toast"></div>
+                            <div class="nsp-toast" data-role="toast" role="status" aria-live="polite" aria-atomic="true"></div>
                         </div>
                     `;
                     root.innerHTML = html;
@@ -4969,6 +5243,12 @@ renderDetailsV2('greasyfork-publish', '📝 GreasyFork 发布辅助', renderRows
                         try { if (prevFocus && typeof prevFocus.focus === 'function') prevFocus.focus(); } catch (e) {}
                     };
                     try { host.__nph_close = close; } catch (e) {}
+                    const requestCloseV2 = () => {
+                        if (!dirty) { close(); return; }
+                        let ok = false;
+                        try { ok = confirm('有未保存的修改，确定放弃修改并关闭设置面板吗？'); } catch (e) { ok = false; }
+                        if (ok) close();
+                    };
                     // ---- V2 数据服务：审计 / 数据管理 / 禁用 / 网盘 / 已访问 / 自动展开 ----
                     let currentAuditFilter = 'all';
                     let currentAuditSearch = '';
@@ -5598,32 +5878,6 @@ if (searchEmptyEl) searchEmptyEl.style.display = q && visibleCount === 0 ? '' : 
                             else showToastV2('复制失败，请检查浏览器权限。', 'error');
                         } catch (e) { showToastV2('复制配置操作日志失败：' + (e && e.message ? e.message : e), 'error'); }
                     };
-                    const validateImportedMetaV2 = (meta) => {
-                        if (!meta || typeof meta !== 'object') return { ok: true, reason: '' };
-                        if (meta.label && String(meta.label) !== SCRIPT_LABEL) return { ok: false, reason: '配置文件来源与当前脚本不匹配。' };
-                        if (meta.version) {
-                            const parse = (v) => String(v).split('.').map((x) => parseInt(x, 10) || 0);
-                            const a = parse(meta.version), b = parse(SCRIPT_VERSION);
-                            if (a[0] > b[0]) return { ok: false, reason: `配置文件版本为 ${meta.version}，高于当前脚本版本 ${SCRIPT_VERSION}。` };
-                        }
-                        if (meta.configVersion != null && (parseInt(meta.configVersion, 10) || 0) > CONFIG_VERSION) return { ok: false, reason: `配置结构版本为 ${meta.configVersion}，高于当前支持的版本 ${CONFIG_VERSION}。` };
-                        return { ok: true, reason: '' };
-                    };
-                    const normalizeSettingsObjectV2 = (source, base) => {
-                        const result = {};
-                        const keys = Object.keys(defaults);
-                        const src = source && typeof source === 'object' ? source : {};
-                        const baseObj = base && typeof base === 'object' ? base : null;
-                        for (let i = 0; i < keys.length; i++) {
-                            const key = keys[i];
-                            let value;
-                            if (Object.prototype.hasOwnProperty.call(src, key)) value = src[key];
-                            else if (baseObj && Object.prototype.hasOwnProperty.call(baseObj, key)) value = baseObj[key];
-                            else value = defaults[key];
-                            result[key] = normalizeSettingValue(key, value, defaults[key]);
-                        }
-                        return result;
-                    };
                     const buildSettingsDiffRowsV2 = (beforeSettings, afterSettings) => {
                         const before = beforeSettings && typeof beforeSettings === 'object' ? beforeSettings : {};
                         const after = afterSettings && typeof afterSettings === 'object' ? afterSettings : {};
@@ -5702,7 +5956,7 @@ if (searchEmptyEl) searchEmptyEl.style.display = q && visibleCount === 0 ? '' : 
                         if (extras.length) showToastV2(`检测到未知配置字段：${extras.slice(0, 5).join('，')}${extras.length > 5 ? ` 等${extras.length}项` : ''}，已忽略。`, 'warn');
                         let base = null;
                         if (mode !== 'overwrite') { base = {}; for (let i = 0; i < keys.length; i++) base[keys[i]] = getValue(keys[i], defaults[keys[i]]); }
-                        const next = normalizeSettingsObjectV2(src, base);
+                        const next = normalizeSettingsObjectV2(src, base, defaults);
                         for (let i = 0; i < keys.length; i++) { setValue(keys[i], next[keys[i]]); settings[keys[i]] = next[keys[i]]; }
                         try {
                             const stores = obj && obj.stores && typeof obj.stores === 'object' ? obj.stores : null;
@@ -5817,7 +6071,7 @@ if (searchEmptyEl) searchEmptyEl.style.display = q && visibleCount === 0 ? '' : 
                                     const keys = Object.keys(defaults);
                                     const before = {};
                                     for (let i = 0; i < keys.length; i++) before[keys[i]] = getValue(keys[i], defaults[keys[i]]);
-                                    const after = normalizeSettingsObjectV2(src, mode !== 'overwrite' ? before : null);
+                                    const after = normalizeSettingsObjectV2(src, mode !== 'overwrite' ? before : null, defaults);
                                     const meta = obj && obj.meta && typeof obj.meta === 'object' ? obj.meta : null;
                                     const check = validateImportedMetaV2(meta);
                                     const ok = await importDiffConfirmV2({ before, after, title: '确认导入配置', subtitle: mode === 'overwrite' ? '来源：JSON 文件（覆盖模式）' : '来源：JSON 文件（合并模式）', warn: check && !check.ok ? check.reason : '' });
@@ -5851,7 +6105,7 @@ if (searchEmptyEl) searchEmptyEl.style.display = q && visibleCount === 0 ? '' : 
                             const keys = Object.keys(defaults);
                             const before = {};
                             for (let i = 0; i < keys.length; i++) before[keys[i]] = getValue(keys[i], defaults[keys[i]]);
-                            const after = normalizeSettingsObjectV2(src, mode !== 'overwrite' ? before : null);
+                            const after = normalizeSettingsObjectV2(src, mode !== 'overwrite' ? before : null, defaults);
                             const meta = obj && obj.meta && typeof obj.meta === 'object' ? obj.meta : null;
                             const check = validateImportedMetaV2(meta);
                             const ok = await importDiffConfirmV2({ before, after, title: '确认导入配置', subtitle: mode === 'overwrite' ? '来源：剪贴板（覆盖模式）' : '来源：剪贴板（合并模式）', warn: check && !check.ok ? check.reason : '' });
@@ -6082,8 +6336,8 @@ if (searchEmptyEl) searchEmptyEl.style.display = q && visibleCount === 0 ? '' : 
                         stopHotkeyRecording();
                     };
                     const actions = {
-                        close: () => close(),
-                        cancel: () => close(),
+                        close: () => requestCloseV2(),
+                        cancel: () => requestCloseV2(),
                         toggleSidebar: () => { try { if (panel) panel.setAttribute('data-sidebar-open', panel.getAttribute('data-sidebar-open') === '1' ? '0' : '1'); } catch (e) {} },
                         toggleAppearanceMenu: () => { try { scrollContentToTargetV2('appearance'); } catch (e) {} },
                         save: () => {
@@ -6106,13 +6360,18 @@ if (searchEmptyEl) searchEmptyEl.style.display = q && visibleCount === 0 ? '' : 
                                     appendAuditV2('saveReload', parts.length ? parts.join('；') : '无变更');
                                     refreshAuditViewV2();
                                 } catch (e) { showToastV2('记录配置变更日志失败：' + (e && e.message ? e.message : e), 'error'); }
+                                setDirtyV2(false);
                                 showToastV2('设置已保存，正在刷新…', 'info');
+                                try { location.reload(); } catch (e2) { DebugLogger.silentError('panelV2Reload', e2); }
                             }
-                            try { location.reload(); } catch (e2) { DebugLogger.silentError('panelV2Reload', e2); }
                         },
                         reset: () => {
+                            let ok = false;
+                            try { ok = confirm('恢复默认设置将删除全部自定义配置并刷新页面，是否继续？'); } catch (e) { ok = false; }
+                            if (!ok) return;
                             try { resetValues(defaults); } catch (e) { DebugLogger.silentError('panelV2Reset', e); }
                             try { appendAuditV2('resetReload', '恢复默认设置并刷新页面'); refreshAuditViewV2(); } catch (e1) {}
+                            setDirtyV2(false);
                             try { location.reload(); } catch (e2) { DebugLogger.silentError('panelV2Reload', e2); }
                         },
                         checkUpdate: () => { try { openUpdatePageV2(); } catch (e) { showToastV2('打开更新页失败', 'error'); } },
@@ -6306,13 +6565,6 @@ visitedCopyJson: () => {
                         if (/^(urlCleanEnabled|urlCleanAggressive|urlCleanAllowParams|urlCleanDenyParams|urlCleanSkipHosts|copyUrlMode)$/.test(String(t.getAttribute('data-field') || ''))) refreshCopyUrlPreview();
                         const role = String(t.getAttribute('data-role') || '');
                         if (role === 'visitedCountMode') { visitedStatsCountModeV2 = t.value === 'domain' ? 'domain' : 'page'; refreshVisitedViewV2(); return; }
-                        if (role.indexOf('backupInclude') === 0) {
-                            const val = Boolean(t.checked);
-                            current[role] = val;
-                            settings[role] = val;
-                            try { setValue(role, val); } catch (e1) { DebugLogger.silentError('panelV2BackupIncludeSave', e1); }
-                            return;
-                        }
                         if (role === 'settingsFile') { importSettingsFromFileV2(); return; }
                         if (role === 'configAuditFilter') { currentAuditFilter = t.value || 'all'; refreshAuditViewV2(); return; }
                         const field = String(t.getAttribute('data-field') || '');
@@ -6323,15 +6575,6 @@ visitedCopyJson: () => {
                             currentDensityV2 = String(t.value || '') === 'compact' ? 'compact' : 'comfortable';
                             try { if (backdrop) backdrop.setAttribute('data-density', currentDensityV2); } catch (e3) {}
                             try { refreshPanViewsV2(); refreshVisitedViewV2(); } catch (e4) {}
-                        }
-                        if (field === 'baiduFloatButtonEnabled') {
-                            try {
-                                const normalized = Boolean(t.checked);
-                                setValue(field, normalized);
-                                settings[field] = normalized;
-                                current[field] = normalized;
-                                if (normalized) ensureBaiduFloatControls(); else removeBaiduFloatControls();
-                            } catch (e5) { DebugLogger.silentError('panelV2BaiduFloatImmediate', e5); }
                         }
                         setDirtyV2(true);
                     });
@@ -6366,12 +6609,30 @@ visitedCopyJson: () => {
                         if (e && e.key === 'Escape') {
                             try { if (root.querySelector('.nsp-modalMask')) return; } catch (e0) {}
                             try { e.preventDefault(); } catch (e2) {}
-                            close();
+                            requestCloseV2();
                         }
+                    }, { capture: true });
+                    on(root, 'keydown', (e) => {
+                        if (!e || e.key !== 'Tab') return;
+                        try {
+                            if (root.querySelector('.nsp-modalMask')) return;
+                            const active = (root && root.activeElement) || document.activeElement;
+                            if (active && active !== panel && panel && panel.contains(active)) {
+                                const hasLayout = Boolean(document.body && document.body.getClientRects && document.body.getClientRects().length);
+                                const list = Array.from(panel.querySelectorAll('button:not([disabled]),input:not([disabled]),select:not([disabled]),textarea:not([disabled]),a[href],[tabindex]:not([tabindex="-1"])')).filter((el) => {
+                                    try { if (el.hidden || el.getAttribute('aria-hidden') === 'true' || el.style.display === 'none' || el.closest('details:not([open])')) return false; return hasLayout ? el.getClientRects().length > 0 : true; } catch (err) { return false; }
+                                });
+                                if (list.length) {
+                                    const first = list[0], last = list[list.length - 1];
+                                    if (e.shiftKey && active === first) { e.preventDefault(); last.focus(); }
+                                    else if (!e.shiftKey && active === last) { e.preventDefault(); first.focus(); }
+                                }
+                            }
+                        } catch (err) {}
                     }, { capture: true });
                     if (backdrop) {
                         on(backdrop, 'click', (e) => {
-                            if (e.target === backdrop) close();
+                            if (e.target === backdrop) requestCloseV2();
                         }, { capture: false });
                     }
                     lockPageScroll();
@@ -6473,7 +6734,7 @@ try { DebugLogger.info('settingsPanelV2Open', { durationMs: Date.now() - __openN
                 interceptionCount: 0, // 安全拦截次数
                 startupChain: [], // 启动链监控
             };
-            // ======== 调试系统重构 v1.6.0：日志分类 ========
+            // ======== 日志分类 ========
             var LOG_CATEGORY = {
                 // 生命周期
                 LIFECYCLE: 'lifecycle',    // 脚本加载/激活/停用
@@ -6900,8 +7161,8 @@ try { DebugLogger.info('settingsPanelV2Open', { durationMs: Date.now() - __openN
                 registerDefaults();
                 return { register: register, run: run, list: list };
             })();
-            // ======== DiagnosticUI：单脚本内部 Shadow DOM 诊断/调试双视图（第二阶段基础版） ========
-            // 旧调试悬浮窗仍保留；新 UI 通过独立菜单入口打开，验收后再决定替换旧 UI。
+            // ======== DiagnosticUI：单脚本内部 Shadow DOM 诊断/调试双视图 ========
+            // DiagnosticUI 为当前诊断/调试双视图；旧版调试悬浮窗已移除（仅保留空兼容实现）。
             var DiagnosticUI = (function () {
                 var HOST_ID = 'newtab-pro-diagnostic-ui';
                 var host = null, root = null, timer = 0, escBound = false;
@@ -6970,7 +7231,7 @@ try { DebugLogger.info('settingsPanelV2Open', { durationMs: Date.now() - __openN
                             else if (act === 'clear') { var c = getCore(); if (c) c.clear(); render(); }
                             else if (act === 'copy') { var c2 = getCore(); if (c2) { try { copyTextToClipboard(JSON.stringify(c2.exportBundle({ view: currentView }), null, 2)); } catch (e2) {} } }
                             else if (act === 'copyEvent') { var eid = el.getAttribute('data-eid'); var c3 = getCore(); if (c3 && eid) { var hit = c3.snapshot(2000).filter(function (x) { return x.id === eid; })[0]; if (hit) { try { copyTextToClipboard(JSON.stringify(c3.redact(hit), null, 2)); } catch (e3) {} } } }
-                            else if (act === 'openSetting') { try { var sec = el.getAttribute('data-section') || 'basic'; destroy(); openSettingsPanel(typeof defaults !== 'undefined' ? defaults : undefined); setTimeout(function () { try { var h = document.getElementById('newtab-open-links-settings-panel'); var r = h && (h.shadowRoot || h); var nav = r && r.querySelector('.nsp-navItem[data-section="' + sec + '"]'); if (nav) nav.click(); } catch (e4) {} }, 100); } catch (e5) {} }
+                            else if (act === 'openSetting') { try { var sec = el.getAttribute('data-section') || 'basic'; destroy(); openSettingsPanel(DEFAULT_SETTINGS); setTimeout(function () { try { var h = document.getElementById('newtab-open-links-settings-panel'); var r = h && (h.shadowRoot || h); var nav = r && r.querySelector('.nsp-navItem[data-section="' + sec + '"]'); if (nav) nav.click(); } catch (e4) {} }, 100); } catch (e5) {} }
                             else if (act === 'download') { try { var c4 = getCore(); if (c4) { var blob = new Blob([JSON.stringify(c4.exportBundle({ view: currentView }), null, 2)], { type: 'application/json' }); var url = URL.createObjectURL(blob); var a = document.createElement('a'); a.href = url; a.download = '新标签页Pro-诊断数据-' + Date.now() + '.json'; document.body.appendChild(a); a.click(); a.remove(); setTimeout(function () { try { URL.revokeObjectURL(url); } catch (e6) {} }, 1000); } } catch (e7) {} }
                             else if (act === 'copyFp') { try { copyTextToClipboard(el.getAttribute('data-fp') || ''); } catch (eFpCopy) {} }
                             else if (act === 'filterEvent') { currentView = 'debug'; state.level = 'error'; state.keyword = el.getAttribute('data-event') || ''; render(); }
@@ -7070,7 +7331,7 @@ try { DebugLogger.info('settingsPanelV2Open', { durationMs: Date.now() - __openN
                     } catch (eDiagRestore) { DebugLogger.silentError('diagUiRestore', eDiagRestore); }
                 }, 600);
             } catch (eDiagRestoreArm) {}
-            // ======== 调试系统重构 v1.6.0：DebugLogger 统一日志入口 ========
+            // ======== DebugLogger 统一日志入口 ========
             var DebugLogger = {
                 _writeLog(level, type, data, cat) {
                     if (!debugEnabled()) return;
@@ -7175,7 +7436,7 @@ try { DebugLogger.info('settingsPanelV2Open', { durationMs: Date.now() - __openN
                     this.info('lifeTransition', { from, to, reason: String(reason||'') }, LOG_CATEGORY.LIFECYCLE);
                 },
             };
-            // ======== 调试系统重构 v1.6.0：LifecycleMonitor ========
+            // ======== LifecycleMonitor ========
             var LifecycleMonitor = {
                 _startedAt: Date.now(),
                 getStatus() {
@@ -7203,7 +7464,7 @@ try { DebugLogger.info('settingsPanelV2Open', { durationMs: Date.now() - __openN
                     return false;
                 },
             };
-            // ======== 调试系统重构 v1.6.0：健康检查 ========
+            // ======== 健康检查 ========
             function runHealthCheck() {
                 const m = DebugState.metrics || {};
                 const sil = DebugState.silentErrors || [];
@@ -7241,7 +7502,7 @@ try { DebugLogger.info('settingsPanelV2Open', { durationMs: Date.now() - __openN
                 DebugLogger.info('healthCheck', report, 'lifecycle');
                 return report;
             }
-            // ======== 调试系统重构 v1.6.0：崩溃恢复 ========
+            // ======== 崩溃恢复 ========
             const DEBUG_CRASH_KEY = 'debugLog_crash';
             function recoverCrashLog() {
                 try {
@@ -7282,7 +7543,7 @@ try { DebugLogger.info('settingsPanelV2Open', { durationMs: Date.now() - __openN
                 } catch(e) {}
             }
             try { addListener(window, 'beforeunload', function() { persistDebugLog(); }, { passive: true, capture: false }); } catch(e) {}
-            // ======== 调试系统重构 v1.6.0：监控错误计数器显示 ========
+            // ======== 监控错误计数器显示 ========
             let textLinkifyTooltipEl = null;
             let textLinkifyTooltipTimer = 0;
             let textLinkifyTooltipTarget = null;
@@ -9063,11 +9324,11 @@ try { DebugLogger.info('settingsPanelV2Open', { durationMs: Date.now() - __openN
                 }, 250);
             }
             function readGoTBIgnoredSites() {
-                // Task4：迁移并统一到 IGNORE_GOTB_KEY（兼容历史 GO_TB_IGNORED_KEY / localStorage）
+                // 将旧 GO_TB_IGNORED_KEY / localStorage 忽略数据迁移到统一 ignore 键
                 const next = readIgnoreHosts(IGNORE_GOTB_KEY) || [];
                 let list = getValue(GO_TB_IGNORED_KEY, []);
                 if (!Array.isArray(list)) list = [];
-                const legacy = safeJsonParse(localStorage.getItem('btnScript_ignoredSites') || '[]', []);
+                const legacy = readLegacyIgnoredSites();
                 const merged = Array.from(
                     new Set(
                         next.concat(list)
@@ -9084,7 +9345,7 @@ try { DebugLogger.info('settingsPanelV2Open', { durationMs: Date.now() - __openN
             }
             function startGoTopBottomControls() {
                 try { if (!settings || settings.pinScrollEnabled === false || isExcludedDomain(settings.excludeDomains)) { stopGoTopBottomControls(); return; } } catch (e) { }
-                // Task4：若当前 host 被 IGNORE_GOTB_KEY 禁用（含旧数据迁移），则停止且不注入
+                // 当前站点在置顶/置底忽略列表时停止且不注入
                 const __host0 = getCurrentHost();
                 const __ignoredSites0 = __host0 ? readGoTBIgnoredSites() : [];
                 if (__host0 && (__ignoredSites0.indexOf(__host0) !== -1 || isHostIgnored(IGNORE_GOTB_KEY, __host0))) {
@@ -16593,6 +16854,7 @@ State.ghxiAutoLoginStop = () => { submitted = true; scope.release(); };
                     return '';
                 }
                 const search = u.searchParams;
+                const is189ShareCodeParam = /(^|\.)189\.cn$/i.test(String(u.hostname || '')) && /^\/web\/share/i.test(String(u.pathname || ''));
                 const keys = [
                     'pwd',
                     'code',
@@ -16609,6 +16871,7 @@ State.ghxiAutoLoginStop = () => { submitted = true; scope.release(); };
                     'k',
                 ];
                 for (let i = 0; i < keys.length; i++) {
+                    if (keys[i] === 'code' && is189ShareCodeParam) continue;
                     const v = search.get(keys[i]);
                     const code = normalizePanCodeValue(v);
                     if (code) return code;
@@ -17366,6 +17629,7 @@ State.ghxiAutoLoginStop = () => { submitted = true; scope.release(); };
                 wo: { input: ['input.el-input__inner', '.van-field__control'], button: ['.s-button', '.share-code button'] },
                 mega: { input: ['.dlkey-dialog input'], button: ['.dlkey-dialog .fm-dialog-new-folder-button'] },
                 ilanzou: { input: ['.code-input'], button: ['.code-checkbefore'] },
+                feijipan: { input: ['input.code-input[placeholder*="请输入提取码"]', '.code-input'], button: ['button.code-checkafter', '.code-checkbefore', '.code-checkafter'] },
                 pikpak: { input: ['.el-input__wrapper input'], button: ['.passcode-input+button'] },
                 qfile: { input: [], button: [] },
                 flowus: { input: ['input[type="password"]'], button: ['button[type="submit"]'] },
