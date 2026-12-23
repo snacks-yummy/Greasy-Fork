@@ -3,7 +3,7 @@
 // @namespace    https://github.com/snacks-yummy/Greasy-Fork
 // @supportURL   https://github.com/snacks-yummy/Greasy-Fork/issues
 // @homepageURL  https://github.com/snacks-yummy/Greasy-Fork
-// @version      1.13.157
+// @version      1.13.158
 // @author       零食怎么吃都不胖
 // @description  全站网页增强：新标签页打开/去重定向/短链还原/文本裸链转链接/网盘工具（提取码识别/有效性检测/助手面板）/已访问变色统计/自动展开/阅读增强（进度条/专注排版）/通用登录遮挡/通用复制解锁/百度搜索增强（净化/布局/AI）/CSDN增强/广告与弹窗清理/登录辅助/云盘下载防护（蓝奏云直链/P2P拦截）/悬浮提示/置顶置底/外观主题/设置面板与备份
 // @note         引用与致谢（参考脚本与原作者清单，按项目《参考脚本与原作者索引》更新）：
@@ -1487,7 +1487,7 @@ let settingsPanelOpeningAt = 0;
             let settingsPanelLastOpenAt = 0;
             let smartRedirectAutoJumpDone = false;
             const SCRIPT_LABEL = '新标签页Pro·全站网页增强工具箱';
-const SCRIPT_VERSION = '1.13.157';
+const SCRIPT_VERSION = '1.13.158';
             const SCRIPT_INSTALL_URL = 'https://update.greasyfork.org/scripts/563215/%E6%96%B0%E6%A0%87%E7%AD%BE%E9%A1%B5Pro-%E5%85%A8%E7%AB%99%E7%BD%91%E9%A1%B5%E5%A2%9E%E5%BC%BA%E5%B7%A5%E5%85%B7%E7%AE%B1.user.js';
             const SCRIPT_INFO_URL = 'https://greasyfork.org/zh-CN/scripts/563215-%E6%96%B0%E6%A0%87%E7%AD%BE%E9%A1%B5pro-%E5%85%A8%E7%AB%99%E7%BD%91%E9%A1%B5%E5%A2%9E%E5%BC%BA%E5%B7%A5%E5%85%B7%E7%AE%B1';
             const SCRIPT_FEEDBACK_URL = 'https://github.com/snacks-yummy/Greasy-Fork/issues';
@@ -3646,6 +3646,14 @@ const SCRIPT_VERSION = '1.13.157';
                         } catch (e) { DebugLogger.silentError('catch', e); }
                     }
                 }
+                const extraFloatingKeys = ['baiduFloatingPanelPosition', 'floatingDragHintSeen', 'copyUrlFabDragPos', 'gtb_pos', 'gtb_pos_hosts', 'panHelperDragPos'];
+                for (const key of extraFloatingKeys) {
+                    if (typeof GM_deleteValue === 'function') {
+                        try { GM_deleteValue(key); try { StoredKeysState.noteDeleteGmKey(String(key || '')); } catch (e0) {} } catch (e) {}
+                    } else {
+                        try { localStorage.removeItem(`${STORAGE_PREFIX}${key}`); try { StoredKeysState.noteDeleteLsKey(String(key)); } catch (e0) {} } catch (e) {}
+                    }
+                }
             }
             function getCurrentHost() {
                 return String(location.hostname || '').toLowerCase();
@@ -4603,6 +4611,8 @@ if (isFullMenu) {
                 'excludeDomains',
                 'urlCleanSkipHosts',
                 'enableNewTabStrategyExcludeHosts',
+                'newTabStayHosts',
+                'newTabCompatHosts',
                 'textLinkifyIncludeHosts',
                 'textLinkifyExcludeHosts',
                 'loginPopupBypassAllowHosts',
@@ -5266,11 +5276,11 @@ settingsPanelOpeningAt = Date.now();
                             return renderGroupRowsV2('basic') + renderVisitedSectionV2();
                         case 'copyUrl':
                             return renderRowFromSchemaV2('copyUrlEnabled') + renderRowFromSchemaV2('copyCurrentUrlHotkey') + `<details class="nsp-details"${current.copyCurrentUrlHotkey === 'custom' ? ' open' : ''}><summary>自定义快捷键录制（选择「自定义」时使用）</summary><div class="nsp-field" data-row-key="copyCurrentUrlHotkeyCustom"><div class="nsp-fieldLabel">自定义快捷键（选择「自定义」时生效）</div><div class="nsp-fieldDesc">例如 Alt+Shift+U / Ctrl+Alt+U，需包含 Ctrl/Alt/Shift/Win 至少一个；浏览器地址栏聚焦时无法触发。</div><input class="nsp-input" style="width:100%;margin-top:8px;" type="text" data-field="copyCurrentUrlHotkeyCustom" value="${escapeText(current.copyCurrentUrlHotkeyCustom || '')}" placeholder="例如 Alt+Shift+U" readonly><button class="nsp-btn nsp-btnTiny" type="button" data-action="hotkeyRecord">录制快捷键</button><button class="nsp-btn nsp-btnTiny" type="button" data-action="hotkeyClear">清除</button><button class="nsp-btn nsp-btnTiny" type="button" data-action="hotkeyDefault">恢复默认</button><span class="nsp-muted" data-role="hotkeyRecordState"></span><div class="nsp-muted" style="margin-top:6px;">当前生效快捷键：<b>${escapeText(getCopyCurrentUrlHotkeyDisplay(current.copyCurrentUrlHotkey, current.copyCurrentUrlHotkeyCustom))}</b></div></div></details>` + renderRowFromSchemaV2('urlCleanEnabled') + `<details class="nsp-details" open><summary>高级设置（复制模式 / 按钮 / URL 规则 / 预览）</summary>` + renderRowFromSchemaV2('copyUrlMode') + renderRowFromSchemaV2('copyUrlFabEnabled') + renderRowFromSchemaV2('copyUrlFabPosition') + '<div class="nsp-panActionRow"><button class="nsp-btn nsp-btnTiny" type="button" data-action="copyFabResetPos">恢复复制按钮默认位置</button></div>' + renderToggleRow('urlCleanAggressive', '🧨', '激进清理（可能影响业务参数）', '默认关闭：只清理明确追踪参数（utm_*/gclid/spm/share_source 等）。开启后额外清理通用参数 from/source/src/ref/referer/share/track/channel/scene/business_id 及 *_id/*_token/*_track 后缀（可能误删业务参数，请谨慎）。') +
-                                `<div class="nsp-subCard"><div class="nsp-muted">当前页净化预览：</div><code data-role="copyUrlPreview" style="display:block;word-break:break-all;font-size:12px;">${escapeText(current.copyUrlMode === 'raw' ? String(location.href || '') : normalizeUrlForClipboard(cleanUrlTrackingParams(location.href, { allow: current.urlCleanAllowParams, deny: current.urlCleanDenyParams, aggressive: current.urlCleanAggressive, enabled: Boolean(current.urlCleanEnabled) && !isUrlCleanHostSkipped() }), true))}</code></div><div class="nsp-subCard"><div class="nsp-muted"><b>内置清理类别（默认）：</b>营销 UTM（utm_*）；广告点击（gclid/fbclid/msclkid/ttclid/dclid/twclid/gbraid/wbraid/s_kwcid）；统计埋点（spm/spm_*/_ga/_gl/hmsr*/hmpl*/hmcu*/hmkw*/hmci*/_openstat/trkid）；平台/系列（mc_cid/mc_eid/mkt_tok/oly_*/li_fat_id/sc_cid/campaignid/adgroupid/creativeid/adid）；分享（share_source/share_id/share_token/from_source/vd_source）。默认保留 from/source/ref/share/track/channel/scene 与 *_id/*_token/*_track；「激进清理」才会删。</div><div class="nsp-toolbar"><button class="nsp-btn nsp-btnTiny" type="button" data-action="copyUrlPreset" data-target="deny" data-tokens="utm_*,gclid,fbclid,msclkid,ttclid,dclid,twclid,gbraid,wbraid,s_kwcid">+ 清除营销/广告点击</button><button class="nsp-btn nsp-btnTiny" type="button" data-action="copyUrlPreset" data-target="deny" data-tokens="spm,spm_*,_ga,_gl,hmsr*,hmpl*,hmcu*,hmkw*,hmci*,_openstat,trkid">+ 清除统计埋点</button><button class="nsp-btn nsp-btnTiny" type="button" data-action="copyUrlPreset" data-target="allow" data-tokens="id,page,p,q,url,file,v,vid,category_id">+ 保护常见参数</button></div></div><div class="nsp-muted" style="margin-top:10px;font-weight:600;">自定义 URL 规则（allow / deny）</div><div class="nsp-muted">allow=强制保留（优先级最高）；deny=额外移除。支持精确名、前缀*、*后缀、/正则/flags。默认不删通用参数/宽泛后缀，只有开启「激进清理」才删。</div>` +
+                                `<div class="nsp-subCard"><div class="nsp-muted">当前页净化预览：</div><code data-role="copyUrlPreview" style="display:block;word-break:break-all;font-size:12px;">${escapeText(current.copyUrlMode === 'raw' ? String(location.href || '') : normalizeUrlForClipboard(current.copyUrlMode === 'decodeChinese' ? String(location.href || '') : cleanUrlTrackingParams(location.href, { allow: current.urlCleanAllowParams, deny: current.urlCleanDenyParams, aggressive: current.urlCleanAggressive, enabled: Boolean(current.urlCleanEnabled) && !isUrlCleanHostSkipped() }), true))}</code></div><div class="nsp-subCard"><div class="nsp-muted"><b>内置清理类别（默认）：</b>营销 UTM（utm_*）；广告点击（gclid/fbclid/msclkid/ttclid/dclid/twclid/gbraid/wbraid/s_kwcid）；统计埋点（spm/spm_*/_ga/_gl/hmsr*/hmpl*/hmcu*/hmkw*/hmci*/_openstat/trkid）；平台/系列（mc_cid/mc_eid/mkt_tok/oly_*/li_fat_id/sc_cid/campaignid/adgroupid/creativeid/adid）；分享（share_source/share_id/share_token/from_source/vd_source）。默认保留 from/source/ref/share/track/channel/scene 与 *_id/*_token/*_track；「激进清理」才会删。</div><div class="nsp-toolbar"><button class="nsp-btn nsp-btnTiny" type="button" data-action="copyUrlPreset" data-target="deny" data-tokens="utm_*,gclid,fbclid,msclkid,ttclid,dclid,twclid,gbraid,wbraid,s_kwcid">+ 清除营销/广告点击</button><button class="nsp-btn nsp-btnTiny" type="button" data-action="copyUrlPreset" data-target="deny" data-tokens="spm,spm_*,_ga,_gl,hmsr*,hmpl*,hmcu*,hmkw*,hmci*,_openstat,trkid">+ 清除统计埋点</button><button class="nsp-btn nsp-btnTiny" type="button" data-action="copyUrlPreset" data-target="allow" data-tokens="id,page,p,q,url,file,v,vid,category_id">+ 保护常见参数</button></div></div><div class="nsp-muted" style="margin-top:10px;font-weight:600;">自定义 URL 规则（allow / deny）</div><div class="nsp-muted">allow=强制保留（优先级最高）；deny=额外移除。支持精确名、前缀*、*后缀、/正则/flags。默认不删通用参数/宽泛后缀，只有开启「激进清理」才删。</div>` +
                                 renderTextareaFieldV2('urlCleanAllowParams', 'URL 净化 allowlist（保留参数，一行一个）', '命中这些参数名时强制保留（优先级最高）；支持通配符 *（如 utm_*）或 /正则/。', '留空表示不额外保留') +
-                                renderTextareaFieldV2('urlCleanDenyParams', 'URL 净化 denylist（额外移除参数，一行一个）', '在内置追踪参数清单基础上额外移除这些参数名；支持通配符 * 或 /正则/。同时命中 allow 与 deny 时 allow 优先。', '留空表示仅使用内置 denylist') + renderTextareaFieldV2('urlCleanSkipHosts', '不净化站点（一行一个）', '命中这些站点时，复制/快捷键/菜单/悬浮提示不做追踪参数净化（中文解码仍按复制模式执行）；支持 *.example.com。', 'example.com', '<button class="nsp-btn nsp-btnTiny" type="button" data-action="addCurrentUrlCleanSkip">加入当前域名</button><button class="nsp-btn nsp-btnTiny" type="button" data-action="clearUrlCleanSkip">清空</button>') + '</details>';
+                                renderTextareaFieldV2('urlCleanDenyParams', 'URL 净化 denylist（额外移除参数，一行一个）', '在内置追踪参数清单基础上额外移除这些参数名；支持通配符 * 或 /正则/。同时命中 allow 与 deny 时 allow 优先。', '留空表示仅使用内置 denylist') + renderTextareaFieldV2('urlCleanSkipHosts', '不净化站点（一行一个）', '命中这些站点时，复制/快捷键/菜单/悬浮提示不做追踪参数净化（中文解码仍按复制模式执行）；支持 *.example.com。', 'example.com', '<button class="nsp-btn nsp-btnTiny" type="button" data-action="addCurrentUrlCleanSkip">＋ 加入当前域名</button><button class="nsp-btn nsp-btnTiny" type="button" data-action="removeCurrentUrlCleanSkip">移除当前域名</button><button class="nsp-btn nsp-btnTiny" type="button" data-action="clearUrlCleanSkip">清空</button>') + '</details>';
                         case 'newtab':
-                        return renderRowsV2('enableNewTabStrategy backgroundOpenNewTab') + renderTextareaFieldV2('newTabCompatHosts', '兼容站点（一行一个）', 'VIP解析/需要保持完全原始行为的站点：不修改 target、不拦截点击、不做重定向清洗/短链还原/自动跳转。', 'example.com', '') + renderTextareaFieldV2('newTabStayHosts', '禁止跳转站点（不新标签打开）', '命中域名不强制新标签打开、不设置 target；保持当前页/原站点打开方式，重定向清洗与中转页自动跳转仍按设置正常执行。', 'example.com', '') + `<div class="nsp-subCard"><div class="nsp-muted">普通站点：普通 http/https 链接统一新标签打开；#hash、非 http、download、显式 target=_self/_top/_parent/具名 target 以及 onclick 阻止跳转的链接保持当前页。兼容站点不干预；禁止跳转站点只取消新标签打开，重定向清洗与中转页自动跳转仍正常执行。</div></div>`;
+                        return renderRowsV2('enableNewTabStrategy backgroundOpenNewTab') + renderTextareaFieldV2('newTabCompatHosts', '兼容站点（一行一个）', 'VIP解析/需要保持完全原始行为的站点：不修改 target、不拦截点击、不做重定向清洗/短链还原/自动跳转。', 'example.com', '<button class="nsp-btn nsp-btnTiny" type="button" data-action="addCurrentCompatHost">＋ 加入当前域名</button><button class="nsp-btn nsp-btnTiny" type="button" data-action="removeCurrentCompatHost">移除当前域名</button><button class="nsp-btn nsp-btnTiny" type="button" data-action="clearCompatHosts">清空</button>') + renderTextareaFieldV2('newTabStayHosts', '禁止跳转站点（不新标签打开）', '命中域名不强制新标签打开、不设置 target；保持当前页/原站点打开方式，重定向清洗与中转页自动跳转仍按设置正常执行。', 'example.com', '<button class="nsp-btn nsp-btnTiny" type="button" data-action="addCurrentStayHost">＋ 加入当前域名</button><button class="nsp-btn nsp-btnTiny" type="button" data-action="removeCurrentStayHost">移除当前域名</button><button class="nsp-btn nsp-btnTiny" type="button" data-action="clearStayHosts">清空</button>') + `<div class="nsp-subCard"><div class="nsp-muted">普通站点：普通 http/https 链接统一新标签打开；#hash、非 http、download、显式 target=_self/_top/_parent/具名 target 以及 onclick 阻止跳转的链接保持当前页。兼容站点不干预；禁止跳转站点只取消新标签打开，重定向清洗与中转页自动跳转仍正常执行。</div></div>`;
                     case 'redirect':
                             return renderGroupRowsV2('redirect');
                         case 'pin': {
@@ -5282,8 +5292,8 @@ settingsPanelOpeningAt = Date.now();
                         case 'reading':
                             return renderRowFromSchemaV2('autoUnfoldEnabled') + renderRowFromSchemaV2('loginPopupBypassEnabled') + renderRowFromSchemaV2('globalCopyUnlockEnabled') +
                                 renderDetailsV2('readingAdvanced', '⚙ 自动展开 / 遮挡 / 复制高级设置', renderRowsV2('autoUnfoldInterval autoUnfoldMaxTicks autoUnfoldAutoUpdateEnabled autoUnfoldAutoUpdateInterval loginPopupBypassMode') +
-                                renderTextareaFieldV2('loginPopupBypassAllowHosts', '隐藏登录遮挡允许列表（一行一个）', '留空表示对所有已适配站点生效；填写后仅在命中这些站点时启用。', '留空表示所有已适配站点均生效', '<button class="nsp-btn nsp-btnTiny" type="button" data-action="addCurrentLoginBypassAllow">加入当前域名</button>') +
-                                renderTextareaFieldV2('globalCopyUnlockAllowHosts', '通用复制解锁白名单（一行一个）', '留空表示对所有站点生效；建议按需加入站点，降低误伤风险。', '留空表示所有站点均生效', '<button class="nsp-btn nsp-btnTiny" type="button" data-action="addCurrentGlobalCopyUnlockAllow">加入当前域名</button>'), true) +
+                                renderTextareaFieldV2('loginPopupBypassAllowHosts', '隐藏登录遮挡允许列表（一行一个）', '留空表示对所有已适配站点生效；填写后仅在命中这些站点时启用。', '留空表示所有已适配站点均生效', '<button class="nsp-btn nsp-btnTiny" type="button" data-action="addCurrentLoginBypassAllow">＋ 加入当前域名</button><button class="nsp-btn nsp-btnTiny" type="button" data-action="removeCurrentLoginBypassAllow">移除当前域名</button><button class="nsp-btn nsp-btnTiny" type="button" data-action="clearLoginBypassAllow">清空</button>') +
+                                renderTextareaFieldV2('globalCopyUnlockAllowHosts', '通用复制解锁白名单（一行一个）', '留空表示对所有站点生效；建议按需加入站点，降低误伤风险。', '留空表示所有站点均生效', '<button class="nsp-btn nsp-btnTiny" type="button" data-action="addCurrentGlobalCopyUnlockAllow">＋ 加入当前域名</button><button class="nsp-btn nsp-btnTiny" type="button" data-action="removeCurrentGlobalCopyUnlockAllow">移除当前域名</button><button class="nsp-btn nsp-btnTiny" type="button" data-action="clearGlobalCopyUnlockAllow">清空</button>'), true) +
                                 renderDetailsV2('readingTools', '📖 阅读辅助（进度条 / 专注排版）', renderRowFromSchemaV2('readingProgressEnabled') + renderRowFromSchemaV2('readingFocusWidthEnabled') + renderRowFromSchemaV2('readingFontSize'), true) +
                                 renderAutoUnfoldPanelV2();
                         case 'pan': {
@@ -5330,8 +5340,8 @@ renderDetailsV2('greasyfork-publish', '📝 GreasyFork 发布辅助', renderRows
                             return renderGroupRowsV2('appearance');
                         case 'text':
                             return renderGroupRowsV2('text') +
-                                renderTextareaFieldV2('textLinkifyIncludeHosts', '文本链接白名单（一行一个）', '仅在匹配这些站点时启用文本转链接；支持通配符与正则。', '留空表示所有站点均可使用', '<button class="nsp-btn nsp-btnTiny" type="button" data-action="addCurrentTextInclude">加入当前域名</button>') +
-                                renderTextareaFieldV2('textLinkifyExcludeHosts', '文本链接黑名单（一行一个）', '匹配这些站点时禁用文本转链接；白名单优先于黑名单。', '留空表示不额外排除', '<button class="nsp-btn nsp-btnTiny" type="button" data-action="addCurrentTextExclude">加入当前域名</button>');
+                                renderTextareaFieldV2('textLinkifyIncludeHosts', '文本链接白名单（一行一个）', '仅在匹配这些站点时启用文本转链接；支持通配符与正则。', '留空表示所有站点均可使用', '<button class="nsp-btn nsp-btnTiny" type="button" data-action="addCurrentTextInclude">＋ 加入当前域名</button><button class="nsp-btn nsp-btnTiny" type="button" data-action="removeCurrentTextInclude">移除当前域名</button><button class="nsp-btn nsp-btnTiny" type="button" data-action="clearTextInclude">清空</button>') +
+                                renderTextareaFieldV2('textLinkifyExcludeHosts', '文本链接黑名单（一行一个）', '匹配这些站点时禁用文本转链接；白名单优先于黑名单。', '留空表示不额外排除', '<button class="nsp-btn nsp-btnTiny" type="button" data-action="addCurrentTextExclude">＋ 加入当前域名</button><button class="nsp-btn nsp-btnTiny" type="button" data-action="removeCurrentTextExclude">移除当前域名</button><button class="nsp-btn nsp-btnTiny" type="button" data-action="clearTextExclude">清空</button>');
                         case 'forum':
                             return renderGroupRowsV2('forum');
                         case 'debug':
@@ -6382,7 +6392,7 @@ if (searchEmptyEl) searchEmptyEl.style.display = q && visibleCount === 0 ? '' : 
                         refreshAuditViewV2();
                         setDirtyV2(true);
                         showToastV2(msgAdd + value, 'info');
-                    };
+                    }; const removeCurrentFromHostFieldV2 = (field, draftAction, noun, msgRemoved, msgNotIn) => { const ta = root.querySelector(`textarea[data-field="${field}"]`); if (!ta) return; const list = hostListParse(ta.value); const h0 = String(hostname || '').toLowerCase(); const next = list.filter((d) => String(d || '').toLowerCase() !== h0); if (next.length === list.length) { showToastV2(msgNotIn + hostname, 'info'); return; } ta.value = hostListToTextarea(next); appendDraftAuditV2(draftAction, (noun || '') + '：' + hostname); refreshAuditViewV2(); setDirtyV2(true); showToastV2(msgRemoved + hostname, 'info'); };
                     const clearHostFieldV2 = (field, draftAction, draftDetail, toastText, toastType) => {
                         const ta = root.querySelector(`textarea[data-field="${field}"]`);
                         if (!ta || !String(ta.value || '').trim()) return;
@@ -6552,9 +6562,10 @@ if (searchEmptyEl) searchEmptyEl.style.display = q && visibleCount === 0 ? '' : 
                         const el = root ? root.querySelector('[data-role="copyUrlPreview"]') : null; if (!el) return;
                         try {
                             const fv = (k) => { const n = root.querySelector(`[data-field="${k}"]`); return n ? (n.type === 'checkbox' ? n.checked : n.value) : current[k]; };
+                            const mode = fv('copyUrlMode');
                             let u = String(location.href || '');
-                            if (fv('copyUrlMode') !== 'raw') u = cleanUrlTrackingParams(u, { allow: fv('urlCleanAllowParams'), deny: fv('urlCleanDenyParams'), aggressive: Boolean(fv('urlCleanAggressive')), enabled: Boolean(fv('urlCleanEnabled')) && !isUrlCleanHostSkipped() });
-                            el.textContent = fv('copyUrlMode') === 'raw' ? u : normalizeUrlForClipboard(u, true);
+                            if (mode !== 'raw' && mode !== 'decodeChinese') u = cleanUrlTrackingParams(u, { allow: fv('urlCleanAllowParams'), deny: fv('urlCleanDenyParams'), aggressive: Boolean(fv('urlCleanAggressive')), enabled: Boolean(fv('urlCleanEnabled')) && !isUrlCleanHostSkipped() });
+                            el.textContent = mode === 'raw' ? u : normalizeUrlForClipboard(u, true);
                         } catch (e) { el.textContent = String(location.href || ''); }
                     };
                     const stopHotkeyRecording = () => { hotkeyRecording = false; try { window.removeEventListener('keydown', onHotkeyRecordKey, true); } catch (e) {} };
@@ -6635,11 +6646,11 @@ if (searchEmptyEl) searchEmptyEl.style.display = q && visibleCount === 0 ? '' : 
                         removeCurrent: () => removeCurrentFromBlacklistV2(),
                         clearExclude: () => clearHostFieldV2('excludeDomains', 'excludeClear', '清空黑名单', '已清空黑名单。', 'warn'),
                         clearBlacklist: () => clearHostFieldV2('excludeDomains', 'excludeClear', '清空黑名单', '已清空黑名单。', 'warn'),
-                        addCurrentTextInclude: () => addCurrentToHostFieldV2('textLinkifyIncludeHosts', 'textIncludeAdd', '文本链接白名单', '已将当前域名加入文本链接白名单：', '当前域名已在文本链接白名单中：', '加入文本链接白名单'),
-                        addCurrentTextExclude: () => addCurrentToHostFieldV2('textLinkifyExcludeHosts', 'textExcludeAdd', '文本链接黑名单', '已将当前域名加入文本链接黑名单：', '当前域名已在文本链接黑名单中：', '加入文本链接黑名单'),
-                        addCurrentLoginBypassAllow: () => addCurrentToHostFieldV2('loginPopupBypassAllowHosts', 'loginBypassAllowAdd', '隐藏登录遮挡允许列表', '已将当前域名加入隐藏登录遮挡允许列表：', '当前域名已在隐藏登录遮挡允许列表中：', '加入隐藏登录遮挡允许列表'),
-                        addCurrentGlobalCopyUnlockAllow: () => addCurrentToHostFieldV2('globalCopyUnlockAllowHosts', 'globalCopyUnlockAllowAdd', '通用复制解锁白名单', '已将当前域名加入通用复制解锁白名单：', '当前域名已在通用复制解锁白名单中：', '加入通用复制解锁白名单'),
-                        addCurrentNewTabExclude: () => addCurrentNewTabExcludeV2(),
+                        addCurrentTextInclude: () => addCurrentToHostFieldV2('textLinkifyIncludeHosts', 'textIncludeAdd', '文本链接白名单', '已将当前域名加入文本链接白名单：', '当前域名已在文本链接白名单中：', '加入文本链接白名单'), removeCurrentTextInclude: () => removeCurrentFromHostFieldV2('textLinkifyIncludeHosts', 'textIncludeRemove', '文本链接白名单', '已将当前域名移出文本链接白名单：', '当前域名不在文本链接白名单中：'), clearTextInclude: () => clearHostFieldV2('textLinkifyIncludeHosts', 'textIncludeClear', '清空文本链接白名单', '已清空文本链接白名单。', 'warn'),
+                        addCurrentTextExclude: () => addCurrentToHostFieldV2('textLinkifyExcludeHosts', 'textExcludeAdd', '文本链接黑名单', '已将当前域名加入文本链接黑名单：', '当前域名已在文本链接黑名单中：', '加入文本链接黑名单'), removeCurrentTextExclude: () => removeCurrentFromHostFieldV2('textLinkifyExcludeHosts', 'textExcludeRemove', '文本链接黑名单', '已将当前域名移出文本链接黑名单：', '当前域名不在文本链接黑名单中：'), clearTextExclude: () => clearHostFieldV2('textLinkifyExcludeHosts', 'textExcludeClear', '清空文本链接黑名单', '已清空文本链接黑名单。', 'warn'),
+                        addCurrentLoginBypassAllow: () => addCurrentToHostFieldV2('loginPopupBypassAllowHosts', 'loginBypassAllowAdd', '隐藏登录遮挡允许列表', '已将当前域名加入隐藏登录遮挡允许列表：', '当前域名已在隐藏登录遮挡允许列表中：', '加入隐藏登录遮挡允许列表'), removeCurrentLoginBypassAllow: () => removeCurrentFromHostFieldV2('loginPopupBypassAllowHosts', 'loginBypassAllowRemove', '隐藏登录遮挡允许列表', '已将当前域名移出隐藏登录遮挡允许列表：', '当前域名不在隐藏登录遮挡允许列表中：'), clearLoginBypassAllow: () => clearHostFieldV2('loginPopupBypassAllowHosts', 'loginBypassAllowClear', '清空隐藏登录遮挡允许列表', '已清空隐藏登录遮挡允许列表。', 'warn'),
+                        addCurrentGlobalCopyUnlockAllow: () => addCurrentToHostFieldV2('globalCopyUnlockAllowHosts', 'globalCopyUnlockAllowAdd', '通用复制解锁白名单', '已将当前域名加入通用复制解锁白名单：', '当前域名已在通用复制解锁白名单中：', '加入通用复制解锁白名单'), removeCurrentGlobalCopyUnlockAllow: () => removeCurrentFromHostFieldV2('globalCopyUnlockAllowHosts', 'globalCopyUnlockAllowRemove', '通用复制解锁白名单', '已将当前域名移出通用复制解锁白名单：', '当前域名不在通用复制解锁白名单中：'), clearGlobalCopyUnlockAllow: () => clearHostFieldV2('globalCopyUnlockAllowHosts', 'globalCopyUnlockAllowClear', '清空通用复制解锁白名单', '已清空通用复制解锁白名单。', 'warn'),
+                        addCurrentNewTabExclude: () => addCurrentNewTabExcludeV2(), addCurrentCompatHost: () => addCurrentToHostFieldV2('newTabCompatHosts', 'compatHostAdd', '兼容站点', '已将当前域名加入兼容站点：', '当前域名已在兼容站点中：', '加入兼容站点'), removeCurrentCompatHost: () => removeCurrentFromHostFieldV2('newTabCompatHosts', 'compatHostRemove', '兼容站点', '已将当前域名移出兼容站点：', '当前域名不在兼容站点中：'), clearCompatHosts: () => clearHostFieldV2('newTabCompatHosts', 'compatHostClear', '清空兼容站点', '已清空兼容站点。', 'warn'), addCurrentStayHost: () => addCurrentToHostFieldV2('newTabStayHosts', 'stayHostAdd', '禁止跳转站点', '已将当前域名加入禁止跳转站点：', '当前域名已在禁止跳转站点中：', '加入禁止跳转站点'), removeCurrentStayHost: () => removeCurrentFromHostFieldV2('newTabStayHosts', 'stayHostRemove', '禁止跳转站点', '已将当前域名移出禁止跳转站点：', '当前域名不在禁止跳转站点中：'), clearStayHosts: () => clearHostFieldV2('newTabStayHosts', 'stayHostClear', '清空禁止跳转站点', '已清空禁止跳转站点。', 'warn'),
                         addCurrentExcludeHost: () => addCurrentToHostFieldV2('enableNewTabStrategyExcludeHosts', 'excludeHostAdd', '例外站点', '已将当前域名加入例外站点：', '当前域名已在例外站点中：', '加入例外站点'),
                         clearExcludeHosts: () => clearHostFieldV2('enableNewTabStrategyExcludeHosts', 'excludeHostClear', '清空例外站点', '已清空例外站点。', 'warn'),
                         hotkeyRecord: () => {
@@ -6655,7 +6666,7 @@ if (searchEmptyEl) searchEmptyEl.style.display = q && visibleCount === 0 ? '' : 
                             const set = new Set(String(ta.value || '').split(/[\n\r,，]+/g).map((s) => s.trim()).filter(Boolean)); String(actionEl.getAttribute('data-tokens') || '').split(',').map((s) => s.trim()).filter(Boolean).forEach((t) => set.add(t));
                             ta.value = Array.from(set).join('\n'); ta.dispatchEvent(new Event('input', { bubbles: true })); showToastV2('已添加预设规则，保存并刷新后生效。', 'info');
                         },
-                        addCurrentUrlCleanSkip: () => { addCurrentToHostFieldV2('urlCleanSkipHosts', 'urlCleanSkipAdd', '不净化站点', '已将当前域名加入不净化站点：', '当前域名已在列表：', '加入不净化站点'); refreshCopyUrlPreview(); },
+                        addCurrentUrlCleanSkip: () => { addCurrentToHostFieldV2('urlCleanSkipHosts', 'urlCleanSkipAdd', '不净化站点', '已将当前域名加入不净化站点：', '当前域名已在列表：', '加入不净化站点'); refreshCopyUrlPreview(); }, removeCurrentUrlCleanSkip: () => { removeCurrentFromHostFieldV2('urlCleanSkipHosts', 'urlCleanSkipRemove', '不净化站点', '已将当前域名移出不净化站点：', '当前域名不在不净化站点中：'); refreshCopyUrlPreview(); },
                         clearUrlCleanSkip: () => { clearHostFieldV2('urlCleanSkipHosts', 'urlCleanSkipClear', '清空不净化站点', '已清空不净化站点。', 'warn'); refreshCopyUrlPreview(); },
                         clearNewTabExcludeUrls: () => clearHostFieldV2('newTabExcludeUrls', 'newTabExcludeClear', '清空新标签打开 URL 例外', '已清空“新标签打开 URL 例外”。', 'warn'),
                         goTBToggleIgnoreSite: () => {
@@ -6796,7 +6807,7 @@ visitedCopyJson: () => {
                             const actionEl = t.closest && t.closest('[data-action]');
                             if (row && !actionEl) {
                                 const input = row.querySelector('input[type="checkbox"][data-field]');
-                                if (input instanceof HTMLInputElement && t !== input && !(t.closest && t.closest('label.nsp-switch'))) {
+                                if (input instanceof HTMLInputElement && !input.disabled && t !== input && !(t.closest && t.closest('label.nsp-switch'))) {
                                     input.checked = !input.checked;
                                     input.dispatchEvent(new Event('change', { bubbles: true }));
                                     return;
@@ -12938,7 +12949,7 @@ removed.length = 0;
                     if (mName && (mName.indexOf('short_video') !== -1)) return true;
                     if (mName && mName.indexOf('recommend_list') !== -1 && !settings.baiduKeepRecommendList) return true;
                     const mu = String(el.getAttribute('mu') || '').trim();
-                    if (mu && mu.indexOf('recommend_list.baidu.com') !== -1) return true;
+                    if (mu && mu.indexOf('recommend_list.baidu.com') !== -1 && !settings.baiduKeepRecommendList) return true;
                     const click = String(el.getAttribute('data-click') || '').trim();
                     if (mu && (mu.indexOf('secure.mydown.com') !== -1 || mu.indexOf('mydown.com') !== -1)) return true;
                     if (mu && mu.indexOf('shouji.baidu.com') !== -1) return true;
@@ -13076,7 +13087,7 @@ removed.length = 0;
                     let markers = null;
                     try {
                         markers = root.querySelectorAll(
-                            '[tpl="pc_soft_app"],[tpl="guanfanghao_san"],[tpl="recommend_list"],[tpl="recommend_list_san"],[tpl="se_com_default"],[tpl*="product"],.ec-tuiguang,.ecfc-tuiguang,[data-ec-ad-type],[data-ecimtimesign],[data-placeid],[data-cmatchid],.EC_result,.ec_result,[tpl="feed-ad"],[tpl="sp_hot_sale"],[tpl="sp_rank"],[tpl*="game-page"],[tpl*="b2b_prod"],a[href*="web_alad"],a[href*="e.baidu.com/ebaidu"],a[href*="pos.baidu.com"]'
+                            '[tpl="pc_soft_app"],[tpl="guanfanghao_san"],' + (settings.baiduKeepRecommendList ? '' : '[tpl="recommend_list"],[tpl="recommend_list_san"],') + '[tpl="se_com_default"],[tpl*="product"],.ec-tuiguang,.ecfc-tuiguang,[data-ec-ad-type],[data-ecimtimesign],[data-placeid],[data-cmatchid],.EC_result,.ec_result,[tpl="feed-ad"],[tpl="sp_hot_sale"],[tpl="sp_rank"],[tpl*="game-page"],[tpl*="b2b_prod"],a[href*="web_alad"],a[href*="e.baidu.com/ebaidu"],a[href*="pos.baidu.com"]'
                         );
                     } catch (e00) {
                         markers = null;
@@ -14195,7 +14206,8 @@ upsertStyleText('newtab-pro-baidu-ai-expanded-style',
                         }
                         var wrapper = cl.querySelector('.ntp-baidu-columns-wrapper');
                         if (!wrapper) { wrapper = document.createElement('div'); wrapper.className = 'ntp-baidu-columns-wrapper'; wrapper.style.cssText = 'column-count:2;column-gap:20px;column-fill:balance;'; }
-                        var PROMO_TPLS = new Set(['pc_soft_app', 'guanfanghao_san', 'recommend_list', 'recommend_list_san']);
+                        var keepRecommend = Boolean(settings.baiduKeepRecommendList);
+                        var PROMO_TPLS = new Set(keepRecommend ? ['pc_soft_app', 'guanfanghao_san'] : ['pc_soft_app', 'guanfanghao_san', 'recommend_list', 'recommend_list_san']);
                         var aiNodes = [];
                         Array.from(cl.children).forEach(function(el) { var tpl = el.getAttribute('tpl') || ''; if (AI_TPLS_SET.has(tpl) || PROMO_TPLS.has(tpl) || (el.classList && (el.classList.contains('ntp-baidu-official-pinned') || el.classList.contains('ntp-baidu-official-span')))) aiNodes.push(el); });
                         var needRestructure = false;
@@ -14209,12 +14221,12 @@ upsertStyleText('newtab-pro-baidu-ai-expanded-style',
                         Array.from(cl.children).forEach(function(el) { if (el === wrapper) return; if (!AI_TPLS_SET.has(el.getAttribute('tpl')||'') && !(el.classList&&(el.classList.contains('ntp-baidu-official-pinned')||el.classList.contains('ntp-baidu-official-span')))) wrapper.appendChild(el); });
                         Array.from(cl.children).forEach(function(el) {
                             var t = el.getAttribute('tpl') || '';
-                            if (t === 'pc_soft_app' || t === 'guanfanghao_san' || t === 'recommend_list' || t === 'recommend_list_san') {
+                            if (t === 'pc_soft_app' || t === 'guanfanghao_san' || (!keepRecommend && (t === 'recommend_list' || t === 'recommend_list_san'))) {
                                 try { el.remove(); } catch(e) {}
                             }
                         });
                         try {
-                            var promoInWrapper = wrapper.querySelectorAll('[tpl="pc_soft_app"],[tpl="guanfanghao_san"],[tpl="recommend_list"],[tpl="recommend_list_san"]');
+                            var promoInWrapper = wrapper.querySelectorAll(keepRecommend ? '[tpl="pc_soft_app"],[tpl="guanfanghao_san"]' : '[tpl="pc_soft_app"],[tpl="guanfanghao_san"],[tpl="recommend_list"],[tpl="recommend_list_san"]');
                             for (var _pi = 0; _pi < promoInWrapper.length; _pi++) { try { promoInWrapper[_pi].remove(); } catch(_pe) {} }
                         } catch(_pw) {}
                         try {
@@ -14664,7 +14676,7 @@ adCssRules.push(
 '#s_popup_advert,.popup-advert,.advert-shrink,.advert-shrink2,#s_popup_advert *{display:none !important;visibility:hidden !important;width:0 !important;height:0 !important;opacity:0 !important;pointer-events:none !important;position:fixed !important;top:-9999px !important;left:-9999px !important;z-index:-999999 !important;clip:rect(0 0 0 0) !important;}',
 'ins.adsbygoogle,.adsbygoogle,[data-adsense],[data-ad-client],[data-ad-slot],[data-adsbygoogle-status],.tag-container_ksKXH,.wrapper_l .tag-wrapper_1sGop,.foot-container_2X1Nt{display:none !important;}',
 '#rs_new,[tpl="app/rs"],div[tpl="app/rs"],div[m-name^="molecules/app/rs/"]{display:none !important;}',
-'#content_left div[tpl="recommend_list"],#content_left div[m-name*="recommend_list"],#content_left div[mu*="recommend_list.baidu.com"]{display:none !important;}',
+...(settings.baiduKeepRecommendList ? [] : ['#content_left div[tpl="recommend_list"],#content_left div[m-name*="recommend_list"],#content_left div[mu*="recommend_list.baidu.com"]{display:none !important;}']),
 'div[mu*="secure.mydown.com"],div[mu*="mydown.com"],div[data-click*="secure.mydown.com"],div[data-click*="mydown.com"]{display:none !important;}',
 "#content_left [tpl='feed-ad']{display:none !important;}",
 "#content_left [tpl='sp_hot_sale']{display:none !important;}",
@@ -14871,7 +14883,7 @@ if (adCss) upsertStyleText('newtab-pro-baidu-ads-style', adCss);
 State._baiduSearchEnhanceRunning = true;
 if (host === 'm.baidu.com') {
 try {
-var mobileCss = BAIDU_MOBILE_CSS;
+var mobileCss = settings.baiduKeepRecommendList ? BAIDU_MOBILE_CSS.replace('[tpl="recommend_list_san"]{display:none !important;}', '') : BAIDU_MOBILE_CSS;
 upsertStyleText('newtab-pro-baidu-mobile-style', mobileCss);
 } catch (_me) {}
 }
@@ -15105,9 +15117,13 @@ return '';
 };
 return tryParseLog(linkEl) || tryParseLog(resultEl);
 };
+let internalPinMutation = false;
 const runPin = () => {
 const results = Array.from(root.querySelectorAll('.c-container, .result, .result-op'));
 if (!results.length) return;
+internalPinMutation = true;
+try { setTimeout(() => { internalPinMutation = false; }, 0); } catch (ePinFlag) {}
+
 
 try {
 const oldPins = root.querySelectorAll('.ntp-baidu-official-pinned');
@@ -15258,6 +15274,7 @@ State.baiduAiOddTopSchedule('officialPin');
 } catch (eNotify) { DebugLogger.silentError('runPin', eNotify); }
 };
 const scheduleRun = () => {
+if (internalPinMutation) return;
 if (scheduled) return;
 scheduled = TimerRegistry.setTimeout(() => {
 scheduled = 0;
@@ -17649,7 +17666,6 @@ State.ghxiAutoLoginStop = () => { submitted = true; scope.release(); };
                 }
                 fire(MouseEvent, 'mousedown');
                 fire(MouseEvent, 'mouseup');
-                fire(MouseEvent, 'click');
                 try { if (typeof el.click === 'function') el.click(); } catch (e2) { DebugLogger.silentError('fire', e2); }
                 return true;
             }
@@ -20357,8 +20373,7 @@ State.ghxiAutoLoginStop = () => { submitted = true; scope.release(); };
                 wrap.classList.toggle('npt-pan-down', Boolean(open && down));
                 const pos = { left: Math.round(left), top: Math.round(top) };
                 wrap.style.left = pos.left + 'px'; wrap.style.top = pos.top + 'px'; wrap.style.right = 'auto'; wrap.style.bottom = 'auto';
-                rt.pos = pos;
-                if (save) { try { setValue(PAN_HELPER_POS_KEY, pos); } catch (eS) {} }
+                if (save) { rt.pos = pos; try { setValue(PAN_HELPER_POS_KEY, pos); } catch (eS) {} }
                 return pos;
             }
             function panHelperRender(rt) {
@@ -20412,8 +20427,9 @@ State.ghxiAutoLoginStop = () => { submitted = true; scope.release(); };
                 const filtered = base.filter((it) => {
                     const view = stateOf.get(it.key) || { state: 'unchecked' };
                     if (filter !== 'all') {
-                        if (filter === 'unknown' && view.state !== 'unknown' && view.state !== 'unchecked') return false;
-                        if (filter !== 'unknown' && view.state !== filter) return false;
+                        if (filter === 'unknown') { if (view.state !== 'unknown' && view.state !== 'unchecked') return false; }
+                        else if (filter === 'invalid') { if (view.state !== 'invalid' && view.state !== 'partial') return false; }
+                        else if (view.state !== filter) return false;
                     }
                     if (!search) return true;
                     return (String(it.href || '') + ' ' + String(it.code || '') + ' ' + String(it.provider || '')).toLowerCase().indexOf(search) !== -1;
@@ -20663,13 +20679,13 @@ State.ghxiAutoLoginStop = () => { submitted = true; scope.release(); };
                 root.addEventListener('change', onInput);
                 document.addEventListener('pointerdown', onDocDown, true);
                 window.addEventListener('keydown', onKey, true);
-                const panResize = () => { if (rt.pos) { try { panHelperClampAndApply(rt, rt.pos.left, rt.pos.top, false); } catch (eR) {} } };
+                const panResize = () => { try { if (rt.pos) panHelperClampAndApply(rt, rt.pos.left, rt.pos.top, false); else { const r = wrap.getBoundingClientRect(); if (r && r.width > 0) panHelperClampAndApply(rt, r.left, r.top, false); } } catch (eR) {} };
                 rt.onResize = panResize;
                 window.addEventListener('resize', panResize);
                 let panDrag = null;
                 const panMove = (ev) => { if (!panDrag) return; const dx = ev.clientX - panDrag.sx, dy = ev.clientY - panDrag.sy; if (!panDrag.moved) { if (Math.hypot(dx, dy) < 5) return; panDrag.moved = true; } panHelperClampAndApply(rt, panDrag.left + dx, panDrag.top + dy, false); try { ev.preventDefault(); } catch (eP) {} };
-                const panUp = () => { if (!panDrag) return; const d = panDrag; panDrag = null; window.removeEventListener('pointermove', panMove, true); window.removeEventListener('pointerup', panUp, true); window.removeEventListener('pointercancel', panUp, true); try { if (d.el && d.el.releasePointerCapture) d.el.releasePointerCapture(d.pid); } catch (eR) {} if (d.moved) { rt.suppressUntil = Date.now() + 500; try { if (rt.pos) setValue(PAN_HELPER_POS_KEY, rt.pos); } catch (eS) {} } };
-                const panDown = (ev) => { if (panDrag || (ev.button != null && ev.button !== 0) || ev.isPrimary === false) return; const target = ev.target; const t = target && target.closest ? target.closest('.npt-pan-fab, .npt-pan-head') : null; if (!t || (target.closest && target.closest('.npt-pan-x'))) return; if (rt.pos == null) { try { const r = wrap.getBoundingClientRect(); if (r.width > 0) rt.pos = { left: r.left, top: r.top }; } catch (e0) {} } const base = rt.pos || { left: 0, top: 0 }; panDrag = { el: t, pid: ev.pointerId, sx: ev.clientX, sy: ev.clientY, left: base.left, top: base.top, moved: false }; try { if (t.setPointerCapture && ev.pointerId != null) t.setPointerCapture(ev.pointerId); } catch (eC) {} window.addEventListener('pointermove', panMove, true); window.addEventListener('pointerup', panUp, true); window.addEventListener('pointercancel', panUp, true); };
+                const panUp = () => { if (!panDrag) return; const d = panDrag; panDrag = null; window.removeEventListener('pointermove', panMove, true); window.removeEventListener('pointerup', panUp, true); window.removeEventListener('pointercancel', panUp, true); try { if (d.el && d.el.releasePointerCapture) d.el.releasePointerCapture(d.pid); } catch (eR) {} if (d.moved) { rt.suppressUntil = Date.now() + 500; try { const l = parseFloat(wrap.style.left), t = parseFloat(wrap.style.top); if (Number.isFinite(l) && Number.isFinite(t)) panHelperClampAndApply(rt, l, t, true); else if (rt.pos) setValue(PAN_HELPER_POS_KEY, rt.pos); } catch (eS) {} } };
+                const panDown = (ev) => { if (panDrag || (ev.button != null && ev.button !== 0) || ev.isPrimary === false) return; const target = ev.target; const t = target && target.closest ? target.closest('.npt-pan-fab, .npt-pan-head') : null; if (!t || (target.closest && target.closest('.npt-pan-x'))) return; let base = rt.pos || { left: 0, top: 0 }; try { const sl = parseFloat(wrap.style.left), st0 = parseFloat(wrap.style.top); if (Number.isFinite(sl) && Number.isFinite(st0)) base = { left: sl, top: st0 }; else { const r0 = wrap.getBoundingClientRect(); if (r0 && r0.width > 0) base = { left: r0.left, top: r0.top }; } } catch (e0) {} panDrag = { el: t, pid: ev.pointerId, sx: ev.clientX, sy: ev.clientY, left: base.left, top: base.top, moved: false }; try { if (t.setPointerCapture && ev.pointerId != null) t.setPointerCapture(ev.pointerId); } catch (eC) {} window.addEventListener('pointermove', panMove, true); window.addEventListener('pointerup', panUp, true); window.addEventListener('pointercancel', panUp, true); };
                 root.addEventListener('pointerdown', panDown);
                 rt.cancelPanDrag = () => { if (!panDrag) return; window.removeEventListener('pointermove', panMove, true); window.removeEventListener('pointerup', panUp, true); window.removeEventListener('pointercancel', panUp, true); try { if (panDrag.el && panDrag.el.releasePointerCapture) panDrag.el.releasePointerCapture(panDrag.pid); } catch (eR2) {} panDrag = null; };
                 rt.cleanup = () => {
@@ -22971,7 +22987,14 @@ ModuleRegistry.define({ id: '423down-auto-login', name: '423down 自动登录', 
 
             function applyAnchorTargetDecision(anchor, decision) {
                 if (!anchor || !decision) return;
-                if (decision.action === 'keepSelf') { setManagedTarget(anchor, '_self'); return; }
+                if (decision.action === 'keepSelf') {
+                    if (decision.reason === 'explicitTarget') {
+                        if (anchor.hasAttribute(MANAGED_ATTR)) restoreManagedTarget(anchor);
+                        return;
+                    }
+                    setManagedTarget(anchor, '_self');
+                    return;
+                }
                 if (decision.action === 'newTab') {
                     const targetAttr = anchor.getAttribute('target');
                     const normalizedTarget = String(targetAttr || '').trim().toLowerCase();
@@ -24393,6 +24416,7 @@ ModuleRegistry.define({ id: '423down-auto-login', name: '423down 自动登录', 
                     if (policy.compat) return buildRoute('pass', 'compat', base);
                     if (!href0) return buildRoute('pass', 'noHref', base);
                     if (!policy.newTab) {
+                        if (inp.keepSelf) return buildRoute('pass', 'keepSelf:' + (inp.keepReason || 'unknown'), base);
                         const stayDecision = resolveClickDecisionWhenNewTabDisabled(policy, settings, href0);
                         if (stayDecision && stayDecision.action === 'shortLinkCurrentTab') {
                             return buildRoute('shortLinkCurrentTab', 'shortLink', base, { provider: stayDecision.provider && stayDecision.provider.name ? String(stayDecision.provider.name) : '', providerInfo: stayDecision.provider || null });
@@ -24539,16 +24563,20 @@ ModuleRegistry.define({ id: '423down-auto-login', name: '423down 自动登录', 
                     if (anchor) {
                         try { input.selectionReason = detectSelectionClickSuppression(anchor, href, hrefRaw); } catch (eSel) { input.selectionReason = ''; }
                     }
+                    if (anchor && (policy.newTab || policy.shortLink)) {
+                        try {
+                            input.keepSelf = shouldKeepSelfForAnchor(anchor, settings, host);
+                            input.keepReason = input.keepSelf ? getKeepSelfReasonForAnchor(anchor, settings, host) : '';
+                        } catch (eKeep) { input.keepSelf = false; input.keepReason = ''; }
+                    }
                     if (policy.newTab && anchor) {
                         let repaired = href;
                         try { repaired = repairDoubleSchemeUrl(href) || href; } catch (eRepair) { repaired = href; }
                         try { input.referrerSensitive = isReferrerSensitiveClickLink(repaired); } catch (eRef) { input.referrerSensitive = false; }
                         try { input.itskCloudDownload = isItskCloudDownloadClickLink(anchor, host, repaired); } catch (eItsk) { input.itskCloudDownload = false; }
-                        try { input.redirectInfo = resolveClickRedirectCleaning(settings, anchor, repaired); } catch (eRedir) { input.redirectInfo = null; }
-                        try {
-                            input.keepSelf = shouldKeepSelfForAnchor(anchor, settings, host);
-                            input.keepReason = input.keepSelf ? getKeepSelfReasonForAnchor(anchor, settings, host) : '';
-                        } catch (eKeep) { input.keepSelf = false; input.keepReason = ''; }
+                        if (policy.redirect) {
+                            try { input.redirectInfo = resolveClickRedirectCleaning(settings, anchor, repaired); } catch (eRedir) { input.redirectInfo = null; }
+                        } else input.redirectInfo = null;
                     }
                     return resolveRoute(input);
                 }
@@ -24883,7 +24911,7 @@ ModuleRegistry.define({ id: '423down-auto-login', name: '423down 自动登录', 
                     const k = String(raw || '').trim();
                     const hit = HostListCompileCache.get(k);
                     if (hit) return hit;
-                    const tokens = k.split(/[,，]+/g).map((s) => s.trim()).filter(Boolean);
+                    const tokens = parseHostListTokens(k);
                     if (!tokens.length) {
                         const r = { plains: [], wildcards: [], regexes: [] };
                         HostListCompileCache.set(k, r);
