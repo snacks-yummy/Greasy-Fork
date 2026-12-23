@@ -3,7 +3,7 @@
 // @namespace    https://github.com/snacks-yummy/Greasy-Fork
 // @supportURL   https://github.com/snacks-yummy/Greasy-Fork/issues
 // @homepageURL  https://github.com/snacks-yummy/Greasy-Fork
-// @version      1.13.155
+// @version      1.13.156
 // @author       零食怎么吃都不胖
 // @description  全站网页增强：新标签页打开/去重定向/短链还原/文本裸链转链接/网盘提取码识别填充/已访问变色统计/自动展开/阅读增强（进度条/专注排版）/通用登录遮挡/通用复制解锁/百度搜索增强（净化/布局/AI）/CSDN增强/广告与弹窗清理/登录辅助/云盘下载防护（蓝奏云直链/P2P拦截）/悬浮提示/置顶置底/外观主题/设置面板与备份
 // @note         引用与致谢（参考脚本与原作者清单，按项目《参考脚本与原作者索引》更新）：
@@ -1114,7 +1114,7 @@ const READING_GROUP = {
                                                 ['toggle', 'qqMailCleanVipBubbleEnabled', 'QQ邮箱去广告（VIP 气泡）', '隐藏“开通 VIP 会员，让邮箱更好用”等悬浮推广气泡（仅 QQ 邮箱页面生效）。', { icon: '✉️' }],
                                                 ['toggle', 'ghxiDialogCloseEnabled', '果核剥壳自动关闭弹窗', '自动点击“知道了”或“X”关闭 ghxi.com 通知弹窗。', { icon: '🛑' }],
                                                 ['toggle', 'quarkLoginDialogCloseEnabled', '夸克网盘自动关闭登录弹窗', '自动关闭 pan.quark.cn 的扫码登录弹窗，不影响手动登录。', { icon: '🚪' }],
-                                                ['toggle', 'quarkShareAdBlockEnabled', '夸克网盘下载页屏蔽广告引流', '屏蔽 pan.quark.cn 分享/下载页右侧的伪装下载广告（点击会下载客户端）。', { icon: '🚫' }],
+                                                ['toggle', 'quarkShareAdBlockEnabled', '云盘分享页广告拦截', '屏蔽夸克分享页右侧伪装下载广告，以及迅雷云盘分享页“保存到云盘”左侧的新用户/会员推广条（保留保存按钮与目标选择）。', { icon: '🚫' }],
                                                 ['toggle', 'baiduPanAdBlockEnabled', '百度网盘分享页屏蔽广告', '屏蔽 pan.baidu.com 分享页右侧商业广告、看视频领空间弹窗等。', { icon: '🛡️' }],
                                                 ['toggle', 'fc423downBlockEnabled', '423down 解锁更多内容弹窗', '屏蔽 423down.com 的"解锁更多内容"弹窗（Google Funding Choices），恢复页面滚动。', { icon: '🔓' }],
                                                 ['toggle', 'baiduBaikeAdBlockEnabled', '百度百科去广告', '屏蔽百度百科页面的底部推荐、联盟广告等推广内容。', { icon: '📖' }],
@@ -1490,7 +1490,7 @@ let settingsPanelOpeningAt = 0;
             let settingsPanelLastOpenAt = 0;
             let smartRedirectAutoJumpDone = false;
             const SCRIPT_LABEL = '新标签页Pro·全站网页增强工具箱';
-const SCRIPT_VERSION = '1.13.155';
+const SCRIPT_VERSION = '1.13.156';
             const SCRIPT_INSTALL_URL = 'https://update.greasyfork.org/scripts/563215/%E6%96%B0%E6%A0%87%E7%AD%BE%E9%A1%B5Pro-%E5%85%A8%E7%AB%99%E7%BD%91%E9%A1%B5%E5%A2%9E%E5%BC%BA%E5%B7%A5%E5%85%B7%E7%AE%B1.user.js';
             const SCRIPT_INFO_URL = 'https://greasyfork.org/zh-CN/scripts/563215-%E6%96%B0%E6%A0%87%E7%AD%BE%E9%A1%B5pro-%E5%85%A8%E7%AB%99%E7%BD%91%E9%A1%B5%E5%A2%9E%E5%BC%BA%E5%B7%A5%E5%85%B7%E7%AE%B1';
             const SCRIPT_UPDATE_URL = (function() {
@@ -7061,7 +7061,7 @@ try { DebugLogger.info('settingsPanelV2Open', { durationMs: Date.now() - __openN
                                 ['qqMailCleanVipBubbleEnabled', 'QQ邮箱VIP气泡', mailHost, 'newtab-open-links-qqmail-clean-vip-bubble-style', 'qqMailCleanVipBubbleStop'],
                                 ['ghxiDialogCloseEnabled', '果核剥壳弹窗', host === 'www.ghxi.com', null, 'ghxiDialogCloseStop'],
                                 ['quarkLoginDialogCloseEnabled', '夸克登录弹窗', host === 'pan.quark.cn', null, 'quarkLoginDialogCloseStop'],
-                                ['quarkShareAdBlockEnabled', '夸克分享页广告', host === 'pan.quark.cn', null, 'quarkShareAdBlockStop'],
+                                ['quarkShareAdBlockEnabled', '云盘分享页广告', host === 'pan.quark.cn' || host === 'pan.xunlei.com' || host === 'www.pan.xunlei.com', null, 'quarkShareAdBlockStop'],
                                 ['baiduPanAdBlockEnabled', '百度网盘分享页广告', host === 'pan.baidu.com', null, 'baiduPanAdBlockStop'],
                                 ['fc423downBlockEnabled', '423down FC弹窗', host === 'www.423down.com', null, 'fc423downBlockStop'],
                                 ['baiduBaikeAdBlockEnabled', '百度百科广告', host === 'baike.baidu.com', null, 'baiduBaikeAdBlockStop'],
@@ -12473,6 +12473,7 @@ if ((h === 'mail.qq.com' || h === 'wx.mail.qq.com' || h === 'exmail.qq.com' || h
 if (h === 'baike.baidu.com' && s.baiduBaikeAdBlockEnabled) css += '#J-union-wrapper,#J-bottom-recommend-wrapper,#J-related-search,[id^="cpro_u"],[id^="iframeu"],.rgh81n4,._7paqxb1{display:none!important;}';
 if (h === 'pan.baidu.com' && s.baiduPanAdBlockEnabled) css += '.bd-aside-ad,.free-volume{display:none!important;}';
 if (h === 'pan.quark.cn' && s.quarkShareAdBlockEnabled) css += '.next-box.share-right-side-content{display:none!important;}';
+if ((h === 'pan.xunlei.com' || h === 'www.pan.xunlei.com') && s.quarkShareAdBlockEnabled) css += '[class*="bottomActionBox"] [class*="newUserBannerSlot"],[class*="bottomActionBox"] [class*="restoreVipEntry"]{display:none!important;}';
 if (h === 'www.423down.com' && s.fc423downBlockEnabled) css += '.fc-message-root,.fc-dialog-overlay,.google-anno-skip,.google-anno,.google-auto-placed,#google-anno-sa,ins.adsbygoogle,._423insp-ad-card,#google_esf{display:none!important;}';
 if (h === 'www.ghxi.com' && s.ghxiDialogCloseEnabled) css += '.wwads-cn,._423insp-ad-card,.widget_html_ad,.wpcom_ad_wrap,#gh-container.gh-show,.gh-dialog--mask,.gh-dialog--overlay,.gh-dialog--backdrop{display:none!important;}';
 return css;
@@ -15554,21 +15555,34 @@ try { if (document.documentElement) document.documentElement.classList.remove('n
                 State.quarkShareAdBlockStop = null;
             }
             function startQuarkShareAdBlock() {
-                if (!isTopWindow() || getCurrentHost() !== 'pan.quark.cn') return;
+                const host = getCurrentHost();
+                if (!isTopWindow() || (host !== 'pan.quark.cn' && host !== 'pan.xunlei.com' && host !== 'www.pan.xunlei.com')) return;
                 if (State.quarkShareAdBlockStop) return;
                 const scope = createLifecycleScope(); const undo = createInlineUndo(); let tipped = false;
+                const isQuark = host === 'pan.quark.cn';
+                const selectors = isQuark
+                    ? ['.next-box.share-right-side-content']
+                    : ['[class*="bottomActionBox"] [class*="newUserBannerSlot"]', '[class*="bottomActionBox"] [class*="restoreVipEntry"]'];
                 const cleanup = () => {
                     if (!document || !document.body) return;
-                    const adEl = document.querySelector('.next-box.share-right-side-content'); if (!adEl) return;
-                    undo.hide(adEl);
-                    if (!tipped) { tipped = true; if (settings && settings.passiveTipsEnabled !== false) showPassiveTip('\u{1F6AB} \u5DF2\u5C4F\u853D\u5938\u514B\u4E0B\u8F7D\u9875\u5E7F\u544A\u5F15\u6D41'); }
+                    let hit = false;
+                    for (let i = 0; i < selectors.length; i++) {
+                        let nodes = [];
+                        try { nodes = document.querySelectorAll(selectors[i]); } catch (e) { nodes = []; }
+                        for (let j = 0; j < nodes.length; j++) { const el = nodes[j]; if (!el) continue; undo.hide(el); hit = true; }
+                    }
+                    if (hit && !tipped) {
+                        tipped = true;
+                        if (settings && settings.passiveTipsEnabled !== false) showPassiveTip(isQuark ? '\u{1F6AB} \u5DF2\u5C4F\u853D\u5938\u514B\u4E0B\u8F7D\u9875\u5E7F\u544A\u5F15\u6D41' : '\u{1F6AB} \u5DF2\u5C4F\u853D\u8FC5\u96F7\u4E91\u76D8\u4FDD\u5B58\u680F\u63A8\u5E7F');
+                    }
                 };
                 cleanup(); scope.observe(document.documentElement || document.body, { childList: true, subtree: true }, cleanup);
                 State.quarkShareAdBlockStop = () => { try { scope.release(); } catch (e) {} undo.restore(); };
             }
             function applyQuarkShareAdBlock(r, ctx) {
                 const s = (ctx && ctx.settings) || settings; const host = (ctx && ctx.host) || getCurrentHost();
-                if (!(Boolean(r) && !(ctx && ctx.excluded)) || !s.quarkShareAdBlockEnabled || host !== 'pan.quark.cn' || isHostIgnored(IGNORE_SITE_ENHANCE_KEY, host)) return stopQuarkShareAdBlock();
+                const hostOk = host === 'pan.quark.cn' || host === 'pan.xunlei.com' || host === 'www.pan.xunlei.com';
+                if (!(Boolean(r) && !(ctx && ctx.excluded)) || !s.quarkShareAdBlockEnabled || !hostOk || isHostIgnored(IGNORE_SITE_ENHANCE_KEY, host)) return stopQuarkShareAdBlock();
                 startQuarkShareAdBlock();
             }
             function stopBaiduPanAdBlock() {
@@ -16877,6 +16891,20 @@ State.ghxiAutoLoginStop = () => { submitted = true; scope.release(); };
                 } catch (e2) { return ''; }
             }
 
+            function isPanShareHrefForProvider(u, info) {
+                if (!u || !info) return false;
+                if (info.key === 'baidu') {
+                    const host = String(u.hostname || '').toLowerCase();
+                    if (host !== 'pan.baidu.com' && host !== 'yun.baidu.com' && host !== 'eyun.baidu.com') return false;
+                    const path = String(u.pathname || '');
+                    if (/^\/s\/[^\/?#]+\/?$/i.test(path)) return true;
+                    if (/^\/(?:share\/init|wap\/init)\/?$/i.test(path) && u.searchParams && u.searchParams.get('surl')) return true;
+                    if (/^\/share\/link\/?$/i.test(path) && u.searchParams && (u.searchParams.get('shareid') || u.searchParams.get('surl'))) return true;
+                    return false;
+                }
+                return true;
+            }
+
             function getPanCodeProviderInfoByHref(href) {
                 const raw = String(href || '').trim();
                 if (/^magnet:\?/i.test(raw) && /(?:^|[?&])xt=urn:(?:btih|btmh):/i.test(raw)) return PAN_CODE_MAGNET_INFO;
@@ -16885,10 +16913,14 @@ State.ghxiAutoLoginStop = () => { submitted = true; scope.release(); };
                     return null;
                 }
                 const direct = getPanCodeProviderInfoByHost(u.hostname);
-                if (direct) return direct;
+                if (direct) return isPanShareHrefForProvider(u, direct) ? direct : null;
                 const unwrapped = unwrapItskOutboundLinkHref(u.href);
                 if (!unwrapped) return null;
-                try { return getPanCodeProviderInfoByHost(new URL(unwrapped).hostname); } catch (e2) { return null; }
+                try {
+                    const tu = new URL(unwrapped);
+                    const info = getPanCodeProviderInfoByHost(tu.hostname);
+                    return info && isPanShareHrefForProvider(tu, info) ? info : null;
+                } catch (e2) { return null; }
             }
 
             function sanitizePanShareUrl(hrefRaw) {
@@ -21914,7 +21946,7 @@ State.ghxiAutoLoginStop = () => { submitted = true; scope.release(); };
                 },
                 {
                     name: 'quarkShareAdBlock', phase: 'optional',
-                    shouldEnable: (ctx) => { const h = (ctx && ctx.host) || getCurrentHost(); return Boolean(ctx && ctx.runtimeShouldActive && ctx.isTopWindow && ctx.settings && ctx.settings.quarkShareAdBlockEnabled && h === 'pan.quark.cn' && !isHostIgnored(IGNORE_SITE_ENHANCE_KEY, h)); },
+                    shouldEnable: (ctx) => { const h = (ctx && ctx.host) || getCurrentHost(); return Boolean(ctx && ctx.runtimeShouldActive && ctx.isTopWindow && ctx.settings && ctx.settings.quarkShareAdBlockEnabled && (h === 'pan.quark.cn' || h === 'pan.xunlei.com' || h === 'www.pan.xunlei.com') && !isHostIgnored(IGNORE_SITE_ENHANCE_KEY, h)); },
                     apply: (ctx) => { ModuleRegistry.apply('quark-share-adblock', ctx); }, stop: () => { ModuleRegistry.stop('quark-share-adblock'); },
                 },
                 {
@@ -22280,7 +22312,7 @@ State.ghxiAutoLoginStop = () => { submitted = true; scope.release(); };
 ModuleRegistry.define({ id: '423down-slider-autocomplete', name: '423down 验证辅助', settingKeys: ['423downSliderAutoCompleteEnabled'], ignoreKey: IGNORE_SITE_ENHANCE_KEY, apply: (ctx) => apply423downSliderAutoComplete(Boolean(ctx && ctx.runtimeShouldActive && !ctx.excluded) && !isHostIgnored(IGNORE_SITE_ENHANCE_KEY, getCurrentHost())), stop: () => stop423downSliderAutoComplete() });
 ModuleRegistry.define({ id: '423down-auto-login', name: '423down 自动登录', settingKeys: ['423downAutoLoginEnabled'], ignoreKey: IGNORE_SITE_ENHANCE_KEY, apply: (ctx) => apply423downAutoLogin(Boolean(ctx && ctx.runtimeShouldActive && !ctx.excluded)), stop: () => stop423downAutoLogin() });
                 ModuleRegistry.define({ id: 'quark-login-dialog-close', name: '夸克登录弹窗清理', settingKeys: ['quarkLoginDialogCloseEnabled'], ignoreKey: IGNORE_SITE_ENHANCE_KEY, apply: (ctx) => applyQuarkLoginDialogClose(Boolean(ctx && ctx.runtimeShouldActive), ctx), stop: () => stopQuarkLoginDialogClose() });
-                ModuleRegistry.define({ id: 'quark-share-adblock', name: '夸克分享页广告屏蔽', settingKeys: ['quarkShareAdBlockEnabled'], ignoreKey: IGNORE_SITE_ENHANCE_KEY, apply: (ctx) => applyQuarkShareAdBlock(Boolean(ctx && ctx.runtimeShouldActive), ctx), stop: () => stopQuarkShareAdBlock() });
+                ModuleRegistry.define({ id: 'quark-share-adblock', name: '云盘分享页广告屏蔽', settingKeys: ['quarkShareAdBlockEnabled'], ignoreKey: IGNORE_SITE_ENHANCE_KEY, apply: (ctx) => applyQuarkShareAdBlock(Boolean(ctx && ctx.runtimeShouldActive), ctx), stop: () => stopQuarkShareAdBlock() });
                 ModuleRegistry.define({ id: 'baidupan-adblock', name: '百度网盘广告屏蔽', settingKeys: ['baiduPanAdBlockEnabled'], ignoreKey: IGNORE_SITE_ENHANCE_KEY, apply: (ctx) => applyBaiduPanAdBlock(Boolean(ctx && ctx.runtimeShouldActive), ctx), stop: () => stopBaiduPanAdBlock() });
                 ModuleRegistry.define({ id: '423down-fc-block', name: '423down FC 弹窗清理', settingKeys: ['fc423downBlockEnabled'], ignoreKey: IGNORE_SITE_ENHANCE_KEY, apply: (ctx) => apply423downFCBlock(Boolean(ctx && ctx.runtimeShouldActive), ctx), stop: () => stop423downFCBlock() });
                 ModuleRegistry.define({ id: 'observer', name: '全局链接 Observer', settingKeys: ['enableObserver'], apply: () => startObserver(), stop: () => stopObserver() });
