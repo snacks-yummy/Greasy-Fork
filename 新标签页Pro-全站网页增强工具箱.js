@@ -3,7 +3,7 @@
 // @namespace    https://github.com/snacks-yummy/Greasy-Fork
 // @supportURL   https://github.com/snacks-yummy/Greasy-Fork/issues
 // @homepageURL  https://github.com/snacks-yummy/Greasy-Fork
-// @version      1.13.159
+// @version      1.13.160
 // @author       零食怎么吃都不胖
 // @description  全站网页增强：新标签页打开/去重定向/短链还原/文本裸链转链接/网盘工具（提取码识别/有效性检测/助手面板）/已访问变色统计/自动展开/阅读增强（进度条/专注排版）/通用登录遮挡/通用复制解锁/百度搜索增强（净化/布局/AI）/CSDN增强/广告与弹窗清理/登录辅助/云盘下载防护（蓝奏云直链/P2P拦截）/悬浮提示/置顶置底/外观主题/设置面板与备份/运行日志中心（默认开启）/URL参数标签化
 // @note         引用与致谢（参考脚本与原作者清单，按项目《参考脚本与原作者索引》更新）：
@@ -196,6 +196,10 @@
                 ].map((s) => s.toLowerCase())
             );
             const BUILTIN_TRACKING_PREFIXES = ['utm_', 'spm_', 'hmsr', 'hmpl', 'hmcu', 'hmkw', 'hmci', 'trk_'];
+            // URL 净化内置规则：面板不再提供参数规则输入框；旧自定义键仅保留用于兼容/后续 DIY 开放。
+            const BUILTIN_URL_CLEAN_ALLOW = 'id,page,p,q,url,file,v,vid,category_id';
+            const BUILTIN_URL_CLEAN_DENY = 'utm_*,gclid,fbclid,msclkid,ttclid,dclid,twclid,gbraid,wbraid,s_kwcid,spm,spm_*,_ga,_gl,hmsr*,hmpl*,hmcu*,hmkw*,hmci*,_openstat,trkid';
+            const BUILTIN_URL_CLEAN_SKIP_HOSTS = '';
             const AGGRESSIVE_TRACKING_EXACT = new Set(['from', 'source', 'src', 'ref', 'referer', 'referrer', 'share', 'track', 'tracking', 'channel', 'scene', 'business_id'].map((s) => s.toLowerCase()));
             const AGGRESSIVE_TRACKING_SUFFIXES = ['_token', '_id', '_track'];
             function isBuiltinTrackingKey(kLower, forceAggressive) {
@@ -220,7 +224,7 @@
 
             function isUrlCleanHostSkipped() {
                 try {
-                    const host = String(location.hostname || '').toLowerCase(), list = String((typeof settings !== 'undefined' && settings && settings.urlCleanSkipHosts) || '').split(/[\n\r,，]+/g).map((x) => x.trim().toLowerCase().replace(/^https?:\/\//, '').replace(/\/.*$/, '')).filter(Boolean);
+                    const host = String(location.hostname || '').toLowerCase(), list = String(BUILTIN_URL_CLEAN_SKIP_HOSTS || '').split(/[\n\r,，]+/g).map((x) => x.trim().toLowerCase().replace(/^https?:\/\//, '').replace(/\/.*$/, '')).filter(Boolean);
                     for (let i = 0; i < list.length; i++) { const p = list[i]; if (!p) continue; if (!p.includes('*') && (host === p || host.endsWith('.' + p))) return true; if (p.includes('*') && new RegExp('^' + p.split('*').map((x) => x.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('.*') + '$').test(host)) return true; }
                 } catch (e) {}
                 return false;
@@ -234,8 +238,8 @@
                 if (enabledOverride === false) return raw;
                 if (enabledOverride !== true && typeof settings !== 'undefined' && settings && (settings.urlCleanEnabled === false || isUrlCleanHostSkipped())) return raw;
 
-                const _allowText = String((opts && opts.allow) || '');
-                const _denyText = String((opts && opts.deny) || '');
+                const _allowText = String(opts && opts.allow != null ? opts.allow : BUILTIN_URL_CLEAN_ALLOW);
+                const _denyText = String(opts && opts.deny != null ? opts.deny : BUILTIN_URL_CLEAN_DENY);
                 if (_urlCleanCache.allow !== _allowText || _urlCleanCache.deny !== _denyText) {
                     _urlCleanCache.allow = _allowText;
                     _urlCleanCache.deny = _denyText;
@@ -308,8 +312,8 @@
                     };
                     return match;
                 };
-                const allowMatch = _urlCleanCache.allowMatch != null ? _urlCleanCache.allowMatch : (_urlCleanCache.allowMatch = buildMatcher(opts && opts.allow));
-                const denyMatch = _urlCleanCache.denyMatch != null ? _urlCleanCache.denyMatch : (_urlCleanCache.denyMatch = buildMatcher(opts && opts.deny));
+                const allowMatch = _urlCleanCache.allowMatch != null ? _urlCleanCache.allowMatch : (_urlCleanCache.allowMatch = buildMatcher(_allowText));
+                const denyMatch = _urlCleanCache.denyMatch != null ? _urlCleanCache.denyMatch : (_urlCleanCache.denyMatch = buildMatcher(_denyText));
                 try {
                     const u = new URL(raw, location.href);
                     if (!u.search && !String(u.hash || '').includes('?')) return `${u.origin}${u.pathname}${u.hash || ''}`;
@@ -1493,7 +1497,7 @@ let settingsPanelOpeningAt = 0;
             let settingsPanelLastOpenAt = 0;
             let smartRedirectAutoJumpDone = false;
             const SCRIPT_LABEL = '新标签页Pro·全站网页增强工具箱';
-const SCRIPT_VERSION = '1.13.159';
+const SCRIPT_VERSION = '1.13.160';
             const SCRIPT_INSTALL_URL = 'https://update.greasyfork.org/scripts/563215/%E6%96%B0%E6%A0%87%E7%AD%BE%E9%A1%B5Pro-%E5%85%A8%E7%AB%99%E7%BD%91%E9%A1%B5%E5%A2%9E%E5%BC%BA%E5%B7%A5%E5%85%B7%E7%AE%B1.user.js';
             const SCRIPT_INFO_URL = 'https://greasyfork.org/zh-CN/scripts/563215-%E6%96%B0%E6%A0%87%E7%AD%BE%E9%A1%B5pro-%E5%85%A8%E7%AB%99%E7%BD%91%E9%A1%B5%E5%A2%9E%E5%BC%BA%E5%B7%A5%E5%85%B7%E7%AE%B1';
             const SCRIPT_FEEDBACK_URL = 'https://github.com/snacks-yummy/Greasy-Fork/issues';
@@ -2631,7 +2635,7 @@ const SCRIPT_VERSION = '1.13.159';
                 let u;
                 try { u = new URL(base); } catch (e) { return base.split('#')[0]; }
                 const keepHashRoute = /^#!?\//.test(String(u.hash || ''));
-                try { if (typeof settings !== 'undefined' && settings) base = cleanUrlTrackingParams(base, { allow: settings.urlCleanAllowParams, deny: settings.urlCleanDenyParams }); } catch (e) {}
+                try { if (typeof settings !== 'undefined' && settings) base = cleanUrlTrackingParams(base); } catch (e) {}
                 try {
                     u = new URL(base);
                     if (/(^|\.)greasyfork\.org$/i.test(u.hostname)) {
@@ -5172,7 +5176,7 @@ settingsPanelOpeningAt = Date.now();
                 const renderRowFromSchemaV2 = (key) => {
                     const row = findSettingRow(key);
                     if (!row) {
-                        if (key === 'urlCleanEnabled') return renderToggleRow('urlCleanEnabled', '🧹', 'URL 追踪参数净化', '总开关：关闭后复制/快捷键/菜单/悬浮提示均不再删除追踪参数（中文解码仍保留）。默认只清理明确追踪参数，支持自定义 allow/deny。');
+                        if (key === 'urlCleanEnabled') return renderToggleRow('urlCleanEnabled', '🧹', 'URL 追踪参数净化', '总开关：关闭后复制/快捷键/菜单/悬浮提示不再清理内置追踪参数（中文解码仍保留）。');
                         return '';
                     }
                     if (row.type === 'toggle') {
@@ -5248,6 +5252,49 @@ settingsPanelOpeningAt = Date.now();
                     writeParamTagTokensV2(key, merged);
                     inp.value = '';
                     try { inp.focus(); } catch (e) {}
+                };
+                // 文本链接主机名单：紧凑标签编辑器（底层仍用隐藏 textarea 保存，兼容旧数据/预设/备份）
+                const hostTagChipHtmlV2 = (key, token) => `<span class="nsp-hostTag" style="display:inline-flex;align-items:center;gap:4px;padding:3px 6px;border:1px solid var(--border);border-radius:8px;background:var(--surface);font-size:11.5px;max-width:100%;"><span style="word-break:break-all;">${escapeText(token)}</span><button type="button" data-action="hostTagRemove" data-target="${escapeText(key)}" data-token="${escapeText(token)}" aria-label="移除 ${escapeText(token)}" style="border:0;background:transparent;color:var(--muted);cursor:pointer;padding:0 2px;font-size:13px;line-height:1;">×</button></span>`;
+                const syncHostTagEditorV2 = (key) => {
+                    try {
+                        const box = root.querySelector(`[data-host-tags="${key}"]`);
+                        if (!box) return;
+                        const ta = root.querySelector(`textarea[data-field="${key}"]`);
+                        const tokens = hostListParse(ta ? ta.value : '');
+                        const emptyText = key === 'textLinkifyIncludeHosts' ? '未设置 · 所有站点可用' : '未设置 · 不额外排除站点';
+                        setPanelHtmlV2(box, tokens.length ? tokens.map((t) => hostTagChipHtmlV2(key, t)).join('') : `<span class="nsp-muted">${escapeText(emptyText)}</span>`);
+                    } catch (e) { DebugLogger.silentError('syncHostTagEditorV2', e); }
+                };
+                const writeHostTagTokensV2 = (key, tokens) => {
+                    const ta = root.querySelector(`textarea[data-field="${key}"]`);
+                    if (!ta) return;
+                    ta.value = hostListToTextarea(hostListParse((tokens || []).join('\n')));
+                    syncHostTagEditorV2(key);
+                    ta.dispatchEvent(new Event('input', { bubbles: true }));
+                };
+                const addHostTagFromInputV2 = (key) => {
+                    const inp = root.querySelector(`input[data-host-input="${key}"]`);
+                    if (!inp || !key) return;
+                    const raw = String(inp.value || '').trim();
+                    if (!raw) return;
+                    const ta = root.querySelector(`textarea[data-field="${key}"]`);
+                    if (!ta) return;
+                    const add = hostListParse(raw);
+                    if (!add.length) return;
+                    const merged = [];
+                    hostListParse(ta.value).concat(add).forEach((x) => { const k = String(x || '').trim().toLowerCase(); if (k && !merged.some((y) => y.toLowerCase() === k)) merged.push(String(x || '').trim()); });
+                    if (!merged.length) return;
+                    ta.value = hostListToTextarea(merged);
+                    syncHostTagEditorV2(key);
+                    inp.value = '';
+                    ta.dispatchEvent(new Event('input', { bubbles: true }));
+                    try { inp.focus(); } catch (e) {}
+                };
+                const renderHostTagEditorV2 = (key, label, desc, emptyText, placeholder, quickHtml) => {
+                    const raw = renderTextareaValue(key);
+                    const tokens = hostListParse(raw);
+                    const chips = tokens.length ? tokens.map((t) => hostTagChipHtmlV2(key, t)).join('') : `<span class="nsp-muted">${escapeText(emptyText)}</span>`;
+                    return `<div class="nsp-field" data-row-key="${escapeText(key)}"><div class="nsp-fieldLabel">${escapeText(label)}</div><div class="nsp-fieldDesc">${escapeText(desc)}</div><div class="nsp-hostTags" data-host-tags="${escapeText(key)}" style="display:flex;flex-wrap:wrap;gap:6px;min-height:34px;padding:8px 10px;border:1px solid var(--border);border-radius:10px;background:var(--surface-2);align-items:center;margin-top:8px;">${chips}</div><div class="nsp-toolbar" style="gap:6px;flex-wrap:wrap;margin-top:8px;align-items:center;"><input class="nsp-input" data-host-input="${escapeText(key)}" placeholder="${escapeText(placeholder || '输入域名/通配符/正则，回车添加')}" style="flex:1;min-width:150px;height:30px;padding:4px 10px;font-size:12px;"><button class="nsp-btn nsp-btnTiny" type="button" data-action="hostTagAdd" data-target="${escapeText(key)}">添加</button>${quickHtml || ''}</div><textarea data-field="${escapeText(key)}" spellcheck="false" hidden aria-hidden="true" style="display:none;">${escapeText(raw)}</textarea></div>`;
                 };
                 const renderDetailsV2 = (submenu, summaryHtml, bodyHtml, open) =>
                     `<details class="nsp-details" data-submenu="${escapeText(submenu)}"${open ? ' open' : ''}><summary>${panelIconsInHtmlV2(summaryHtml)}</summary><div class="nsp-detailsBody">${bodyHtml}</div></details>`;
@@ -5399,10 +5446,8 @@ settingsPanelOpeningAt = Date.now();
                         case 'basic':
                             return renderGroupRowsV2('basic') + renderVisitedSectionV2();
                         case 'copyUrl':
-                            return renderRowFromSchemaV2('copyUrlEnabled') + renderRowFromSchemaV2('copyCurrentUrlHotkey') + `<details class="nsp-details"${current.copyCurrentUrlHotkey === 'custom' ? ' open' : ''}><summary>自定义快捷键录制（选择「自定义」时使用）</summary><div class="nsp-field" data-row-key="copyCurrentUrlHotkeyCustom"><div class="nsp-fieldLabel">自定义快捷键（选择「自定义」时生效）</div><div class="nsp-fieldDesc">例如 Alt+Shift+U / Ctrl+Alt+U，需包含 Ctrl/Alt/Shift/Win 至少一个；浏览器地址栏聚焦时无法触发。</div><input class="nsp-input" style="width:100%;margin-top:8px;" type="text" data-field="copyCurrentUrlHotkeyCustom" value="${escapeText(current.copyCurrentUrlHotkeyCustom || '')}" placeholder="例如 Alt+Shift+U" readonly><button class="nsp-btn nsp-btnTiny" type="button" data-action="hotkeyRecord">录制快捷键</button><button class="nsp-btn nsp-btnTiny" type="button" data-action="hotkeyClear">清除</button><button class="nsp-btn nsp-btnTiny" type="button" data-action="hotkeyDefault">恢复默认</button><span class="nsp-muted" data-role="hotkeyRecordState"></span><div class="nsp-muted" style="margin-top:6px;">当前生效快捷键：<b>${escapeText(getCopyCurrentUrlHotkeyDisplay(current.copyCurrentUrlHotkey, current.copyCurrentUrlHotkeyCustom))}</b></div></div></details>` + renderRowFromSchemaV2('urlCleanEnabled') + `<details class="nsp-details" open><summary>高级设置（复制模式 / 按钮 / URL 规则 / 预览）</summary>` + renderRowFromSchemaV2('copyUrlMode') + renderRowFromSchemaV2('copyUrlFabEnabled') + renderRowFromSchemaV2('copyUrlFabPosition') + '<div class="nsp-panActionRow"><button class="nsp-btn nsp-btnTiny" type="button" data-action="copyFabResetPos">恢复复制按钮默认位置</button></div>' + renderToggleRow('urlCleanAggressive', '🧨', '激进清理（可能影响业务参数）', '默认关闭：只清理明确追踪参数（utm_*/gclid/spm/share_source 等）。开启后额外清理通用参数 from/source/src/ref/referer/share/track/channel/scene/business_id 及 *_id/*_token/*_track 后缀（可能误删业务参数，请谨慎）。') +
-                                `<div class="nsp-subCard"><div class="nsp-muted">当前页净化预览：</div><code data-role="copyUrlPreview" style="display:block;word-break:break-all;font-size:12px;">${escapeText(current.copyUrlMode === 'raw' ? String(location.href || '') : normalizeUrlForClipboard(current.copyUrlMode === 'decodeChinese' ? String(location.href || '') : cleanUrlTrackingParams(location.href, { allow: current.urlCleanAllowParams, deny: current.urlCleanDenyParams, aggressive: current.urlCleanAggressive, enabled: Boolean(current.urlCleanEnabled) && !isUrlCleanHostSkipped() }), true))}</code></div><div class="nsp-subCard"><div class="nsp-muted"><b>内置清理类别（默认）：</b>营销 UTM（utm_*）；广告点击（gclid/fbclid/msclkid/ttclid/dclid/twclid/gbraid/wbraid/s_kwcid）；统计埋点（spm/spm_*/_ga/_gl/hmsr*/hmpl*/hmcu*/hmkw*/hmci*/_openstat/trkid）；平台/系列（mc_cid/mc_eid/mkt_tok/oly_*/li_fat_id/sc_cid/campaignid/adgroupid/creativeid/adid）；分享（share_source/share_id/share_token/from_source/vd_source）。默认保留 from/source/ref/share/track/channel/scene 与 *_id/*_token/*_track；「激进清理」才会删。</div><div class="nsp-toolbar"><button class="nsp-btn nsp-btnTiny" type="button" data-action="copyUrlPreset" data-target="deny" data-tokens="utm_*,gclid,fbclid,msclkid,ttclid,dclid,twclid,gbraid,wbraid,s_kwcid">+ 清除营销/广告点击</button><button class="nsp-btn nsp-btnTiny" type="button" data-action="copyUrlPreset" data-target="deny" data-tokens="spm,spm_*,_ga,_gl,hmsr*,hmpl*,hmcu*,hmkw*,hmci*,_openstat,trkid">+ 清除统计埋点</button><button class="nsp-btn nsp-btnTiny" type="button" data-action="copyUrlPreset" data-target="allow" data-tokens="id,page,p,q,url,file,v,vid,category_id">+ 保护常见参数</button></div></div><div class="nsp-muted" style="margin-top:10px;font-weight:600;">自定义 URL 规则（allow / deny）</div><div class="nsp-muted">allow=强制保留（优先级最高）；deny=额外移除。支持精确名、前缀*、*后缀、/正则/flags。默认不删通用参数/宽泛后缀，只有开启「激进清理」才删。</div>` +
-                                renderParamTagEditorV2('urlCleanAllowParams', 'URL 净化 allowlist（保留参数，标签添加）', '命中这些参数名时强制保留（优先级最高）；支持通配符 *（如 utm_*）或 /正则/。输入后回车/逗号或点添加即可。', '例如 utm_* 或 utm_source') +
-                                renderParamTagEditorV2('urlCleanDenyParams', 'URL 净化 denylist（额外移除参数，标签添加）', '在内置追踪参数清单基础上额外移除这些参数名；支持通配符 * 或 /正则/。同时命中 allow 与 deny 时 allow 优先。输入后回车/逗号或点添加即可。', '例如 utm_* 或 gclid') + renderTextareaFieldV2('urlCleanSkipHosts', '不净化站点（一行一个）', '命中这些站点时，复制/快捷键/菜单/悬浮提示不做追踪参数净化（中文解码仍按复制模式执行）；支持 *.example.com。', 'example.com', '<button class="nsp-btn nsp-btnTiny" type="button" data-action="addCurrentUrlCleanSkip">＋ 加入当前域名</button><button class="nsp-btn nsp-btnTiny" type="button" data-action="removeCurrentUrlCleanSkip">移除当前域名</button><button class="nsp-btn nsp-btnTiny" type="button" data-action="clearUrlCleanSkip">清空</button>') + '</details>';
+                            return renderRowFromSchemaV2('copyUrlEnabled') + renderRowFromSchemaV2('copyCurrentUrlHotkey') + `<details class="nsp-details"${current.copyCurrentUrlHotkey === 'custom' ? ' open' : ''}><summary>自定义快捷键录制（选择「自定义」时使用）</summary><div class="nsp-field" data-row-key="copyCurrentUrlHotkeyCustom"><div class="nsp-fieldLabel">自定义快捷键（选择「自定义」时生效）</div><div class="nsp-fieldDesc">例如 Alt+Shift+U / Ctrl+Alt+U，需包含 Ctrl/Alt/Shift/Win 至少一个；浏览器地址栏聚焦时无法触发。</div><input class="nsp-input" style="width:100%;margin-top:8px;" type="text" data-field="copyCurrentUrlHotkeyCustom" value="${escapeText(current.copyCurrentUrlHotkeyCustom || '')}" placeholder="例如 Alt+Shift+U" readonly><button class="nsp-btn nsp-btnTiny" type="button" data-action="hotkeyRecord">录制快捷键</button><button class="nsp-btn nsp-btnTiny" type="button" data-action="hotkeyClear">清除</button><button class="nsp-btn nsp-btnTiny" type="button" data-action="hotkeyDefault">恢复默认</button><span class="nsp-muted" data-role="hotkeyRecordState"></span><div class="nsp-muted" style="margin-top:6px;">当前生效快捷键：<b>${escapeText(getCopyCurrentUrlHotkeyDisplay(current.copyCurrentUrlHotkey, current.copyCurrentUrlHotkeyCustom))}</b></div></div></details>` + renderRowFromSchemaV2('urlCleanEnabled') + `<details class="nsp-details" open><summary>高级设置（复制模式 / 按钮 / 预览）</summary>` + renderRowFromSchemaV2('copyUrlMode') + renderRowFromSchemaV2('copyUrlFabEnabled') + renderRowFromSchemaV2('copyUrlFabPosition') + '<div class="nsp-panActionRow"><button class="nsp-btn nsp-btnTiny" type="button" data-action="copyFabResetPos">恢复复制按钮默认位置</button></div>' + renderToggleRow('urlCleanAggressive', '🧨', '激进清理（可能影响业务参数）', '默认关闭：仅清理明确追踪参数；开启后额外清理 from/source/channel/scene 等通用参数及部分业务标识后缀，可能误删业务参数（常见参数已内置保护）。') +
+                                `<div class="nsp-subCard"><div class="nsp-muted">当前页净化预览：</div><code data-role="copyUrlPreview" style="display:block;word-break:break-all;font-size:12px;">${escapeText(current.copyUrlMode === 'raw' ? String(location.href || '') : normalizeUrlForClipboard(current.copyUrlMode === 'decodeChinese' ? String(location.href || '') : cleanUrlTrackingParams(location.href, { aggressive: current.urlCleanAggressive, enabled: Boolean(current.urlCleanEnabled) && !isUrlCleanHostSkipped() }), true))}</code></div>` + '</details>';
                         case 'newtab':
                         return renderRowsV2('enableNewTabStrategy backgroundOpenNewTab') + renderTextareaFieldV2('newTabCompatHosts', '兼容站点（一行一个）', 'VIP解析/需要保持完全原始行为的站点：不修改 target、不拦截点击、不做重定向清洗/短链还原/自动跳转。', 'example.com', '<button class="nsp-btn nsp-btnTiny" type="button" data-action="addCurrentCompatHost">＋ 加入当前域名</button><button class="nsp-btn nsp-btnTiny" type="button" data-action="removeCurrentCompatHost">移除当前域名</button><button class="nsp-btn nsp-btnTiny" type="button" data-action="clearCompatHosts">清空</button>') + renderTextareaFieldV2('newTabStayHosts', '禁止跳转站点（不新标签打开）', '命中域名不强制新标签打开、不设置 target；保持当前页/原站点打开方式，重定向清洗与中转页自动跳转仍按设置正常执行。', 'example.com', '<button class="nsp-btn nsp-btnTiny" type="button" data-action="addCurrentStayHost">＋ 加入当前域名</button><button class="nsp-btn nsp-btnTiny" type="button" data-action="removeCurrentStayHost">移除当前域名</button><button class="nsp-btn nsp-btnTiny" type="button" data-action="clearStayHosts">清空</button>') + `<div class="nsp-subCard"><div class="nsp-muted">普通站点：普通 http/https 链接统一新标签打开；#hash、非 http、download、显式 target=_self/_top/_parent/具名 target 以及 onclick 阻止跳转的链接保持当前页。兼容站点不干预；禁止跳转站点只取消新标签打开，重定向清洗与中转页自动跳转仍正常执行。</div></div>`;
                     case 'redirect':
@@ -5465,8 +5510,8 @@ renderDetailsV2('greasyfork-publish', '📝 GreasyFork 发布辅助', renderRows
                             return renderGroupRowsV2('appearance');
                         case 'text':
                             return renderGroupRowsV2('text') +
-                                renderTextareaFieldV2('textLinkifyIncludeHosts', '文本链接白名单（一行一个）', '仅在匹配这些站点时启用文本转链接；支持通配符与正则。', '留空表示所有站点均可使用', '<button class="nsp-btn nsp-btnTiny" type="button" data-action="addCurrentTextInclude">＋ 加入当前域名</button><button class="nsp-btn nsp-btnTiny" type="button" data-action="removeCurrentTextInclude">移除当前域名</button><button class="nsp-btn nsp-btnTiny" type="button" data-action="clearTextInclude">清空</button>') +
-                                renderTextareaFieldV2('textLinkifyExcludeHosts', '文本链接黑名单（一行一个）', '匹配这些站点时禁用文本转链接；白名单优先于黑名单。', '留空表示不额外排除', '<button class="nsp-btn nsp-btnTiny" type="button" data-action="addCurrentTextExclude">＋ 加入当前域名</button><button class="nsp-btn nsp-btnTiny" type="button" data-action="removeCurrentTextExclude">移除当前域名</button><button class="nsp-btn nsp-btnTiny" type="button" data-action="clearTextExclude">清空</button>');
+                                renderHostTagEditorV2('textLinkifyIncludeHosts', '文本链接白名单', '仅在匹配这些站点时启用文本转链接；支持通配符与正则；留空表示所有站点可用。', '未设置 · 所有站点可用', '输入域名/通配符/正则，回车添加', '<button class="nsp-btn nsp-btnTiny" type="button" data-action="addCurrentTextInclude">＋ 加入当前域名</button><button class="nsp-btn nsp-btnTiny" type="button" data-action="removeCurrentTextInclude">移除当前域名</button><button class="nsp-btn nsp-btnTiny" type="button" data-action="clearTextInclude">清空</button>') +
+                                renderHostTagEditorV2('textLinkifyExcludeHosts', '文本链接黑名单', '匹配这些站点时禁用文本转链接；白名单优先于黑名单；留空表示不额外排除。', '未设置 · 不额外排除站点', '输入域名/通配符/正则，回车添加', '<button class="nsp-btn nsp-btnTiny" type="button" data-action="addCurrentTextExclude">＋ 加入当前域名</button><button class="nsp-btn nsp-btnTiny" type="button" data-action="removeCurrentTextExclude">移除当前域名</button><button class="nsp-btn nsp-btnTiny" type="button" data-action="clearTextExclude">清空</button>');
                         case 'forum':
                             return renderGroupRowsV2('forum');
                         case 'runLog':
@@ -6515,15 +6560,17 @@ if (searchEmptyEl) searchEmptyEl.style.display = q && visibleCount === 0 ? '' : 
                         if (list.indexOf(value) >= 0) { showToastV2(msgExists + value, 'info'); return; }
                         list.push(value);
                         ta.value = hostListToTextarea(list);
+                        try { syncHostTagEditorV2(field); } catch (eSync) { DebugLogger.silentError('syncHostTagEditorV2', eSync); }
                         appendDraftAuditV2(draftAction, (msgField || noun) + '：' + value);
                         refreshAuditViewV2();
                         setDirtyV2(true);
                         showToastV2(msgAdd + value, 'info');
-                    }; const removeCurrentFromHostFieldV2 = (field, draftAction, noun, msgRemoved, msgNotIn) => { const ta = root.querySelector(`textarea[data-field="${field}"]`); if (!ta) return; const list = hostListParse(ta.value); const h0 = String(hostname || '').toLowerCase(); const next = list.filter((d) => String(d || '').toLowerCase() !== h0); if (next.length === list.length) { showToastV2(msgNotIn + hostname, 'info'); return; } ta.value = hostListToTextarea(next); appendDraftAuditV2(draftAction, (noun || '') + '：' + hostname); refreshAuditViewV2(); setDirtyV2(true); showToastV2(msgRemoved + hostname, 'info'); };
+                    }; const removeCurrentFromHostFieldV2 = (field, draftAction, noun, msgRemoved, msgNotIn) => { const ta = root.querySelector(`textarea[data-field="${field}"]`); if (!ta) return; const list = hostListParse(ta.value); const h0 = String(hostname || '').toLowerCase(); const next = list.filter((d) => String(d || '').toLowerCase() !== h0); if (next.length === list.length) { showToastV2(msgNotIn + hostname, 'info'); return; } ta.value = hostListToTextarea(next); try { syncHostTagEditorV2(field); } catch (eSync) { DebugLogger.silentError('syncHostTagEditorV2', eSync); } appendDraftAuditV2(draftAction, (noun || '') + '：' + hostname); refreshAuditViewV2(); setDirtyV2(true); showToastV2(msgRemoved + hostname, 'info'); };
                     const clearHostFieldV2 = (field, draftAction, draftDetail, toastText, toastType) => {
                         const ta = root.querySelector(`textarea[data-field="${field}"]`);
                         if (!ta || !String(ta.value || '').trim()) return;
                         ta.value = '';
+                        try { syncHostTagEditorV2(field); } catch (eSync) { DebugLogger.silentError('syncHostTagEditorV2', eSync); }
                         if (draftAction) appendDraftAuditV2(draftAction, draftDetail);
                         refreshAuditViewV2();
                         setDirtyV2(true);
@@ -6559,7 +6606,7 @@ if (searchEmptyEl) searchEmptyEl.style.display = q && visibleCount === 0 ? '' : 
                     };
                     const copyUrlToClipboardV2 = (url) => {
                         let u = String(url || '');
-                        try { u = cleanUrlTrackingParams(u, { allow: current.urlCleanAllowParams, deny: current.urlCleanDenyParams }); } catch (e) { DebugLogger.silentError('panelV2CopyUrlClean', e); }
+                        try { u = cleanUrlTrackingParams(u); } catch (e) { DebugLogger.silentError('panelV2CopyUrlClean', e); }
                         copyTextToClipboard(normalizeUrlForClipboard(u, true)).then((ok) => showToastV2(ok ? '已复制链接。' : '复制失败，请检查浏览器权限。', ok ? 'info' : 'error'));
                     };
                     const openUpdatePageV2 = () => {
@@ -6691,7 +6738,7 @@ if (searchEmptyEl) searchEmptyEl.style.display = q && visibleCount === 0 ? '' : 
                             const fv = (k) => { const n = root.querySelector(`[data-field="${k}"]`); return n ? (n.type === 'checkbox' ? n.checked : n.value) : current[k]; };
                             const mode = fv('copyUrlMode');
                             let u = String(location.href || '');
-                            if (mode !== 'raw' && mode !== 'decodeChinese') u = cleanUrlTrackingParams(u, { allow: fv('urlCleanAllowParams'), deny: fv('urlCleanDenyParams'), aggressive: Boolean(fv('urlCleanAggressive')), enabled: Boolean(fv('urlCleanEnabled')) && !isUrlCleanHostSkipped() });
+                            if (mode !== 'raw' && mode !== 'decodeChinese') u = cleanUrlTrackingParams(u, { aggressive: Boolean(fv('urlCleanAggressive')), enabled: Boolean(fv('urlCleanEnabled')) && !isUrlCleanHostSkipped() });
                             el.textContent = mode === 'raw' ? u : normalizeUrlForClipboard(u, true);
                         } catch (e) { el.textContent = String(location.href || ''); }
                     };
@@ -6719,6 +6766,8 @@ if (searchEmptyEl) searchEmptyEl.style.display = q && visibleCount === 0 ? '' : 
                         runLogCopy: () => { const list = RunLogger.list(runLogUiState); copyTextToClipboard(RunLogger.formatText(list)).then((ok) => showToastV2(ok ? '已复制当前筛选的运行日志。' : '复制失败，请检查浏览器权限。', ok ? 'info' : 'error')); },
                         runLogClear: () => { try { RunLogger.clear(); } catch (e) {} refreshRunLogUiV2(); showToastV2('已清空运行日志。', 'warn'); },
                         runLogMore: () => { runLogUiState.limit += 200; refreshRunLogUiV2(); },
+                        hostTagAdd: (actionEl) => { const k = String((actionEl && actionEl.getAttribute && actionEl.getAttribute('data-target')) || ''); if (k) addHostTagFromInputV2(k); },
+                        hostTagRemove: (actionEl) => { const k = String((actionEl && actionEl.getAttribute && actionEl.getAttribute('data-target')) || ''); const tok = String((actionEl && actionEl.getAttribute && actionEl.getAttribute('data-token')) || ''); if (!k || !tok) return; const ta = root.querySelector(`textarea[data-field="${k}"]`); if (!ta) return; writeHostTagTokensV2(k, hostListParse(ta.value).filter((x) => String(x) !== tok)); },
                         paramTagAdd: (actionEl) => { const k = String((actionEl && actionEl.getAttribute && actionEl.getAttribute('data-target')) || ''); if (k) addParamTagFromInputV2(k); },
                         paramTagClear: (actionEl) => { const k = String((actionEl && actionEl.getAttribute && actionEl.getAttribute('data-target')) || ''); if (k) writeParamTagTokensV2(k, []); },
                         paramTagRemove: (actionEl) => { const k = String((actionEl && actionEl.getAttribute && actionEl.getAttribute('data-target')) || ''); const tok = String((actionEl && actionEl.getAttribute && actionEl.getAttribute('data-token')) || ''); const ta = root.querySelector(`textarea[data-field="${k}"]`); if (k && ta) writeParamTagTokensV2(k, parseParamTagTokensV2(ta.value).filter((x) => x !== tok)); },
@@ -6985,6 +7034,7 @@ visitedCopyJson: () => {
                         if (!t || !t.getAttribute) return;
                         const df0 = String(t.getAttribute('data-field') || '');
                         if (df0 === 'urlCleanAllowParams' || df0 === 'urlCleanDenyParams') syncParamTagEditorV2(df0);
+                        if (df0 === 'textLinkifyIncludeHosts' || df0 === 'textLinkifyExcludeHosts') syncHostTagEditorV2(df0);
                         const lf = String(t.getAttribute('data-log-filter') || '');
                         if (lf) { if (lf === 'level') runLogUiState.level = String(t.value || ''); else if (lf === 'module') runLogUiState.module = String(t.value || ''); else if (lf === 'q') runLogUiState.q = String(t.value || ''); else if (lf === 'issue') runLogUiState.onlyIssue = Boolean(t.checked); runLogUiState.limit = 10; refreshRunLogUiV2(); return; }
                         if (/^(urlCleanEnabled|urlCleanAggressive|urlCleanAllowParams|urlCleanDenyParams|urlCleanSkipHosts|copyUrlMode)$/.test(String(t.getAttribute('data-field') || ''))) refreshCopyUrlPreview();
@@ -7019,6 +7069,8 @@ visitedCopyJson: () => {
                         }
                     }, { capture: true });
                     on(root, 'keydown', (e) => {
+                        const hk = e && e.target && e.target.getAttribute && e.target.getAttribute('data-host-input');
+                        if (hk && e.key === 'Enter') { e.preventDefault(); addHostTagFromInputV2(String(hk)); return; }
                         const pk = e && e.target && e.target.getAttribute && e.target.getAttribute('data-param-input');
                         if (pk && (e.key === 'Enter' || e.key === ',' || e.key === '，')) { e.preventDefault(); addParamTagFromInputV2(String(pk)); return; }
                         if (!e || e.key !== 'Tab') return;
@@ -8726,7 +8778,7 @@ try { DebugLogger.info('settingsPanelV2Open', { durationMs: Date.now() - __openN
                 const cur = s || settings, rawUrl = String(location.href || '');
                 if (cur.copyUrlMode === 'raw') return rawUrl;
                 let u = rawUrl;
-                if (cur.copyUrlMode !== 'decodeChinese') { try { u = cleanUrlTrackingParams(u, { allow: cur.urlCleanAllowParams, deny: cur.urlCleanDenyParams }); } catch (e) {} }
+                if (cur.copyUrlMode !== 'decodeChinese') { try { u = cleanUrlTrackingParams(u); } catch (e) {} }
                 return normalizeUrlForClipboard(u, true);
             }
             function stopCopyCurrentUrlButton() {
@@ -22007,7 +22059,7 @@ State.ghxiAutoLoginStop = () => { submitted = true; scope.release(); };
                         const provider = getPanCodeProviderInfoByHref(hrefAbs);
                         if (provider) {
                             const real = resolveRealHref(hrefAbs, a);
-                            if (real) return { kind: 'netdisk', badge: String(provider.provider || '网盘'), url: cleanUrlTrackingParams(real, { allow: settings.urlCleanAllowParams, deny: settings.urlCleanDenyParams }) };
+                            if (real) return { kind: 'netdisk', badge: String(provider.provider || '网盘'), url: cleanUrlTrackingParams(real) };
                         }
                     }
                     if (!textLinkEnabled && !netdiskEnabled) return null;
@@ -22023,7 +22075,7 @@ State.ghxiAutoLoginStop = () => { submitted = true; scope.release(); };
                         const shortBadge = getShortLinkBadge(realOut);
                         if (shortBadge) badge = { kind: 'textlink', badge: shortBadge };
                     }
-                    return { kind: badge.kind || 'textlink', badge: badge.badge || '链接', url: cleanUrlTrackingParams(realOut, { allow: settings.urlCleanAllowParams, deny: settings.urlCleanDenyParams }) };
+                    return { kind: badge.kind || 'textlink', badge: badge.badge || '链接', url: cleanUrlTrackingParams(realOut) };
                 };
 
                 const activateOn = (a) => {
