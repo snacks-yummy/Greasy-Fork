@@ -3,9 +3,9 @@
 // @namespace    https://github.com/snacks-yummy/Greasy-Fork
 // @supportURL   https://github.com/snacks-yummy/Greasy-Fork/issues
 // @homepageURL  https://github.com/snacks-yummy/Greasy-Fork
-// @version      1.13.158
+// @version      1.13.159
 // @author       零食怎么吃都不胖
-// @description  全站网页增强：新标签页打开/去重定向/短链还原/文本裸链转链接/网盘工具（提取码识别/有效性检测/助手面板）/已访问变色统计/自动展开/阅读增强（进度条/专注排版）/通用登录遮挡/通用复制解锁/百度搜索增强（净化/布局/AI）/CSDN增强/广告与弹窗清理/登录辅助/云盘下载防护（蓝奏云直链/P2P拦截）/悬浮提示/置顶置底/外观主题/设置面板与备份
+// @description  全站网页增强：新标签页打开/去重定向/短链还原/文本裸链转链接/网盘工具（提取码识别/有效性检测/助手面板）/已访问变色统计/自动展开/阅读增强（进度条/专注排版）/通用登录遮挡/通用复制解锁/百度搜索增强（净化/布局/AI）/CSDN增强/广告与弹窗清理/登录辅助/云盘下载防护（蓝奏云直链/P2P拦截）/悬浮提示/置顶置底/外观主题/设置面板与备份/运行日志中心（默认开启）/URL参数标签化
 // @note         引用与致谢（参考脚本与原作者清单，按项目《参考脚本与原作者索引》更新）：
 // @note         （1）新标签页打开（X.I.U）
 // @note         （2）返回顶部和底部-美化版（bzw1204）
@@ -42,7 +42,7 @@
 // @compatible   firefox 火狐需允许脚本在隐私/安全较严格页面运行
 // @compatible   opera
 // @compatible   safari
-// @icon         data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20viewBox%3D%270%200%20128%20128%27%3E%3Cdefs%3E%3ClinearGradient%20id%3D%27g%27%20x1%3D%270%27%20y1%3D%270%27%20x2%3D%271%27%20y2%3D%271%27%3E%3Cstop%20offset%3D%270%27%20stop-color%3D%27%237c3aed%27%2F%3E%3Cstop%20offset%3D%271%27%20stop-color%3D%27%2306b6d4%27%2F%3E%3C%2FlinearGradient%3E%3C%2Fdefs%3E%3Crect%20x%3D%278%27%20y%3D%278%27%20width%3D%27112%27%20height%3D%27112%27%20rx%3D%2728%27%20fill%3D%27url(%23g)%27%2F%3E%3Crect%20x%3D%2730%27%20y%3D%2754%27%20width%3D%2768%27%20height%3D%2744%27%20rx%3D%2714%27%20fill%3D%27%23ffffff%27%20opacity%3D%270.95%27%2F%3E%3Crect%20x%3D%2744%27%20y%3D%2738%27%20width%3D%2740%27%20height%3D%2722%27%20rx%3D%2711%27%20fill%3D%27%23ffffff%27%20opacity%3D%270.95%27%2F%3E%3Cpath%20d%3D%27M30%2070h68%27%20stroke%3D%27%230f172a%27%20stroke-width%3D%276%27%20opacity%3D%270.18%27%2F%3E%3Ccircle%20cx%3D%2754%27%20cy%3D%2782%27%20r%3D%275%27%20fill%3D%27%230f172a%27%20opacity%3D%270.22%27%2F%3E%3Ccircle%20cx%3D%2774%27%20cy%3D%2782%27%20r%3D%275%27%20fill%3D%27%230f172a%27%20opacity%3D%270.22%27%2F%3E%3C%2Fsvg%3E
+// @icon        data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%20128%20128'%3E%3Cdefs%3E%3ClinearGradient%20id='bg'%20x1='10'%20y1='8'%20x2='118'%20y2='120'%20gradientUnits='userSpaceOnUse'%3E%3Cstop%20offset='0'%20stop-color='%236d28d9'/%3E%3Cstop%20offset='.52'%20stop-color='%233b82f6'/%3E%3Cstop%20offset='1'%20stop-color='%2306b6d4'/%3E%3C/linearGradient%3E%3ClinearGradient%20id='plus'%20x1='52'%20y1='62'%20x2='84'%20y2='96'%20gradientUnits='userSpaceOnUse'%3E%3Cstop%20offset='0'%20stop-color='%237c3aed'/%3E%3Cstop%20offset='1'%20stop-color='%230891b2'/%3E%3C/linearGradient%3E%3ClinearGradient%20id='shine'%20x1='24'%20y1='28'%20x2='104'%20y2='104'%20gradientUnits='userSpaceOnUse'%3E%3Cstop%20offset='0'%20stop-color='%23ffffff'/%3E%3Cstop%20offset='1'%20stop-color='%23eef2ff'/%3E%3C/linearGradient%3E%3CclipPath%20id='win'%3E%3Crect%20x='24'%20y='27'%20width='80'%20height='77'%20rx='20'/%3E%3C/clipPath%3E%3C/defs%3E%3Crect%20x='8'%20y='8'%20width='112'%20height='112'%20rx='28'%20fill='url(%23bg)'/%3E%3Crect%20x='27'%20y='34'%20width='80'%20height='77'%20rx='20'%20fill='%230f172a'%20opacity='.16'/%3E%3Cg%20clip-path='url(%23win)'%3E%3Crect%20x='24'%20y='27'%20width='80'%20height='77'%20fill='url(%23shine)'/%3E%3Crect%20x='24'%20y='27'%20width='80'%20height='21'%20fill='%23e0e7ff'/%3E%3Ccircle%20cx='37'%20cy='37.5'%20r='3.2'%20fill='%238b5cf6'/%3E%3Ccircle%20cx='47'%20cy='37.5'%20r='3.2'%20fill='%2360a5fa'/%3E%3Ccircle%20cx='57'%20cy='37.5'%20r='3.2'%20fill='%2322d3ee'/%3E%3Cpath%20d='M24%2048.5h80'%20stroke='%23c7d2fe'%20stroke-width='2'/%3E%3Crect%20x='59'%20y='61'%20width='10'%20height='34'%20rx='5'%20fill='url(%23plus)'/%3E%3Crect%20x='47'%20y='73'%20width='34'%20height='10'%20rx='5'%20fill='url(%23plus)'/%3E%3C/g%3E%3Cpath%20d='M108%2011l2.5%207%207%202.5-7%202.5-2.5%207-2.5-7-7-2.5%207-2.5z'%20fill='%23ffffff'%20opacity='.96'/%3E%3C/svg%3E
 // @grant        GM_getValue
 // @grant        GM_listValues
 // @grant        GM_setValue
@@ -531,7 +531,6 @@
                 try { stopAutoUnfold(); } catch (e6) { DebugLogger.silentError('stopAutoUnfold', e6); }
                 try { stopLoginPopupBypass(); } catch (e7) { DebugLogger.silentError('stopLoginPopupBypass', e7); }
                 try { stopGlobalCopyUnlock(); } catch (e7a) { DebugLogger.silentError('stopGlobalCopyUnlock', e7a); }
-                try { stopOverlayCleaner(); } catch (e7b) { DebugLogger.silentError('stopOverlayCleaner', e7b); }
                 try { stopCsdnLoginJumpGuard(); } catch (e8) { DebugLogger.silentError('stopCsdnLoginJumpGuard', e8); }
                 try { stopCsdnStrongCopy(); } catch (e9) { DebugLogger.silentError('stopCsdnStrongCopy', e9); }
                 try { stopCsdnCleanPage(); } catch (e10) { DebugLogger.silentError('stopCsdnCleanPage', e10); }
@@ -800,13 +799,16 @@
                 loginPopupBypassAllowHosts: 'zhihu.com\ntieba.baidu.com\njuejin.cn\nbilibili.com\ncsdn.net',
                 globalCopyUnlockEnabled: false,
                 globalCopyUnlockAllowHosts: '',
-                // 旧「轻量遮罩/弹窗助手」设置键：该功能已移除，仅保留隐藏兼容键，运行逻辑不再读取。
+                // 旧「轻量遮罩/弹窗助手」设置键：该功能已移除，仅保留备份兼容，运行逻辑不再读取。
                 overlayCleanerEnabled: false,
                 overlayCleanerAllowHosts: '',
                 readingProgressEnabled: false,
                 readingFocusWidthEnabled: false,
                 readingFontSize: '100',
                 debugOverlay: false,
+                runLogEnabled: true,
+                runLogLevel: 'INFO',
+                runLogMax: 1000,
                 pinScrollEnabled: true,
                 enableNewTabStrategy: true,
                 newTabCompatHosts: '',
@@ -1001,6 +1003,7 @@
                     if (!t || !t.length) continue;
                     if (t[0] === 'toggle') rows.push(toggleRow(t[1], t[2], t[3], t[4]));
                     else if (t[0] === 'select') rows.push(selectRow(t[1], t[2], t[3], t[4], t[5]));
+                    else if (t[0] === 'number') rows.push(Object.assign({ type: 'number', key: t[1], label: t[2], desc: t[3] }, t[4] || {}));
                 }
                 return rows;
             }
@@ -1039,7 +1042,7 @@ const READING_GROUP = {
                     ['select', 'autoUnfoldMaxTicks', '自动展开持续时长', '控制最多执行轮数，到达后会自动停止（轮数 × 间隔）。', AUTO_UNFOLD_MAX_TICKS_OPTIONS, { icon: '⏳' }],
                     ['toggle', 'autoUnfoldAutoUpdateEnabled', '自动更新规则缓存', '启用后按设定周期自动检测并更新自动展开规则缓存（后台静默执行）。', { icon: '🔄' }],
                     ['select', 'autoUnfoldAutoUpdateInterval', '自动更新周期', '控制规则缓存自动检测更新的时间间隔。', AUTO_UNFOLD_AUTO_UPDATE_INTERVAL_OPTIONS, { icon: '⏰' }],
-                    ['toggle', 'loginPopupBypassEnabled', '隐藏登录弹窗遮挡（通用）', '尝试移除遮挡层、解除滚动锁，优先适配知乎；可能影响网站登录弹窗。', { icon: '🙈' }],
+                    ['toggle', 'loginPopupBypassEnabled', '隐藏登录弹窗遮挡（通用）', '仅对已适配站点生效：知乎、掘金、B站、CSDN、百度贴吧、百度；尝试移除遮挡层/解除滚动锁，未知站点不处理。', { icon: '🙈' }],
                     ['select', 'loginPopupBypassMode', '隐藏登录遮挡策略', '控制未适配站点的行为：可选择仅对已适配站点生效，避免误伤未知站点。', LOGIN_POPUP_BYPASS_MODE_OPTIONS, { icon: '🧭' }],
                     ['toggle', 'globalCopyUnlockEnabled', '通用复制解锁', '解除部分站点的选择/右键/复制限制（默认关闭；建议搭配白名单按需启用）。', { iconOn: '📋', iconOff: '🚫' }],
                     ['toggle', 'readingProgressEnabled', '阅读进度条', '在页面顶部显示细阅读进度条（仅顶层页面；默认关闭）。', { iconOn: '📊', iconOff: '📊' }],
@@ -1166,8 +1169,8 @@ const READING_GROUP = {
                 id: 'hover',
                 title: '💡 悬浮提示',
                 rows: rowsFromTuples([
-                    ['toggle', 'netdiskHoverRealUrlEnabled', '悬浮显示真实链接（仅网盘）', '与“悬浮显示完整 URL”共用同一机制，优先显示网盘真实链接，此功能独立运作，不受新标签页总开关影响。', { icon: '🧷' }],
-                    ['toggle', 'textLinkHoverFullUrlEnabled', '悬浮显示完整 URL', '与“悬浮显示真实链接（仅网盘）”共用同一机制，优先级更低；用于标题链接快速识别目标地址。此功能独立运作，不受新标签页总开关影响。', { icon: '🧷' }],
+                    ['toggle', 'netdiskHoverRealUrlEnabled', '悬浮显示真实链接（全站）', '全站链接悬浮显示真实目标地址：自动识别网盘直链、去除跟踪参数、解包常见中转链接并优先展示网盘真实链接；此功能独立运作，不受新标签页总开关影响。', { icon: '🧷' }],
+                    ['toggle', 'textLinkHoverFullUrlEnabled', '悬浮显示普通链接完整 URL', '与“悬浮显示真实链接（全站）”共用同一机制，作为普通链接的兜底显示；开启真实链接后多数场景已自动覆盖。此功能独立运作，不受新标签页总开关影响。', { icon: '🧷' }],
                 ]),
             };
             const PIN_GROUP = {
@@ -1225,6 +1228,9 @@ const READING_GROUP = {
                 id: 'debug',
                 title: '🐞 调试',
                 rows: rowsFromTuples([
+                    ['toggle', 'runLogEnabled', '运行日志（默认开启）', '记录模块启动/跳过/操作/异常，可在「运行日志」中直接查询；关闭后停止新记录。', { icon: '📝' }],
+                    ['select', 'runLogLevel', '运行日志等级', 'INFO 记录关键动作与异常；DEBUG 记录更详细操作；WARN/ERROR 只记录高等级。', DEBUG_LOG_LEVEL_OPTIONS, { icon: '📊' }],
+                    ['number', 'runLogMax', '运行日志容量', '运行日志保留条数（默认 1000，范围 100~3000）。', { icon: '📝', min: 100, max: 3000, step: 100 }],
                     ['toggle', 'debugOverlay', '诊断日志记录（兼容）', '开启后记录详细诊断日志，供「开发者调试」视图查看；旧版调试悬浮窗已移除。', { icon: '🐞' }],
                     ['select', 'debugLogLevel', '调试日志等级', '控制调试日志的最小级别。DEBUG 显示全部日志，INFO 显示关键信息，WARN/ERROR 仅显示告警或错误。', DEBUG_LOG_LEVEL_OPTIONS, { icon: '📊' }],
                     ['select', 'debugSyncInterval', '日志同步刷新间隔', '控制调试日志跨标签页同步的刷新频率。间隔越小越实时，但写入与通知频率也更高。', DEBUG_SYNC_INTERVAL_OPTIONS, { icon: '⏱' }],
@@ -1487,7 +1493,7 @@ let settingsPanelOpeningAt = 0;
             let settingsPanelLastOpenAt = 0;
             let smartRedirectAutoJumpDone = false;
             const SCRIPT_LABEL = '新标签页Pro·全站网页增强工具箱';
-const SCRIPT_VERSION = '1.13.158';
+const SCRIPT_VERSION = '1.13.159';
             const SCRIPT_INSTALL_URL = 'https://update.greasyfork.org/scripts/563215/%E6%96%B0%E6%A0%87%E7%AD%BE%E9%A1%B5Pro-%E5%85%A8%E7%AB%99%E7%BD%91%E9%A1%B5%E5%A2%9E%E5%BC%BA%E5%B7%A5%E5%85%B7%E7%AE%B1.user.js';
             const SCRIPT_INFO_URL = 'https://greasyfork.org/zh-CN/scripts/563215-%E6%96%B0%E6%A0%87%E7%AD%BE%E9%A1%B5pro-%E5%85%A8%E7%AB%99%E7%BD%91%E9%A1%B5%E5%A2%9E%E5%BC%BA%E5%B7%A5%E5%85%B7%E7%AE%B1';
             const SCRIPT_FEEDBACK_URL = 'https://github.com/snacks-yummy/Greasy-Fork/issues';
@@ -3418,6 +3424,16 @@ const SCRIPT_VERSION = '1.13.158';
                     setValue('newTabPolicyMigrationVersion', 2);
                 } catch (e) { DebugLogger.silentError('migrateNewTabPolicyConfigV1', e); }
             }
+            function migrateRunLogCapacityV1() {
+                try {
+                    if (getValue('runLogCapacityMigrationV1', false) === true) return false;
+                    const stored = getValue('runLogMax', null);
+                    let changed = false;
+                    if (stored != null && Number(stored) === 300) { setValue('runLogMax', 1000); changed = true; }
+                    setValue('runLogCapacityMigrationV1', true);
+                    return changed;
+                } catch (e) { DebugLogger.silentError('migrateRunLogCapacityV1', e); return false; }
+            }
             function runStartupMigrations(currentSettings) {
                 const s = currentSettings && typeof currentSettings === 'object' ? currentSettings : settings;
                 let last = '';
@@ -3425,6 +3441,7 @@ const SCRIPT_VERSION = '1.13.158';
                     last = '';
                 }
                 try { migrateNewTabPolicyConfigV1(); } catch (e) {}
+                try { if (migrateRunLogCapacityV1() && s) s.runLogMax = 1000; } catch (e) {}
                 const isFirstRunThisVersion = !last || last !== String(SCRIPT_VERSION);
                 if (!isFirstRunThisVersion) return;
                 try { setValue(LAST_RUN_VERSION_KEY, String(SCRIPT_VERSION)); } catch (e) { DebugLogger.silentError('setValue', e); }
@@ -3977,12 +3994,12 @@ const SCRIPT_VERSION = '1.13.158';
                         });
                         if (ctx && ctx.runtimeShouldActive === false && m.scope) { m.scope.release(); m.scope = null; }
                         return true;
-                    } catch (e) { DebugLogger.silentError('module:' + id, e); return false; }
+                    } catch (e) { DebugLogger.silentError('module:' + id, e); try { RunLogger.add('ERROR', String(id), 'apply', 'fail', { moduleId: String(id), reason: 'exception', message: String(e && e.message || e), detail: { name: e && e.name, message: e && e.message, stack: String(e && e.stack || '').slice(0, 500) } }); } catch (e2) {} return false; }
                 }
                 function stop(id) {
                     const m = get(id);
                     if (!m || typeof m.stop !== 'function') return false;
-                    try { m.stop(); } catch (e) { DebugLogger.silentError('moduleStop:' + id, e); }
+                    try { m.stop(); } catch (e) { DebugLogger.silentError('moduleStop:' + id, e); try { RunLogger.add('ERROR', String(id), 'stop', 'fail', { moduleId: String(id), reason: 'exception', message: String(e && e.message || e) }); } catch (e2) {} }
                     try { if (m.scope) m.scope.release(); } catch (e2) { DebugLogger.silentError('moduleScope:' + id, e2); }
                     m.scope = null;
                     return true;
@@ -4014,6 +4031,7 @@ const SCRIPT_VERSION = '1.13.158';
             try {
                 if (window.__npt_core && window.__npt_core.__debug) {
                     window.__npt_core.__debug.getModuleRegistry = () => ModuleRegistry;
+                    window.__npt_core.__debug.getRunLogger = () => RunLogger;
                     window.__npt_core.__debug.getServices = () => Services;
                     window.__npt_core.__debug.panValidityClassify = (providerKey, text, meta) => { try { return panValidityDebugClassify(providerKey, text, meta); } catch (e) { return null; } };
                     window.__npt_core.__debug.panValiditySign = (msRaw, keyStr) => { try { return panValiditySignTimestamp(msRaw, keyStr); } catch (e) { return ''; } };
@@ -4588,6 +4606,7 @@ if (isFullMenu) {
             ];
             const PANEL_V2_SECTIONS = [
                 { key: 'basic', title: '基础', icon: '🏠', group: 'common', desc: '全局行为、无感提示与已访问链接记录。' },
+                { key: 'appearance', title: '外观', icon: '🎨', group: 'common', desc: '全局外观：设置面板主题、布局密度与油猴菜单显示。' },
                 { key: 'copyUrl', title: '复制与链接', icon: '📋', group: 'common', desc: '复制链接功能、快捷键与 URL 净化规则。' },
                 { key: 'newtab', title: '新标签页', icon: '🌐', group: 'common', desc: '普通链接统一新标签、VIP解析兼容站点与禁止跳转站点。' },
                 { key: 'redirect', title: '跳转优化', icon: '🚀', group: 'common', desc: '智能去重定向、中转页跳转与短链还原。' },
@@ -4600,11 +4619,11 @@ if (isFullMenu) {
                 { key: 'cloudGuard', title: '云盘下载防护', icon: '☁️', group: 'sites', desc: '蓝奏云下载页直链提取与诱导拦截。' },
                 { key: 'loginAssist', title: '登录辅助', icon: '🔑', group: 'sites', desc: '自动勾选、记住登录与滑块验证辅助。' },
                 { key: 'pan', title: '网盘工具', icon: '☁️', group: 'sites', desc: '提取码识别、合并与自动填充；链接有效性检测、网盘助手面板、识别扫描与历史收藏。' },
-                { key: 'hover', title: '悬浮提示', icon: '💡', group: 'sites', desc: '悬浮显示网盘真实链接与完整 URL。' },
+                { key: 'hover', title: '悬浮提示', icon: '💡', group: 'sites', desc: '全站链接悬浮显示真实目标地址、网盘直链与完整 URL，智能防抖不闪烁。' },
                 { key: 'pin', title: '置顶 / 置底', icon: '📌', group: 'sites', desc: '页面快速回到顶部/底部的浮动按钮。' },
-                { key: 'appearance', title: '外观', icon: '🎨', group: 'system', desc: '设置面板主题、布局密度与油猴菜单显示。' },
                 { key: 'backup', title: '设置与数据备份', icon: '🗂️', group: 'system', desc: '导入导出配置、附带数据与配置操作日志。' },
                 { key: 'blacklist', title: '黑名单与站点管理', icon: '🛡️', group: 'system', desc: '全局黑名单与本脚本禁用域名。' },
+                { key: 'runLog', title: '运行日志', icon: '📝', group: 'system', desc: '默认记录模块启动、操作、跳过原因与异常；可筛选、复制、清空。' },
                 { key: 'debug', title: '调试', icon: '🐞', group: 'system', desc: '调试悬浮窗、日志等级、同步间隔与容量。' },
             ];
             const PANEL_V2_HOST_LIST_KEYS = new Set([
@@ -4615,7 +4634,6 @@ if (isFullMenu) {
                 'newTabCompatHosts',
                 'textLinkifyIncludeHosts',
                 'textLinkifyExcludeHosts',
-                'loginPopupBypassAllowHosts',
                 'globalCopyUnlockAllowHosts',
             ]);
             // 设置面板统一 SVG 线性图标（替换旧 emoji 图标；全部使用 currentColor 跟随主题）
@@ -4906,6 +4924,7 @@ diamond: 'blue',
                 .nsp-btnDanger:hover { border-color: var(--danger); }
                 .nsp-subCard { margin-top: 14px; padding: 14px 16px; background: var(--surface-2); border: 1px solid var(--border); border-radius: 14px; }
                 .nsp-subHead { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 10px; }
+                .nsp-subHead:last-child { margin-bottom: 0; }
                 .nsp-subTitle { font-size: 13.5px; font-weight: 750; display: flex; align-items: center; gap: 6px; }
                 .nsp-subDesc { font-size: 11.5px; color: var(--muted); margin-top: 4px; line-height: 1.5; }
                 .nsp-search.nsp-searchSm { width: 210px; max-width: 100%; margin-left: 0; padding: 6px 9px; border-radius: 9px; }
@@ -4956,16 +4975,21 @@ diamond: 'blue',
                 .nsp-card { padding: 12px 14px; }
                 .nsp-card > :not(.nsp-row), .nsp-detailsBody > :not(.nsp-row) { grid-column: 1 / -1; }
                 .nsp-detailsBody { padding: 12px 14px; }
-                .nsp-card > .nsp-row, .nsp-detailsBody > .nsp-row { border: 1px solid var(--border); border-radius: 12px; padding: 12px 14px; gap: 12px; background: var(--surface-2); min-width: 0; }
+                .nsp-card > .nsp-row, .nsp-detailsBody > .nsp-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "label ctl" "desc desc"; align-items: start; align-content: center; column-gap: 12px; row-gap: 0; border: 1px solid var(--border); border-radius: 12px; padding: 12px 14px; background: var(--surface-2); min-width: 0; }
                 .nsp-detailsBody > .nsp-row { background: var(--surface); }
+                .nsp-card > .nsp-row[data-row-key="enableNewTabStrategy"], .nsp-card > .nsp-row[data-row-key="backgroundOpenNewTab"] { grid-column: 1 / -1; }
                 .nsp-rowMain { flex: 1 1 auto; min-width: 0; }
+                .nsp-card > .nsp-row > .nsp-rowMain, .nsp-detailsBody > .nsp-row > .nsp-rowMain, .nsp-panScope > .nsp-row > .nsp-rowMain { display: contents; }
+                .nsp-card > .nsp-row > .nsp-rowMain > .nsp-rowLabel, .nsp-detailsBody > .nsp-row > .nsp-rowMain > .nsp-rowLabel, .nsp-panScope > .nsp-row > .nsp-rowMain > .nsp-rowLabel { grid-area: label; align-self: center; min-width: 0; }
+                .nsp-card > .nsp-row > .nsp-rowMain > .nsp-rowDesc, .nsp-detailsBody > .nsp-row > .nsp-rowMain > .nsp-rowDesc, .nsp-panScope > .nsp-row > .nsp-rowMain > .nsp-rowDesc { grid-area: desc; margin-top: 4px; }
+                .nsp-card > .nsp-row > .nsp-rowCtl, .nsp-detailsBody > .nsp-row > .nsp-rowCtl, .nsp-panScope > .nsp-row > .nsp-rowCtl { grid-area: ctl; align-self: center; justify-self: end; min-width: 0; }
                 .nsp-backdrop[data-density="compact"] .nsp-card > .nsp-row, .nsp-backdrop[data-density="compact"] .nsp-detailsBody > .nsp-row { padding: 9px 12px; }
                 .nsp-backdrop[data-density="compact"] .nsp-card, .nsp-backdrop[data-density="compact"] .nsp-detailsBody { row-gap: 8px; }
                 @media (max-width: 760px) { .nsp-card, .nsp-detailsBody { grid-template-columns: 1fr; } }
                 @media (max-width: 760px) { .nsp-panScope { grid-template-columns: 1fr; } }
                 .nsp-panScope { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 14px; row-gap: 10px; align-items: stretch; }
                 .nsp-panScope > :not(.nsp-row) { grid-column: 1 / -1; }
-                .nsp-panScope > .nsp-row { border: 1px solid var(--border); border-radius: 12px; padding: 12px 14px; gap: 12px; background: var(--surface-2); min-width: 0; }
+                .nsp-panScope > .nsp-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "label ctl" "desc desc"; align-items: start; align-content: center; column-gap: 12px; row-gap: 0; border: 1px solid var(--border); border-radius: 12px; padding: 12px 14px; background: var(--surface-2); min-width: 0; }
                 .nsp-panScope > .nsp-panWide { grid-column: 1 / -1; }
                 .nsp-panHero { display: flex; align-items: flex-start; gap: 14px; padding: 14px 16px; border: 1px solid var(--primary-border); border-radius: 14px; background: linear-gradient(120deg, var(--primary-soft), var(--panel) 62%); }
                 .nsp-panHeroMain { flex: 1; min-width: 0; }
@@ -5185,6 +5209,46 @@ settingsPanelOpeningAt = Date.now();
                     const value = renderTextareaValue(key);
                     return `<div class="nsp-field" data-row-key="${escapeText(key)}"><div class="nsp-fieldLabel">${escapeText(label)}</div><div class="nsp-fieldDesc">${escapeText(desc)}</div><textarea class="nsp-textarea" data-field="${escapeText(key)}" spellcheck="false" placeholder="${escapeText(placeholder || '')}">${escapeText(value)}</textarea>${afterHtml ? `<div class="nsp-toolbar">${afterHtml}</div>` : ''}</div>`;
                 };
+                const setPanelHtmlV2 = (el, html) => { if (el) el.innerHTML = String(html == null ? '' : html); };
+                const parseParamTagTokensV2 = (raw) => {
+                    const out = [], seen = new Set();
+                    String(raw == null ? '' : raw).split(/[\n\r,，]+/g).map((x) => x.trim()).filter(Boolean).forEach((x) => { if (!seen.has(x)) { seen.add(x); out.push(x); } });
+                    return out;
+                };
+                const paramTagChipHtmlV2 = (key, token) => `<span class="nsp-paramTag" style="display:inline-flex;align-items:center;gap:4px;padding:3px 6px;border:1px solid var(--border);border-radius:8px;background:var(--surface);font-size:11.5px;max-width:100%;"><span style="word-break:break-all;">${escapeText(token)}</span><button type="button" data-action="paramTagRemove" data-target="${escapeText(key)}" data-token="${escapeText(token)}" aria-label="移除 ${escapeText(token)}" style="border:0;background:transparent;color:var(--muted);cursor:pointer;padding:0 2px;font-size:13px;line-height:1;">×</button></span>`;
+                const renderParamTagEditorV2 = (key, label, desc, placeholder) => {
+                    const raw = renderTextareaValue(key);
+                    const tokens = parseParamTagTokensV2(raw);
+                    const chips = tokens.length ? tokens.map((t) => paramTagChipHtmlV2(key, t)).join('') : '<span class="nsp-muted">暂无参数，输入后回车或点添加。</span>';
+                    return `<div class="nsp-field" data-row-key="${escapeText(key)}"><div class="nsp-fieldLabel">${escapeText(label)}</div><div class="nsp-fieldDesc">${escapeText(desc)}</div><div class="nsp-paramTags" data-param-tags="${escapeText(key)}" style="display:flex;flex-wrap:wrap;gap:6px;min-height:34px;padding:8px;border:1px solid var(--border);border-radius:10px;background:var(--surface-2);align-items:center;">${chips}</div><div class="nsp-toolbar" style="gap:6px;flex-wrap:wrap;margin-top:8px;"><input class="nsp-input" data-param-input="${escapeText(key)}" placeholder="${escapeText(placeholder || '输入参数名，回车或逗号添加')}" style="flex:1;min-width:170px;"><button class="nsp-btn nsp-btnTiny" type="button" data-action="paramTagAdd" data-target="${escapeText(key)}">添加</button><button class="nsp-btn nsp-btnTiny" type="button" data-action="paramTagClear" data-target="${escapeText(key)}">清空</button></div><textarea data-field="${escapeText(key)}" spellcheck="false" hidden aria-hidden="true" style="display:none;">${escapeText(raw)}</textarea></div>`;
+                };
+                const syncParamTagEditorV2 = (key) => {
+                    try {
+                        const box = root.querySelector(`[data-param-tags="${key}"]`);
+                        if (!box) return;
+                        const ta = root.querySelector(`textarea[data-field="${key}"]`);
+                        const tokens = parseParamTagTokensV2(ta ? ta.value : '');
+                        setPanelHtmlV2(box, tokens.length ? tokens.map((t) => paramTagChipHtmlV2(key, t)).join('') : '<span class="nsp-muted">暂无参数，输入后回车或点添加。</span>');
+                    } catch (e) { DebugLogger.silentError('syncParamTagEditorV2', e); }
+                };
+                const writeParamTagTokensV2 = (key, tokens) => {
+                    const ta = root.querySelector(`textarea[data-field="${key}"]`);
+                    if (!ta) return;
+                    ta.value = parseParamTagTokensV2((tokens || []).join('\n')).join('\n');
+                    syncParamTagEditorV2(key);
+                    ta.dispatchEvent(new Event('input', { bubbles: true }));
+                };
+                const addParamTagFromInputV2 = (key) => {
+                    const inp = root.querySelector(`input[data-param-input="${key}"]`);
+                    if (!inp || !key) return;
+                    const add = parseParamTagTokensV2(inp.value);
+                    if (!add.length) return;
+                    const ta = root.querySelector(`textarea[data-field="${key}"]`);
+                    const merged = parseParamTagTokensV2((ta ? ta.value : '') + '\n' + add.join('\n'));
+                    writeParamTagTokensV2(key, merged);
+                    inp.value = '';
+                    try { inp.focus(); } catch (e) {}
+                };
                 const renderDetailsV2 = (submenu, summaryHtml, bodyHtml, open) =>
                     `<details class="nsp-details" data-submenu="${escapeText(submenu)}"${open ? ' open' : ''}><summary>${panelIconsInHtmlV2(summaryHtml)}</summary><div class="nsp-detailsBody">${bodyHtml}</div></details>`;
                 const renderPlaceholderV2 = (html) => `<div class="nsp-placeholder">${html}</div>`;
@@ -5270,6 +5334,66 @@ settingsPanelOpeningAt = Date.now();
                         if (autoBadge) { const autoOn = on && val('panCodeAutoValidityCheckEnabled'); autoBadge.textContent = '自动检测：' + (autoOn ? '已开启' : '已关闭'); autoBadge.classList.toggle('nsp-panBadgeGreen', autoOn); autoBadge.classList.toggle('nsp-panBadgeMuted', !autoOn); }
                     } catch (e) {}
                 };
+                const runLogUiState = { level: '', module: '', q: '', onlyIssue: false, limit: 100 };
+                const runLogRowHtmlV2 = (e) => {
+                    const lvl = String(e.level || 'INFO');
+                    const levelText = RunLogger.levelLabel(lvl);
+                    const modText = RunLogger.moduleLabel(e.moduleName || e.moduleId || '系统');
+                    const actionText = RunLogger.actionLabel(e.action || '');
+                    const resultText = RunLogger.resultLabel(e.result || '');
+                    const reasonText = RunLogger.reasonLabel(e.reason || '');
+                    const badgeBg = lvl === 'ERROR' ? 'rgba(220,38,38,.14)' : (lvl === 'WARN' ? 'rgba(180,83,9,.14)' : 'var(--primary-soft)');
+                    const badgeFg = lvl === 'ERROR' ? '#dc2626' : (lvl === 'WARN' ? '#b45309' : 'var(--primary)');
+                    let detailHtml = '';
+                    if (e.detail != null) {
+                        let dj = '';
+                        try { dj = JSON.stringify(e.detail); } catch (e2) { dj = '[unserializable]'; }
+                        if (dj && dj !== 'null') detailHtml = `<details style="margin-top:4px;"><summary style="cursor:pointer;color:var(--muted);font-size:11px;">技术详情</summary><pre style="white-space:pre-wrap;word-break:break-word;font-size:11px;margin:4px 0 0;">${escapeText(dj)}</pre></details>`;
+                    }
+                    return `<div class="nsp-logRow" data-log-id="${escapeText(e.id || '')}" style="border:1px solid var(--border);border-radius:10px;padding:8px 10px;background:var(--surface);margin:0;min-width:0;"><div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:11.5px;"><span class="nsp-badge" style="background:${badgeBg};color:${badgeFg};">${escapeText(levelText)}</span><strong>${escapeText(modText)}</strong><span>${escapeText(actionText)}</span><span style="color:var(--muted);">${escapeText(resultText)}${reasonText ? ' · ' + escapeText(reasonText) : ''}</span><span style="margin-left:auto;color:var(--muted);">${escapeText(e.ts || '')}</span></div>${e.message ? `<div style="font-size:12px;margin-top:4px;word-break:break-word;">${escapeText(e.message)}</div>` : ''}${detailHtml}</div>`;
+                };
+                const runLogListViewV2 = () => {
+                    const all = RunLogger.list(runLogUiState);
+                    const shown = all.slice(Math.max(0, all.length - runLogUiState.limit)).reverse();
+                    const errs = all.filter((x) => x.level === 'ERROR').length;
+                    const warns = all.filter((x) => x.level === 'WARN').length;
+                    return { all, shown, stats: `共 ${all.length} 条（显示 ${shown.length} 条） · 错误 ${errs} · 警告 ${warns} · 容量上限 ${RunLogger.maxSize()}` };
+                };
+                const refreshRunLogUiV2 = () => {
+                    try {
+                        if (!root || !root.host || !root.host.isConnected) return;
+                        const listEl = root.querySelector('[data-role="runLogList"]');
+                        if (!listEl) return;
+                        const view = runLogListViewV2();
+                        setPanelHtmlV2(listEl, view.shown.length ? view.shown.map(runLogRowHtmlV2).join('') : '<div class="nsp-muted" style="padding:10px 0;">暂无运行日志。</div>');
+                        const countEl = root.querySelector('[data-role="runLogCount"]');
+                        if (countEl) countEl.textContent = view.stats;
+                        const moreBtn = root.querySelector('[data-role="runLogMoreBtn"]');
+                        if (moreBtn) { if (view.all.length > view.shown.length) { moreBtn.removeAttribute('hidden'); moreBtn.style.display = ''; moreBtn.textContent = `加载更多（剩余 ${view.all.length - view.shown.length} 条）`; } else { moreBtn.setAttribute('hidden', ''); moreBtn.style.display = 'none'; } }
+                    } catch (e) { DebugLogger.silentError('runLogUiRefresh', e); }
+                };
+                const scheduleRunLogUiRefreshV2 = () => {
+                    if (runLogUiState.timer) return;
+                    runLogUiState.timer = setTimeout(() => { runLogUiState.timer = 0; refreshRunLogUiV2(); }, 250);
+                };
+                try { window.__npt_runLogRefresh = scheduleRunLogUiRefreshV2; } catch (e) {}
+                const renderRunLogSectionV2 = () => {
+                    try { RunLogger.restore(); } catch (e0) {}
+                    const view = runLogListViewV2();
+                    const mods = RunLogger.modules();
+                    const opt = (v, label, cur) => `<option value="${escapeText(v)}"${String(cur || '') === String(v) ? ' selected' : ''}>${escapeText(label)}</option>`;
+                    return `<div class="nsp-field" data-runlog-root data-row-key="runLog"><div class="nsp-fieldLabel">运行日志</div><div class="nsp-fieldDesc">默认开启，记录全部模块的启动、跳过、操作与异常；仅保留最近容量条数，不记录完整 URL query 与敏感字段，可在「调试」中调整开关、等级与容量。</div>
+                        <div class="nsp-toolbar" style="flex-wrap:wrap;gap:6px;margin-bottom:8px;">
+                            <select class="nsp-select" data-log-filter="level" style="min-width:96px;">${opt('', '全部级别', runLogUiState.level)}${opt('DEBUG', '调试', runLogUiState.level)}${opt('INFO', '信息', runLogUiState.level)}${opt('WARN', '警告', runLogUiState.level)}${opt('ERROR', '错误', runLogUiState.level)}</select>
+                            <select class="nsp-select" data-log-filter="module" style="min-width:130px;">${opt('', '全部模块', runLogUiState.module)}${mods.map((m) => opt(m, m, runLogUiState.module)).join('')}</select>
+                            <input class="nsp-input" data-log-filter="q" value="${escapeText(runLogUiState.q)}" placeholder="搜索模块/动作/消息" style="flex:1;min-width:150px;">
+                            <label style="display:inline-flex;align-items:center;gap:4px;font-size:11.5px;"><input type="checkbox" data-log-filter="issue"${runLogUiState.onlyIssue ? ' checked' : ''}>仅异常/未生效</label>
+                        </div>
+                        <div class="nsp-toolbar" style="gap:6px;flex-wrap:wrap;"><span class="nsp-muted" data-role="runLogCount">${escapeText(view.stats)}</span><span style="flex:1;"></span><button class="nsp-btn nsp-btnTiny" type="button" data-action="runLogRefresh">刷新</button><button class="nsp-btn nsp-btnTiny" type="button" data-action="runLogCopy">复制筛选结果</button><button class="nsp-btn nsp-btnTiny" type="button" data-action="runLogClear">清空</button></div>
+                        <div data-role="runLogList" style="display:grid;gap:6px;margin-top:8px;max-height:460px;overflow:auto;">${view.shown.length ? view.shown.map(runLogRowHtmlV2).join('') : '<div class="nsp-muted" style="padding:10px 0;">暂无运行日志。</div>'}</div>
+                        <div class="nsp-toolbar" style="margin-top:8px;"><button class="nsp-btn nsp-btnTiny" type="button" data-action="runLogMore" data-role="runLogMoreBtn"${view.all.length > view.shown.length ? '' : ' hidden'} style="${view.all.length > view.shown.length ? '' : 'display:none;'}">加载更多（剩余 ${Math.max(0, view.all.length - view.shown.length)} 条）</button></div>
+                    </div>`;
+                };
                 const renderSectionBodyV2 = (key) => {
                     switch (key) {
                         case 'basic':
@@ -5277,8 +5401,8 @@ settingsPanelOpeningAt = Date.now();
                         case 'copyUrl':
                             return renderRowFromSchemaV2('copyUrlEnabled') + renderRowFromSchemaV2('copyCurrentUrlHotkey') + `<details class="nsp-details"${current.copyCurrentUrlHotkey === 'custom' ? ' open' : ''}><summary>自定义快捷键录制（选择「自定义」时使用）</summary><div class="nsp-field" data-row-key="copyCurrentUrlHotkeyCustom"><div class="nsp-fieldLabel">自定义快捷键（选择「自定义」时生效）</div><div class="nsp-fieldDesc">例如 Alt+Shift+U / Ctrl+Alt+U，需包含 Ctrl/Alt/Shift/Win 至少一个；浏览器地址栏聚焦时无法触发。</div><input class="nsp-input" style="width:100%;margin-top:8px;" type="text" data-field="copyCurrentUrlHotkeyCustom" value="${escapeText(current.copyCurrentUrlHotkeyCustom || '')}" placeholder="例如 Alt+Shift+U" readonly><button class="nsp-btn nsp-btnTiny" type="button" data-action="hotkeyRecord">录制快捷键</button><button class="nsp-btn nsp-btnTiny" type="button" data-action="hotkeyClear">清除</button><button class="nsp-btn nsp-btnTiny" type="button" data-action="hotkeyDefault">恢复默认</button><span class="nsp-muted" data-role="hotkeyRecordState"></span><div class="nsp-muted" style="margin-top:6px;">当前生效快捷键：<b>${escapeText(getCopyCurrentUrlHotkeyDisplay(current.copyCurrentUrlHotkey, current.copyCurrentUrlHotkeyCustom))}</b></div></div></details>` + renderRowFromSchemaV2('urlCleanEnabled') + `<details class="nsp-details" open><summary>高级设置（复制模式 / 按钮 / URL 规则 / 预览）</summary>` + renderRowFromSchemaV2('copyUrlMode') + renderRowFromSchemaV2('copyUrlFabEnabled') + renderRowFromSchemaV2('copyUrlFabPosition') + '<div class="nsp-panActionRow"><button class="nsp-btn nsp-btnTiny" type="button" data-action="copyFabResetPos">恢复复制按钮默认位置</button></div>' + renderToggleRow('urlCleanAggressive', '🧨', '激进清理（可能影响业务参数）', '默认关闭：只清理明确追踪参数（utm_*/gclid/spm/share_source 等）。开启后额外清理通用参数 from/source/src/ref/referer/share/track/channel/scene/business_id 及 *_id/*_token/*_track 后缀（可能误删业务参数，请谨慎）。') +
                                 `<div class="nsp-subCard"><div class="nsp-muted">当前页净化预览：</div><code data-role="copyUrlPreview" style="display:block;word-break:break-all;font-size:12px;">${escapeText(current.copyUrlMode === 'raw' ? String(location.href || '') : normalizeUrlForClipboard(current.copyUrlMode === 'decodeChinese' ? String(location.href || '') : cleanUrlTrackingParams(location.href, { allow: current.urlCleanAllowParams, deny: current.urlCleanDenyParams, aggressive: current.urlCleanAggressive, enabled: Boolean(current.urlCleanEnabled) && !isUrlCleanHostSkipped() }), true))}</code></div><div class="nsp-subCard"><div class="nsp-muted"><b>内置清理类别（默认）：</b>营销 UTM（utm_*）；广告点击（gclid/fbclid/msclkid/ttclid/dclid/twclid/gbraid/wbraid/s_kwcid）；统计埋点（spm/spm_*/_ga/_gl/hmsr*/hmpl*/hmcu*/hmkw*/hmci*/_openstat/trkid）；平台/系列（mc_cid/mc_eid/mkt_tok/oly_*/li_fat_id/sc_cid/campaignid/adgroupid/creativeid/adid）；分享（share_source/share_id/share_token/from_source/vd_source）。默认保留 from/source/ref/share/track/channel/scene 与 *_id/*_token/*_track；「激进清理」才会删。</div><div class="nsp-toolbar"><button class="nsp-btn nsp-btnTiny" type="button" data-action="copyUrlPreset" data-target="deny" data-tokens="utm_*,gclid,fbclid,msclkid,ttclid,dclid,twclid,gbraid,wbraid,s_kwcid">+ 清除营销/广告点击</button><button class="nsp-btn nsp-btnTiny" type="button" data-action="copyUrlPreset" data-target="deny" data-tokens="spm,spm_*,_ga,_gl,hmsr*,hmpl*,hmcu*,hmkw*,hmci*,_openstat,trkid">+ 清除统计埋点</button><button class="nsp-btn nsp-btnTiny" type="button" data-action="copyUrlPreset" data-target="allow" data-tokens="id,page,p,q,url,file,v,vid,category_id">+ 保护常见参数</button></div></div><div class="nsp-muted" style="margin-top:10px;font-weight:600;">自定义 URL 规则（allow / deny）</div><div class="nsp-muted">allow=强制保留（优先级最高）；deny=额外移除。支持精确名、前缀*、*后缀、/正则/flags。默认不删通用参数/宽泛后缀，只有开启「激进清理」才删。</div>` +
-                                renderTextareaFieldV2('urlCleanAllowParams', 'URL 净化 allowlist（保留参数，一行一个）', '命中这些参数名时强制保留（优先级最高）；支持通配符 *（如 utm_*）或 /正则/。', '留空表示不额外保留') +
-                                renderTextareaFieldV2('urlCleanDenyParams', 'URL 净化 denylist（额外移除参数，一行一个）', '在内置追踪参数清单基础上额外移除这些参数名；支持通配符 * 或 /正则/。同时命中 allow 与 deny 时 allow 优先。', '留空表示仅使用内置 denylist') + renderTextareaFieldV2('urlCleanSkipHosts', '不净化站点（一行一个）', '命中这些站点时，复制/快捷键/菜单/悬浮提示不做追踪参数净化（中文解码仍按复制模式执行）；支持 *.example.com。', 'example.com', '<button class="nsp-btn nsp-btnTiny" type="button" data-action="addCurrentUrlCleanSkip">＋ 加入当前域名</button><button class="nsp-btn nsp-btnTiny" type="button" data-action="removeCurrentUrlCleanSkip">移除当前域名</button><button class="nsp-btn nsp-btnTiny" type="button" data-action="clearUrlCleanSkip">清空</button>') + '</details>';
+                                renderParamTagEditorV2('urlCleanAllowParams', 'URL 净化 allowlist（保留参数，标签添加）', '命中这些参数名时强制保留（优先级最高）；支持通配符 *（如 utm_*）或 /正则/。输入后回车/逗号或点添加即可。', '例如 utm_* 或 utm_source') +
+                                renderParamTagEditorV2('urlCleanDenyParams', 'URL 净化 denylist（额外移除参数，标签添加）', '在内置追踪参数清单基础上额外移除这些参数名；支持通配符 * 或 /正则/。同时命中 allow 与 deny 时 allow 优先。输入后回车/逗号或点添加即可。', '例如 utm_* 或 gclid') + renderTextareaFieldV2('urlCleanSkipHosts', '不净化站点（一行一个）', '命中这些站点时，复制/快捷键/菜单/悬浮提示不做追踪参数净化（中文解码仍按复制模式执行）；支持 *.example.com。', 'example.com', '<button class="nsp-btn nsp-btnTiny" type="button" data-action="addCurrentUrlCleanSkip">＋ 加入当前域名</button><button class="nsp-btn nsp-btnTiny" type="button" data-action="removeCurrentUrlCleanSkip">移除当前域名</button><button class="nsp-btn nsp-btnTiny" type="button" data-action="clearUrlCleanSkip">清空</button>') + '</details>';
                         case 'newtab':
                         return renderRowsV2('enableNewTabStrategy backgroundOpenNewTab') + renderTextareaFieldV2('newTabCompatHosts', '兼容站点（一行一个）', 'VIP解析/需要保持完全原始行为的站点：不修改 target、不拦截点击、不做重定向清洗/短链还原/自动跳转。', 'example.com', '<button class="nsp-btn nsp-btnTiny" type="button" data-action="addCurrentCompatHost">＋ 加入当前域名</button><button class="nsp-btn nsp-btnTiny" type="button" data-action="removeCurrentCompatHost">移除当前域名</button><button class="nsp-btn nsp-btnTiny" type="button" data-action="clearCompatHosts">清空</button>') + renderTextareaFieldV2('newTabStayHosts', '禁止跳转站点（不新标签打开）', '命中域名不强制新标签打开、不设置 target；保持当前页/原站点打开方式，重定向清洗与中转页自动跳转仍按设置正常执行。', 'example.com', '<button class="nsp-btn nsp-btnTiny" type="button" data-action="addCurrentStayHost">＋ 加入当前域名</button><button class="nsp-btn nsp-btnTiny" type="button" data-action="removeCurrentStayHost">移除当前域名</button><button class="nsp-btn nsp-btnTiny" type="button" data-action="clearStayHosts">清空</button>') + `<div class="nsp-subCard"><div class="nsp-muted">普通站点：普通 http/https 链接统一新标签打开；#hash、非 http、download、显式 target=_self/_top/_parent/具名 target 以及 onclick 阻止跳转的链接保持当前页。兼容站点不干预；禁止跳转站点只取消新标签打开，重定向清洗与中转页自动跳转仍正常执行。</div></div>`;
                     case 'redirect':
@@ -5291,8 +5415,7 @@ settingsPanelOpeningAt = Date.now();
                             return renderGroupRowsV2('hover') + `<div class="nsp-subCard"><div class="nsp-muted">优先级：网盘真实链接 &gt; 普通链接完整 URL。</div></div>`;
                         case 'reading':
                             return renderRowFromSchemaV2('autoUnfoldEnabled') + renderRowFromSchemaV2('loginPopupBypassEnabled') + renderRowFromSchemaV2('globalCopyUnlockEnabled') +
-                                renderDetailsV2('readingAdvanced', '⚙ 自动展开 / 遮挡 / 复制高级设置', renderRowsV2('autoUnfoldInterval autoUnfoldMaxTicks autoUnfoldAutoUpdateEnabled autoUnfoldAutoUpdateInterval loginPopupBypassMode') +
-                                renderTextareaFieldV2('loginPopupBypassAllowHosts', '隐藏登录遮挡允许列表（一行一个）', '留空表示对所有已适配站点生效；填写后仅在命中这些站点时启用。', '留空表示所有已适配站点均生效', '<button class="nsp-btn nsp-btnTiny" type="button" data-action="addCurrentLoginBypassAllow">＋ 加入当前域名</button><button class="nsp-btn nsp-btnTiny" type="button" data-action="removeCurrentLoginBypassAllow">移除当前域名</button><button class="nsp-btn nsp-btnTiny" type="button" data-action="clearLoginBypassAllow">清空</button>') +
+                                renderDetailsV2('readingAdvanced', '⚙ 自动展开 / 遮挡 / 复制高级设置', renderRowsV2('autoUnfoldInterval autoUnfoldMaxTicks autoUnfoldAutoUpdateEnabled autoUnfoldAutoUpdateInterval') +
                                 renderTextareaFieldV2('globalCopyUnlockAllowHosts', '通用复制解锁白名单（一行一个）', '留空表示对所有站点生效；建议按需加入站点，降低误伤风险。', '留空表示所有站点均生效', '<button class="nsp-btn nsp-btnTiny" type="button" data-action="addCurrentGlobalCopyUnlockAllow">＋ 加入当前域名</button><button class="nsp-btn nsp-btnTiny" type="button" data-action="removeCurrentGlobalCopyUnlockAllow">移除当前域名</button><button class="nsp-btn nsp-btnTiny" type="button" data-action="clearGlobalCopyUnlockAllow">清空</button>'), true) +
                                 renderDetailsV2('readingTools', '📖 阅读辅助（进度条 / 专注排版）', renderRowFromSchemaV2('readingProgressEnabled') + renderRowFromSchemaV2('readingFocusWidthEnabled') + renderRowFromSchemaV2('readingFontSize'), true) +
                                 renderAutoUnfoldPanelV2();
@@ -5321,7 +5444,9 @@ settingsPanelOpeningAt = Date.now();
                                 `</div>`;
                         }
                         case 'search':
-                            return renderGroupRowsV2('search') + `<div class="nsp-subCard" data-role="baiduFloatResetCard"><div class="nsp-subHead"><div><div class="nsp-subTitle">${panelIconV2('🧲')} 百度悬浮按钮位置</div><div class="nsp-subDesc">拖动悬浮按钮后可在此恢复默认位置（清除已记忆的位置）。</div></div><div class="nsp-toolbar" style="margin-top:0;"><button class="nsp-btn nsp-btnTiny" type="button" data-action="resetBaiduFloatPos">恢复默认位置</button></div></div></div>`;
+                            return `<div class="nsp-detailsBody" data-baidu-group="core" style="grid-column:1/-1;"><div class="nsp-subHead" style="grid-column:1/-1;"><div class="nsp-subTitle">${panelIconV2('🧹')} 基础与净化</div></div>${renderRowsV2('baiduSearchEnhanceEnabled baiduCleanAdsEnabled baiduBlockThirdPartyDownloadEnabled baiduBlockSelfPromoEnabled baiduKeepRecommendList')}</div>` +
+                                `<div class="nsp-detailsBody" data-baidu-group="layout" style="grid-column:1/-1;"><div class="nsp-subHead" style="grid-column:1/-1;"><div class="nsp-subTitle">${panelIconV2('🔍')} 搜索页显示与布局</div></div>${renderRowsV2('baiduHideHotSearch baiduHideRightContent baiduStyleOptimizeEnabled baiduLayoutMode baiduFloatButtonEnabled')}</div>` +
+                                `<div class="nsp-detailsBody" data-baidu-group="ai" style="grid-column:1/-1;"><div class="nsp-subHead" style="grid-column:1/-1;"><div class="nsp-subTitle">${panelIconV2('🤖')} AI 与增强</div></div>${renderRowsV2('baiduHideAiAnswerEnabled baiduAiAutoExpandEnabled baiduPinOfficialEnabled baiduAutoPageEnabled')}</div>` + `<div class="nsp-subCard" data-role="baiduFloatResetCard"><div class="nsp-subHead"><div><div class="nsp-subTitle">${panelIconV2('🧲')} 百度悬浮按钮位置</div><div class="nsp-subDesc">拖动悬浮按钮后可在此恢复默认位置（清除已记忆的位置）。</div></div><div class="nsp-toolbar" style="margin-top:0;"><button class="nsp-btn nsp-btnTiny" type="button" data-action="resetBaiduFloatPos">恢复默认位置</button></div></div></div>`;
                         case 'csdn':
                             return renderRowFromSchemaV2('csdnStrongCopyEnabled') + renderRowFromSchemaV2('csdnCleanPageEnabled') + renderRowFromSchemaV2('csdnCenterContentEnabled') +
                                 renderDetailsV2('csdnAdvanced', '⚙ CSDN 高级设置（净化子项 / 评论区 / 底部推荐 / 滚动锁 / 中转秒跳）', renderRowsV2('csdnCleanHideTopToolbar csdnCleanHideSideToolbar csdnCleanHideLoginPopup csdnCleanHideRecommend csdnCleanHideRightAside csdnCleanHideAds csdnCommentEnabled csdnBottomArticleEnabled csdnUnfreezeScrollEnabled csdnRedirectFastJumpEnabled'), true);
@@ -5344,8 +5469,10 @@ renderDetailsV2('greasyfork-publish', '📝 GreasyFork 发布辅助', renderRows
                                 renderTextareaFieldV2('textLinkifyExcludeHosts', '文本链接黑名单（一行一个）', '匹配这些站点时禁用文本转链接；白名单优先于黑名单。', '留空表示不额外排除', '<button class="nsp-btn nsp-btnTiny" type="button" data-action="addCurrentTextExclude">＋ 加入当前域名</button><button class="nsp-btn nsp-btnTiny" type="button" data-action="removeCurrentTextExclude">移除当前域名</button><button class="nsp-btn nsp-btnTiny" type="button" data-action="clearTextExclude">清空</button>');
                         case 'forum':
                             return renderGroupRowsV2('forum');
+                        case 'runLog':
+                            return renderRunLogSectionV2();
                         case 'debug':
-                            return renderGroupRowsV2('debug') + renderNumberRow('debugLogMax', '📋', '日志容量上限', '调试日志缓冲区最大条数（默认 200，范围 50~2000）。增大可保留更多历史日志（增加内存占用）。', { min: 50, max: 2000, step: 50 });
+                            return renderGroupRowsV2('debug');
                         case 'backup':
                             return renderBackupSectionV2();
                         case 'blacklist':
@@ -6588,6 +6715,13 @@ if (searchEmptyEl) searchEmptyEl.style.display = q && visibleCount === 0 ? '' : 
                         stopHotkeyRecording();
                     };
                     const actions = {
+                        runLogRefresh: () => { try { RunLogger.restore(); } catch (e) {} refreshRunLogUiV2(); },
+                        runLogCopy: () => { const list = RunLogger.list(runLogUiState); copyTextToClipboard(RunLogger.formatText(list)).then((ok) => showToastV2(ok ? '已复制当前筛选的运行日志。' : '复制失败，请检查浏览器权限。', ok ? 'info' : 'error')); },
+                        runLogClear: () => { try { RunLogger.clear(); } catch (e) {} refreshRunLogUiV2(); showToastV2('已清空运行日志。', 'warn'); },
+                        runLogMore: () => { runLogUiState.limit += 200; refreshRunLogUiV2(); },
+                        paramTagAdd: (actionEl) => { const k = String((actionEl && actionEl.getAttribute && actionEl.getAttribute('data-target')) || ''); if (k) addParamTagFromInputV2(k); },
+                        paramTagClear: (actionEl) => { const k = String((actionEl && actionEl.getAttribute && actionEl.getAttribute('data-target')) || ''); if (k) writeParamTagTokensV2(k, []); },
+                        paramTagRemove: (actionEl) => { const k = String((actionEl && actionEl.getAttribute && actionEl.getAttribute('data-target')) || ''); const tok = String((actionEl && actionEl.getAttribute && actionEl.getAttribute('data-token')) || ''); const ta = root.querySelector(`textarea[data-field="${k}"]`); if (k && ta) writeParamTagTokensV2(k, parseParamTagTokensV2(ta.value).filter((x) => x !== tok)); },
                         close: () => requestCloseV2(),
                         cancel: () => requestCloseV2(),
                         toggleSidebar: () => { try { if (panel) panel.setAttribute('data-sidebar-open', panel.getAttribute('data-sidebar-open') === '1' ? '0' : '1'); } catch (e) {} },
@@ -6648,7 +6782,6 @@ if (searchEmptyEl) searchEmptyEl.style.display = q && visibleCount === 0 ? '' : 
                         clearBlacklist: () => clearHostFieldV2('excludeDomains', 'excludeClear', '清空黑名单', '已清空黑名单。', 'warn'),
                         addCurrentTextInclude: () => addCurrentToHostFieldV2('textLinkifyIncludeHosts', 'textIncludeAdd', '文本链接白名单', '已将当前域名加入文本链接白名单：', '当前域名已在文本链接白名单中：', '加入文本链接白名单'), removeCurrentTextInclude: () => removeCurrentFromHostFieldV2('textLinkifyIncludeHosts', 'textIncludeRemove', '文本链接白名单', '已将当前域名移出文本链接白名单：', '当前域名不在文本链接白名单中：'), clearTextInclude: () => clearHostFieldV2('textLinkifyIncludeHosts', 'textIncludeClear', '清空文本链接白名单', '已清空文本链接白名单。', 'warn'),
                         addCurrentTextExclude: () => addCurrentToHostFieldV2('textLinkifyExcludeHosts', 'textExcludeAdd', '文本链接黑名单', '已将当前域名加入文本链接黑名单：', '当前域名已在文本链接黑名单中：', '加入文本链接黑名单'), removeCurrentTextExclude: () => removeCurrentFromHostFieldV2('textLinkifyExcludeHosts', 'textExcludeRemove', '文本链接黑名单', '已将当前域名移出文本链接黑名单：', '当前域名不在文本链接黑名单中：'), clearTextExclude: () => clearHostFieldV2('textLinkifyExcludeHosts', 'textExcludeClear', '清空文本链接黑名单', '已清空文本链接黑名单。', 'warn'),
-                        addCurrentLoginBypassAllow: () => addCurrentToHostFieldV2('loginPopupBypassAllowHosts', 'loginBypassAllowAdd', '隐藏登录遮挡允许列表', '已将当前域名加入隐藏登录遮挡允许列表：', '当前域名已在隐藏登录遮挡允许列表中：', '加入隐藏登录遮挡允许列表'), removeCurrentLoginBypassAllow: () => removeCurrentFromHostFieldV2('loginPopupBypassAllowHosts', 'loginBypassAllowRemove', '隐藏登录遮挡允许列表', '已将当前域名移出隐藏登录遮挡允许列表：', '当前域名不在隐藏登录遮挡允许列表中：'), clearLoginBypassAllow: () => clearHostFieldV2('loginPopupBypassAllowHosts', 'loginBypassAllowClear', '清空隐藏登录遮挡允许列表', '已清空隐藏登录遮挡允许列表。', 'warn'),
                         addCurrentGlobalCopyUnlockAllow: () => addCurrentToHostFieldV2('globalCopyUnlockAllowHosts', 'globalCopyUnlockAllowAdd', '通用复制解锁白名单', '已将当前域名加入通用复制解锁白名单：', '当前域名已在通用复制解锁白名单中：', '加入通用复制解锁白名单'), removeCurrentGlobalCopyUnlockAllow: () => removeCurrentFromHostFieldV2('globalCopyUnlockAllowHosts', 'globalCopyUnlockAllowRemove', '通用复制解锁白名单', '已将当前域名移出通用复制解锁白名单：', '当前域名不在通用复制解锁白名单中：'), clearGlobalCopyUnlockAllow: () => clearHostFieldV2('globalCopyUnlockAllowHosts', 'globalCopyUnlockAllowClear', '清空通用复制解锁白名单', '已清空通用复制解锁白名单。', 'warn'),
                         addCurrentNewTabExclude: () => addCurrentNewTabExcludeV2(), addCurrentCompatHost: () => addCurrentToHostFieldV2('newTabCompatHosts', 'compatHostAdd', '兼容站点', '已将当前域名加入兼容站点：', '当前域名已在兼容站点中：', '加入兼容站点'), removeCurrentCompatHost: () => removeCurrentFromHostFieldV2('newTabCompatHosts', 'compatHostRemove', '兼容站点', '已将当前域名移出兼容站点：', '当前域名不在兼容站点中：'), clearCompatHosts: () => clearHostFieldV2('newTabCompatHosts', 'compatHostClear', '清空兼容站点', '已清空兼容站点。', 'warn'), addCurrentStayHost: () => addCurrentToHostFieldV2('newTabStayHosts', 'stayHostAdd', '禁止跳转站点', '已将当前域名加入禁止跳转站点：', '当前域名已在禁止跳转站点中：', '加入禁止跳转站点'), removeCurrentStayHost: () => removeCurrentFromHostFieldV2('newTabStayHosts', 'stayHostRemove', '禁止跳转站点', '已将当前域名移出禁止跳转站点：', '当前域名不在禁止跳转站点中：'), clearStayHosts: () => clearHostFieldV2('newTabStayHosts', 'stayHostClear', '清空禁止跳转站点', '已清空禁止跳转站点。', 'warn'),
                         addCurrentExcludeHost: () => addCurrentToHostFieldV2('enableNewTabStrategyExcludeHosts', 'excludeHostAdd', '例外站点', '已将当前域名加入例外站点：', '当前域名已在例外站点中：', '加入例外站点'),
@@ -6828,6 +6961,8 @@ visitedCopyJson: () => {
                     on(root, 'change', (e) => {
                         const t = e && e.target;
                         if (!t || !t.getAttribute) return;
+                        const lf = String(t.getAttribute('data-log-filter') || '');
+                        if (lf) { if (lf === 'level') runLogUiState.level = String(t.value || ''); else if (lf === 'module') runLogUiState.module = String(t.value || ''); else if (lf === 'q') runLogUiState.q = String(t.value || ''); else if (lf === 'issue') runLogUiState.onlyIssue = Boolean(t.checked); runLogUiState.limit = 100; refreshRunLogUiV2(); return; }
                         if (/^(urlCleanEnabled|urlCleanAggressive|urlCleanAllowParams|urlCleanDenyParams|urlCleanSkipHosts|copyUrlMode)$/.test(String(t.getAttribute('data-field') || ''))) refreshCopyUrlPreview();
                         const role = String(t.getAttribute('data-role') || '');
                         if (role === 'visitedCountMode') { visitedStatsCountModeV2 = t.value === 'domain' ? 'domain' : 'page'; refreshVisitedViewV2(); return; }
@@ -6848,6 +6983,10 @@ visitedCopyJson: () => {
                     on(root, 'input', (e) => {
                         const t = e && e.target;
                         if (!t || !t.getAttribute) return;
+                        const df0 = String(t.getAttribute('data-field') || '');
+                        if (df0 === 'urlCleanAllowParams' || df0 === 'urlCleanDenyParams') syncParamTagEditorV2(df0);
+                        const lf = String(t.getAttribute('data-log-filter') || '');
+                        if (lf) { if (lf === 'level') runLogUiState.level = String(t.value || ''); else if (lf === 'module') runLogUiState.module = String(t.value || ''); else if (lf === 'q') runLogUiState.q = String(t.value || ''); else if (lf === 'issue') runLogUiState.onlyIssue = Boolean(t.checked); runLogUiState.limit = 10; refreshRunLogUiV2(); return; }
                         if (/^(urlCleanEnabled|urlCleanAggressive|urlCleanAllowParams|urlCleanDenyParams|urlCleanSkipHosts|copyUrlMode)$/.test(String(t.getAttribute('data-field') || ''))) refreshCopyUrlPreview();
                         const role = String(t.getAttribute('data-role') || '');
                         if (role === 'settingsSearch') {
@@ -6880,6 +7019,8 @@ visitedCopyJson: () => {
                         }
                     }, { capture: true });
                     on(root, 'keydown', (e) => {
+                        const pk = e && e.target && e.target.getAttribute && e.target.getAttribute('data-param-input');
+                        if (pk && (e.key === 'Enter' || e.key === ',' || e.key === '，')) { e.preventDefault(); addParamTagFromInputV2(String(pk)); return; }
                         if (!e || e.key !== 'Tab') return;
                         try {
                             if (root.querySelector('.nsp-modalMask')) return;
@@ -7597,8 +7738,234 @@ try { DebugLogger.info('settingsPanelV2Open', { durationMs: Date.now() - __openN
                 }, 600);
             } catch (eDiagRestoreArm) {}
             // ======== DebugLogger 统一日志入口 ========
+            // 运行日志：默认开启，独立于旧调试悬浮窗；仅环形缓冲 + 延迟持久化，敏感字段脱敏。
+            const RUN_LOG_PERSIST_KEY = 'runLogPersistV1';
+            const RunLogState = { buffer: [], loaded: false, timer: 0, seq: 0 };
+            const RUN_LOG_MODULE_LABELS = {
+                observer: '全局链接监听', textLinkify: '文本链接转换', 'text-linkify': '文本链接转换',
+                autoUnfold: '自动展开', 'auto-unfold': '自动展开',
+                debugOverlay: '调试与诊断', 'debug-overlay': '调试与诊断', debug: '调试与诊断', 'debug:system': '调试与诊断',
+                appearance: '外观与主题', readingTools: '阅读辅助', 'reading-tools': '阅读辅助', visited: '已访问链接',
+                qqMailAdblock: 'QQ 邮箱气泡清理', 'qq-mail-adblock': 'QQ 邮箱气泡清理',
+                ghxiDialogClose: '果核剥壳弹窗清理', 'ghxi-dialog-close': '果核剥壳弹窗清理',
+                baiduBaikeAdBlock: '百度百科广告屏蔽', 'baidu-baike-adblock': '百度百科广告屏蔽',
+                quarkLoginDialogClose: '夸克登录弹窗清理', 'quark-login-dialog-close': '夸克登录弹窗清理',
+                quarkShareAdBlock: '云盘分享页广告屏蔽', 'quark-share-adblock': '云盘分享页广告屏蔽',
+                baiduPanAdBlock: '百度网盘广告屏蔽', 'baidupan-adblock': '百度网盘广告屏蔽',
+                '423downFcBlock': '423down FC 弹窗清理', '423down-fc-block': '423down FC 弹窗清理',
+                lanzouGuard: '蓝奏云下载防护', 'lanzou-guard': '蓝奏云下载防护',
+                loginPopupBypass: '登录弹窗遮挡', 'login-popup-bypass': '登录弹窗遮挡',
+                globalCopyUnlock: '通用复制解锁', 'global-copy-unlock': '通用复制解锁',
+                csdn: 'CSDN 增强', loginAssist: '登录辅助', 'login-assist': '登录辅助', discuz: 'Discuz 新窗勾选',
+                ghxiLoginRemember: '果核剥壳记住登录', 'ghxi-login-remember': '果核剥壳记住登录',
+                ghxiAutoLogin: '果核剥壳自动登录', 'ghxi-auto-login': '果核剥壳自动登录',
+                '423downLoginRemember': '423down 记住密码', '423down-login-remember': '423down 记住密码',
+                greasyforkMarkdownAutoCheck: 'GreasyFork Markdown 自动勾选', 'greasyfork-markdown-autocheck': 'GreasyFork Markdown 自动勾选',
+                greasyforkSyntaxHighlight: 'GreasyFork 语法高亮', 'greasyfork-syntax-highlight': 'GreasyFork 语法高亮',
+                '423downSliderAutoComplete': '423down 验证辅助', '423down-slider-autocomplete': '423down 验证辅助',
+                '423downAutoLogin': '423down 自动登录', '423down-auto-login': '423down 自动登录',
+                panCode: '网盘工具', 'pan-code': '网盘工具', hoverTips: '悬浮提示', 'hover-tips': '悬浮提示',
+                itsk: 'ITSK 云查询跳转', pinScroll: '置顶 / 置底', 'pin-scroll': '置顶 / 置底',
+                copyHotkey: '复制与链接', 'copy-hotkey': '复制与链接', baidu: '百度搜索增强',
+                linkClickRouter: '链接点击路由', 'link-click-router': '链接点击路由',
+                settingsPanel: '设置中心', 'settings-panel': '设置中心', settings: '设置中心',
+                lifecycle: '生命周期', 'life:phase': '生命周期', silent: '静默异常', window: '全局错误', global: '全局错误',
+                'link:core': '链接核心', 'link:short': '短链处理', 'link:visited': '访问记录', module: '模块运行',
+                perf: '性能', storage: '存储与配置', test: '自检', ui: '界面', error: '错误记录',
+                'module:adblock': '广告与弹窗', 'module:autounfold': '自动展开', 'module:baidu': '百度搜索增强', 'module:copy': '复制与链接',
+                'module:csdn': 'CSDN 增强', 'module:discuz': 'Discuz 新窗勾选', 'module:forum': '论坛增强', 'module:gotb': '置顶 / 置底',
+                'module:hover': '悬浮提示', 'module:itsk': 'ITSK 云查询跳转', 'module:login': '登录辅助', 'module:pan': '网盘工具',
+                'module:settings': '设置中心', 'module:debug': '调试与诊断', 'module:observer': '全局链接监听', 'module:visited': '已访问链接',
+                'module:textlinkify': '文本链接转换', 'module:error': '错误记录', 'module:ui': '界面',
+            };
+            const RUN_LOG_ACTION_LABELS = {
+                apply: '应用模块', check: '检查模块', stop: '停止模块', start: '开始', error: '运行错误', unhandledrejection: '未处理的异步异常',
+                silentError: '静默异常', '异常捕获': '异常捕获', startupCheckpoint: '启动检查点', lifeTransition: '生命周期切换',
+                featureRecover: '功能恢复', goTBInit: '置顶/置底初始化', goTBDragUp: '置顶/置底拖动结束', applyComplete: '应用完成',
+                modulesReady: '模块就绪', safeApplyRuntimeSettings: '安全应用运行时设置', load: '加载', save: '保存', copy: '复制', clear: '清空',
+            };
+            const RUN_LOG_RESULT_LABELS = { ok: '正常', skip: '跳过', fail: '失败', warn: '警告', start: '开始', success: '成功', error: '出错', running: '运行中' };
+            const RUN_LOG_REASON_LABELS = {
+                notEnabled: '未启用', exception: '异常', disabled: '已关闭', hostNotMatched: '站点不匹配', compat: '兼容站点', ignoreSite: '站点已忽略',
+                unsupportedSite: '站点不支持', notApplied: '未生效', timeout: '超时', applyFailed: '应用失败', 'applyRuntimeSettings.active': '等待运行时设置就绪',
+                emptyHref: '空链接', 'not-enabled': '未启用',
+            };
+            const RUN_LOG_LEVEL_LABELS = { DEBUG: '调试', INFO: '信息', WARN: '警告', ERROR: '错误' };
+            const RunLogger = {
+                _levels: { DEBUG: 10, INFO: 20, WARN: 30, ERROR: 40 },
+                _enabled() { try { return !settings || settings.runLogEnabled !== false; } catch (e) { return true; } },
+                _threshold() { try { const lv = String(settings && settings.runLogLevel || 'INFO').toUpperCase(); if (lv === 'OFF') return 999; return this._levels[lv] || 20; } catch (e) { return 20; } },
+                _max() { try { const n = Number(settings && settings.runLogMax); return Number.isFinite(n) && n > 0 ? Math.max(100, Math.min(3000, Math.floor(n))) : 1000; } catch (e) { return 1000; } },
+                maxSize() { return this._max(); },
+                moduleLabel(name) {
+                    const raw = String(name == null ? '' : name).trim();
+                    if (!raw) return '系统';
+                    if (Object.prototype.hasOwnProperty.call(RUN_LOG_MODULE_LABELS, raw)) return RUN_LOG_MODULE_LABELS[raw];
+                    const low = raw.toLowerCase();
+                    if (Object.prototype.hasOwnProperty.call(RUN_LOG_MODULE_LABELS, low)) return RUN_LOG_MODULE_LABELS[low];
+                    if (raw.indexOf('module:') === 0) {
+                        const sub = raw.slice(7);
+                        if (Object.prototype.hasOwnProperty.call(RUN_LOG_MODULE_LABELS, sub)) return RUN_LOG_MODULE_LABELS[sub];
+                    }
+                    try {
+                        if (typeof ModuleRegistry !== 'undefined') {
+                            const list = ModuleRegistry.list() || [];
+                            for (let i = 0; i < list.length; i++) {
+                                const m = list[i];
+                                if (m && (m.id === raw || m.name === raw)) return String(m.name || '其他记录');
+                            }
+                        }
+                    } catch (e) {}
+                    return '其他记录';
+                },
+                levelLabel(level) { return RUN_LOG_LEVEL_LABELS[String(level || 'INFO').toUpperCase()] || '信息'; },
+                actionLabel(action) { const k = String(action || ''); return RUN_LOG_ACTION_LABELS[k] || (k && /[\u4e00-\u9fff]/.test(k) ? k : '事件记录'); },
+                resultLabel(result) { const k = String(result || ''); return RUN_LOG_RESULT_LABELS[k] || (k && /[\u4e00-\u9fff]/.test(k) ? k : '已执行'); },
+                reasonLabel(reason) { const k = String(reason || ''); if (!k) return ''; return RUN_LOG_REASON_LABELS[k] || (/[\u4e00-\u9fff]/.test(k) ? k : '其他原因'); },
+                _host() { try { return typeof location !== 'undefined' && location.hostname ? String(location.hostname) : ''; } catch (e) { return ''; } },
+                _sanitize(v, depth, seen) {
+                    try {
+                        if (v == null) return null;
+                        if (typeof v === 'string') {
+                            return v.replace(/([?&][^=\s&#]+)=([^&#\s]*)/g, '$1=***').replace(new RegExp('(Bearer\\s+)[A-Za-z0-9._~-]+', 'gi'), '$1***').slice(0, 500);
+                        }
+                        if (typeof v === 'number' || typeof v === 'boolean') return v;
+                        if (typeof v === 'function') { try { return this._sanitize(v(), depth, seen); } catch (e) { return { error: String(e && e.message || e).slice(0, 200) }; } }
+                        if ((depth || 0) > 3) return '[depth]';
+                        if (seen && seen.has(v)) return '[circular]';
+                        if (!seen) seen = new Set();
+                        seen.add(v);
+                        if (Array.isArray(v)) { const arr = v.slice(0, 20).map((x) => this._sanitize(x, (depth || 0) + 1, seen)); seen.delete(v); return arr; }
+                        const out = {};
+                        Object.keys(v).slice(0, 30).forEach((k) => {
+                            out[k] = /(token|password|passwd|pwd|cookie|secret|authorization|auth|ticket)/i.test(k) ? '[redacted]' : this._sanitize(v[k], (depth || 0) + 1, seen);
+                        });
+                        seen.delete(v);
+                        return out;
+                    } catch (e) { return '[unserializable]'; }
+                },
+                restore() {
+                    if (RunLogState.loaded) return;
+                    RunLogState.loaded = true;
+                    try {
+                        let raw = getValue(RUN_LOG_PERSIST_KEY, []);
+                        if (typeof raw === 'string') { try { raw = JSON.parse(raw); } catch (e) { raw = []; } }
+                        if (Array.isArray(raw)) RunLogState.buffer = raw.filter((x) => x && typeof x === 'object').slice(-this._max());
+                    } catch (e) { RunLogState.buffer = []; }
+                },
+                _schedulePersist() {
+                    if (RunLogState.timer) return;
+                    RunLogState.timer = setTimeout(() => {
+                        RunLogState.timer = 0;
+                        try { setValue(RUN_LOG_PERSIST_KEY, RunLogState.buffer.slice(-this._max())); } catch (e) {}
+                    }, 400);
+                },
+                add(level, moduleName, action, result, opts) {
+                    try {
+                        if (!this._enabled()) return null;
+                        this.restore();
+                        const lvl = String(level || 'INFO').toUpperCase();
+                        if ((this._levels[lvl] || 20) < this._threshold()) return null;
+                        const o = opts || {};
+                        const entry = {
+                            id: Date.now().toString(36) + '_' + (++RunLogState.seq).toString(36),
+                            ts: (typeof formatDateTimeForDisplay === 'function' ? formatDateTimeForDisplay(new Date()) : new Date().toISOString()),
+                            level: lvl,
+                            moduleId: String(o.moduleId || ''),
+                            moduleName: String(o.moduleName || moduleName || ''),
+                            action: String(action || ''),
+                            result: String(o.result || result || ''),
+                            reason: String(o.reason || ''),
+                            message: String(this._sanitize(o.message == null ? '' : String(o.message), 0, new Set()) || '').slice(0, 300),
+                            host: String(o.host || this._host()),
+                            detail: this._sanitize(o.detail == null ? null : o.detail, 0, new Set()),
+                        };
+                        RunLogState.buffer.push(entry);
+                        const max = this._max();
+                        while (RunLogState.buffer.length > max) RunLogState.buffer.shift();
+                        this._schedulePersist();
+                        try { if (typeof window !== 'undefined' && typeof window.__npt_runLogRefresh === 'function') window.__npt_runLogRefresh(); } catch (e) {}
+                        return entry;
+                    } catch (e) { return null; }
+                },
+                fromDebug(level, type, data, cat) {
+                    try {
+                        const lvl = String(level || 'INFO').toUpperCase();
+                        if (!this._enabled() || (this._levels[lvl] || 20) < this._threshold()) return null;
+                        let d = data;
+                        if (typeof d === 'function') { try { d = d(); } catch (e) { d = { error: String(e && e.message || e) }; } }
+                        const result = d && d.ok === false ? 'skip' : (lvl === 'ERROR' ? 'fail' : (lvl === 'WARN' ? 'warn' : 'ok'));
+                        const reason = d && d.reason ? String(d.reason) : '';
+                        const message = d && d.message ? String(d.message) : (reason || String(type || ''));
+                        return this.add(lvl, String(cat || (d && d.module) || 'debug'), String(type || ''), result, { moduleId: d && d.moduleId ? String(d.moduleId) : '', reason, message, detail: d });
+                    } catch (e) { return null; }
+                },
+                fromSilentError(tag, e) {
+                    try { const msg = e && e.message ? String(e.message) : String(e || ''); return this.add('WARN', 'silent', '异常捕获', 'warn', { reason: 'exception', message: msg, detail: { tag: String(tag || ''), message: msg } }); } catch (e2) { return null; }
+                },
+                list(filters) {
+                    this.restore();
+                    const f = filters || {};
+                    const lvl = String(f.level || '').toUpperCase();
+                    const module = String(f.module || '');
+                    const q = String(f.q || '').toLowerCase();
+                    const onlyIssue = Boolean(f.onlyIssue);
+                    return RunLogState.buffer.filter((e) => {
+                        if (lvl && lvl !== 'ALL' && e.level !== lvl) return false;
+                        if (module) {
+                            const ml = this.moduleLabel(e.moduleName || e.moduleId);
+                            if (ml !== module && e.moduleName !== module && e.moduleId !== module) return false;
+                        }
+                        if (onlyIssue && !(e.level === 'WARN' || e.level === 'ERROR' || e.result === 'fail' || e.result === 'skip' || e.result === 'warn' || e.reason)) return false;
+                        if (q) {
+                            try {
+                                const hay = [this.moduleLabel(e.moduleName || e.moduleId), this.actionLabel(e.action), this.resultLabel(e.result), this.reasonLabel(e.reason), e.message || '', JSON.stringify(e.detail)].join(' ').toLowerCase();
+                                if (!hay.includes(q)) return false;
+                            } catch (e2) { return false; }
+                        }
+                        return true;
+                    });
+                },
+                modules() {
+                    this.restore();
+                    const names = new Set();
+                    RunLogState.buffer.forEach((e) => { if (e.moduleName || e.moduleId) names.add(this.moduleLabel(e.moduleName || e.moduleId)); });
+                    try { if (typeof ModuleRegistry !== 'undefined') ModuleRegistry.list().forEach((m) => { if (m) names.add(this.moduleLabel(m.id || m.name)); }); } catch (e) {}
+                    return Array.from(names).filter(Boolean).sort((a, b) => String(a).localeCompare(String(b), 'zh-CN'));
+                },
+                formatText(list) {
+                    return (Array.isArray(list) ? list : []).map((e) => {
+                        const mod = this.moduleLabel(e.moduleName || e.moduleId || '系统');
+                        const act = this.actionLabel(e.action || '');
+                        const res = this.resultLabel(e.result || '');
+                        const rsn = e.reason ? '（' + this.reasonLabel(e.reason) + '）' : '';
+                        let line = '[' + e.ts + '] [' + this.levelLabel(e.level) + '] ' + mod + ' / ' + act + ' ' + res + rsn + (e.message ? ' ' + e.message : '');
+                        if (e.detail != null) { try { line += ' ' + JSON.stringify(e.detail); } catch (e2) {} }
+                        return line;
+                    }).join('\n');
+                },
+                flush() {
+                    try { if (RunLogState.timer) { clearTimeout(RunLogState.timer); RunLogState.timer = 0; } setValue(RUN_LOG_PERSIST_KEY, RunLogState.buffer.slice(-this._max())); } catch (e) {}
+                },
+                clear() {
+                    try { if (RunLogState.timer) { clearTimeout(RunLogState.timer); RunLogState.timer = 0; } } catch (e) {}
+                    RunLogState.buffer = [];
+                    RunLogState.loaded = true;
+                    try { setValue(RUN_LOG_PERSIST_KEY, []); } catch (e) {}
+                },
+            };
+            try { RunLogger.restore(); } catch (e) {}
+            try {
+                if (typeof window !== 'undefined' && typeof window.addEventListener === 'function') {
+                    window.addEventListener('error', (ev) => { try { RunLogger.add('ERROR', 'window', 'error', 'fail', { moduleId: 'global', reason: 'exception', message: String(ev && ev.message || 'window error'), detail: { filename: ev && ev.filename, lineno: ev && ev.lineno, colno: ev && ev.colno } }); } catch (eErr) {} });
+                    window.addEventListener('unhandledrejection', (ev) => { try { const re = ev && ev.reason; RunLogger.add('ERROR', 'window', 'unhandledrejection', 'fail', { moduleId: 'global', reason: 'exception', message: String(re && re.message || re || 'unhandled rejection'), detail: re && re.stack ? String(re.stack).slice(0, 500) : null }); } catch (eRej) {} });
+                    window.addEventListener('pagehide', () => { try { RunLogger.flush(); } catch (eFlush) {} });
+                }
+            } catch (eHook) {}
+
             var DebugLogger = {
                 _writeLog(level, type, data, cat) {
+                    try { RunLogger.fromDebug(level, type, data, cat); } catch (eBridge) {}
                     if (!debugEnabled()) return;
                     if (!DebugState) return;
                     if (!Array.isArray(DebugState.buffer)) DebugState.buffer = [];
@@ -7673,6 +8040,7 @@ try { DebugLogger.info('settingsPanelV2Open', { durationMs: Date.now() - __openN
                         if (!DebugState) return;
                         if (!Array.isArray(DebugState.silentErrors)) DebugState.silentErrors = [];
                         const msg = e && e.message ? String(e.message) : String(e || '');
+                        try { RunLogger.fromSilentError(tag, e); } catch (eLog) {}
                         const buf = DebugState.silentErrors;
                         // 采样：首次 + 每10次 + 始终保留最后10条
                         buf.push({ t: Date.now(), tag: String(tag || ''), msg: msg.slice(0, 200) });
@@ -7807,7 +8175,7 @@ try { DebugLogger.info('settingsPanelV2Open', { durationMs: Date.now() - __openN
                     }
                 } catch(e) {}
             }
-            try { addListener(window, 'beforeunload', function() { persistDebugLog(); }, { passive: true, capture: false }); } catch(e) {}
+            try { addListener(window, 'beforeunload', function() { persistDebugLog(); try { if (typeof RunLogger !== 'undefined') RunLogger.flush(); } catch (eRL) {} }, { passive: true, capture: false }); } catch(e) {}
             // ======== 监控错误计数器显示 ========
             function debugEnabled() {
                 try { return Boolean(settings && settings.debugOverlay) || (typeof DiagnosticUI !== 'undefined' && DiagnosticUI && typeof DiagnosticUI.isOpen === 'function' && DiagnosticUI.isOpen()); } catch (e) {
@@ -10357,8 +10725,10 @@ try { DebugLogger.info('settingsPanelV2Open', { durationMs: Date.now() - __openN
                     try { goTBEnsureVisibleRect(container); } catch (e1) { DebugLogger.silentError('onClassicUp', e1); }
                     let cs = null;
                     try { cs = window.getComputedStyle ? getComputedStyle(container) : null; } catch (e3) { DebugLogger.silentError('onClassicUp', e3); }
+                    let goTBReadyRect = null;
+                    try { goTBReadyRect = container.getBoundingClientRect(); } catch (eRect) { goTBReadyRect = null; }
                     DebugLogger.info('goTBReady', {
-                            rect: { left: rect.left, top: rect.top, right: rect.right, bottom: rect.bottom, w: rect.width, h: rect.height },
+                            rect: goTBReadyRect ? { left: goTBReadyRect.left, top: goTBReadyRect.top, right: goTBReadyRect.right, bottom: goTBReadyRect.bottom, w: goTBReadyRect.width, h: goTBReadyRect.height } : null,
                             display: cs ? cs.display : '',
                             visibility: cs ? cs.visibility : '',
                             opacity: cs ? cs.opacity : '',
@@ -11560,6 +11930,7 @@ try { DebugLogger.info('settingsPanelV2Open', { durationMs: Date.now() - __openN
                 '.passport-login-pop-mask,.passport-login-dialog-mask,.passport-login-mask,.passport-mask,.tang-pass-pop-mask,.tang-pass-login-mask,.dialogJ-mask,.tieba-login-background{pointer-events:none !important;}',
                 'iframe[src*="passport.baidu.com"]{display:none !important;visibility:hidden !important;pointer-events:none !important;}',
             ].join('\n');
+            // 仅适配：知乎、掘金、B站、CSDN、百度贴吧、百度；未适配站点不处理；旧白名单/策略键仅保留备份兼容。
             const LOGIN_POPUP_BYPASS_RULES = [
                 {
                     name: '知乎',
@@ -11642,39 +12013,17 @@ try { DebugLogger.info('settingsPanelV2Open', { durationMs: Date.now() - __openN
                 const host = getCurrentHost();
                 const isZhihu = isZhihuHost(host);
                 const isTieba = isTiebaHost(host);
-                const allowRaw = normalizeHostListRaw(settings.loginPopupBypassAllowHosts || '');
-                if (allowRaw && !matchHostList(host, allowRaw)) {
-                    DebugLogger.info('loginBypass', { ok: false, reason: 'notInAllowList', host }, 'lifecycle');
-                    State.loginPopupBypassStop = () => {};
-                    return;
-                }
-                const bypassMode = String(settings.loginPopupBypassMode || 'knownOnly').toLowerCase();
-                const styleId = 'newtab-open-links-login-bypass-style';
-                const undo = createInlineUndo();
                 const rule = resolveLoginPopupBypassRule(host);
-                const cssOnly = Boolean(rule && rule.cssOnly);
-                const css = rule && rule.css ? String(rule.css || '').trim() : '';
-                if (css) upsertStyleText(styleId, css);
                 if (!rule && !isZhihu && !isTieba) {
-                    if (bypassMode === 'knownonly') {
-                        DebugLogger.info('loginBypass', { ok: false, reason: 'knownOnlySkip', host }, 'lifecycle');
-                        State.loginPopupBypassStop = () => {};
-                        return;
-                    }
-                    try {
-                        const cs = getComputedStyle(document.body);
-                        const cs2 = getComputedStyle(document.documentElement);
-                        const locked = (cs && cs.overflow === 'hidden') || (cs2 && cs2.overflow === 'hidden');
-                        if (locked) {
-                            document.documentElement && document.documentElement.style.setProperty('overflow', 'auto', 'important');
-                            document.body && document.body.style.setProperty('overflow', 'auto', 'important');
-                        }
-                    } catch (e) { DebugLogger.silentError('setProperty', e); }
-                    showPassiveTip('此站未适配“隐藏登录遮挡”，已尝试恢复滚动', 'warn');
                     DebugLogger.info('loginBypass', { ok: false, reason: 'unsupportedSite', host }, 'lifecycle');
                     State.loginPopupBypassStop = () => {};
                     return;
                 }
+                const styleId = 'newtab-open-links-login-bypass-style';
+                const undo = createInlineUndo();
+                const cssOnly = Boolean(rule && rule.cssOnly);
+                const css = rule && rule.css ? String(rule.css || '').trim() : '';
+                if (css) upsertStyleText(styleId, css);
                 const isScrollLocked = () => {
                     try {
                         const cs = window.getComputedStyle ? getComputedStyle(document.body) : null;
@@ -13393,9 +13742,21 @@ try {
 var collapseEl = document.querySelector('.cos-icon.cos-icon-up.cos-fold-switch-icon');
 if (collapseEl && collapseEl.offsetParent !== null) { collapseEl.click(); }
 } catch (e) {}
-try { document.body.classList.remove('ntp-baidu-ai-expanded'); removeElementById('newtab-pro-baidu-ai-expanded-style'); } catch (e2) {}
+try { if (document.body) document.body.classList.remove('ntp-baidu-ai-expanded'); removeElementById('newtab-pro-baidu-ai-expanded-style'); } catch (e2) {}
 }
                     if (State.baiduAiAutoExpandStop) { try { State.baiduAiAutoExpandStop(); } catch (e) { DebugLogger.silentError('applyBaiduAiAutoExpandRuntime', e); } State.baiduAiAutoExpandStop = null; }
+                    return;
+                }
+                if (!document.body) {
+                    if (!State.baiduAiAutoExpandReadyBound) {
+                        State.baiduAiAutoExpandReadyBound = true;
+                        var _onBaiduAiReady = function () {
+                            State.baiduAiAutoExpandReadyBound = false;
+                            try { applyBaiduAiAutoExpandRuntime(Boolean(settings.baiduAiAutoExpandEnabled)); } catch (eReady) { DebugLogger.silentError('applyBaiduAiAutoExpandRuntime', eReady); }
+                        };
+                        if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', _onBaiduAiReady, { once: true });
+                        else setTimeout(_onBaiduAiReady, 0);
+                    }
                     return;
                 }
                 if (State.baiduAiAutoExpandStop) { try { State.baiduAiAutoExpandStop(); } catch (e) { DebugLogger.silentError('applyBaiduAiAutoExpandRuntime', e); } State.baiduAiAutoExpandStop = null; }
@@ -21195,6 +21556,66 @@ State.ghxiAutoLoginStop = () => { submitted = true; scope.release(); };
                     [/\.pptv\.com$/, 'textlink', 'PPTV'],
                     [/\.letv\.com$/, 'textlink', '乐视视频'],
                     [/\.youtube\.com$/, 'textlink', 'YouTube'],
+                    [/\.yangkeduo\.com$/, 'textlink', '拼多多'],
+                    [/\.vip\.com$/, 'textlink', '唯品会'],
+                    [/\.suning\.com$/, 'textlink', '苏宁易购'],
+                    [/\.dewu\.com$/, 'textlink', '得物'],
+                    [/\.1688\.com$/, 'textlink', '阿里巴巴1688'],
+                    [/\.goofish\.com$/, 'textlink', '闲鱼'],
+                    [/\.ele\.me$/, 'textlink', '饿了么'],
+                    [/\.smzdm\.com$/, 'textlink', '什么值得买'],
+                    [/\.youzan\.com$/, 'textlink', '有赞'],
+                    [/\.weidian\.com$/, 'textlink', '微店'],
+                    [/\.kaola\.com$/, 'textlink', '考拉海购'],
+                    [/\.mogujie\.com$/, 'textlink', '蘑菇街'],
+                    [/\.yhd\.com$/, 'textlink', '一号店'],
+                    [/\.jd\.hk$/, 'textlink', '京东'],
+                    [/\.tmall\.hk$/, 'textlink', '天猫'],
+                    [/\.google\.(?:com|com\.hk|cn)$/, 'textlink', '谷歌'],
+                    [/\.bing\.com$/, 'textlink', '必应'],
+                    [/\.sogou\.com$/, 'textlink', '搜狗'],
+                    [/\.so\.com$/, 'textlink', '360搜索'],
+                    [/\.duckduckgo\.com$/, 'textlink', 'DuckDuckGo'],
+                    [/\.163\.com$/, 'textlink', '网易'],
+                    [/\.126\.com$/, 'textlink', '网易邮箱'],
+                    [/\.sina\.(?:com\.cn|cn)$/, 'textlink', '新浪'],
+                    [/\.ifeng\.com$/, 'textlink', '凤凰网'],
+                    [/\.toutiao\.com$/, 'textlink', '今日头条'],
+                    [/\.wikipedia\.org$/, 'textlink', '维基百科'],
+                    [/\.netflix\.com$/, 'textlink', 'Netflix'],
+                    [/\.spotify\.com$/, 'textlink', 'Spotify'],
+                    [/\.telegram\.(?:org|me)$/, 'textlink', 'Telegram'],
+                    [/\.discord\.(?:com|gg)$/, 'textlink', 'Discord'],
+                    [/\.steampowered\.com$|\.steamcommunity\.com$/, 'textlink', 'Steam'],
+                    [/\.epicgames\.com$/, 'textlink', 'Epic Games'],
+                    [/\.microsoft\.com$|\.live\.com$|\.office\.com$/, 'textlink', '微软'],
+                    [/\.apple\.com$|\.icloud\.com$/, 'textlink', 'Apple'],
+                    [/\.trip\.com$/, 'textlink', '携程'],
+                    [/\.booking\.com$/, 'textlink', 'Booking.com'],
+                    [/\.airbnb\.com$/, 'textlink', 'Airbnb'],
+                    [/\.map\.qq\.com$/, 'textlink', '腾讯地图'],
+                    [/\.damai\.cn$/, 'textlink', '大麦'],
+                    [/\.maoyan\.com$/, 'textlink', '猫眼'],
+                    [/\.ximalaya\.com$/, 'textlink', '喜马拉雅'],
+                    [/\.sspai\.com$/, 'textlink', '少数派'],
+                    [/\.36kr\.com$/, 'textlink', '36氪'],
+                    [/\.tenpay\.com$/, 'textlink', '财付通'],
+                    [/\.unionpay\.com$|\.95516\.com$/, 'textlink', '银联'],
+                    [/\.cmbchina\.com$/, 'textlink', '招商银行'],
+                    [/\.icbc\.com\.cn$/, 'textlink', '工商银行'],
+                    [/\.ccb\.com$/, 'textlink', '建设银行'],
+                    [/\.boc\.cn$/, 'textlink', '中国银行'],
+                    [/\.abchina\.com$/, 'textlink', '农业银行'],
+                    [/\.bankcomm\.com$/, 'textlink', '交通银行'],
+                    [/\.psbc\.com$/, 'textlink', '邮储银行'],
+                    [/\.paypal\.com$/, 'textlink', 'PayPal'],
+                    [/\.npmjs\.com$/, 'textlink', 'npm'],
+                    [/\.pypi\.org$/, 'textlink', 'PyPI'],
+                    [/\.gitlab\.com$/, 'textlink', 'GitLab'],
+                    [/\.stackoverflow\.com$/, 'textlink', 'Stack Overflow'],
+                    [/\.developer\.mozilla\.org$/, 'textlink', 'MDN'],
+                    [/\.freebuf\.com$/, 'textlink', 'FreeBuf'],
+                    [/\.ithome\.com$/, 'textlink', 'IT之家'],
                 ];
                 for (let i = 0; i < map.length; i++) {
                     const [re, kind, label] = map[i];
@@ -21237,12 +21658,14 @@ State.ghxiAutoLoginStop = () => { submitted = true; scope.release(); };
                 let activeAnchor = null;
                 let netdiskEnabled = Boolean(config && config.enabledNetdisk);
                 let textLinkEnabled = Boolean(config && config.enabledTextLink);
-                const HOVER_DELAY = 350;
-                const CLOSE_DELAY = 150;
+                const HOVER_DELAY = 140;
+                const SWITCH_DELAY = 120;
+                const CLOSE_DELAY = 140;
                 let hoverTimer = null;
                 let closeTimer = null;
                 let pendingAnchor = null;
                 let anchorAliveTimer = 0;
+                let hoverAliveZeroTicks = 0;
 
 
                 const cacheGet = (k) => {
@@ -21473,6 +21896,60 @@ State.ghxiAutoLoginStop = () => { submitted = true; scope.release(); };
                     return list[0];
                 };
 
+                const HOVER_WRAP_RULES = [
+                    { hosts: /(^|\.)(?:click\.taobao\.com|uland\.taobao\.com|s\.click\.taobao\.com|ulink\.taobao\.com)$/i, params: ['url', 'redirect', 'to', 'target', 'link'] },
+                    { hosts: /(^|\.)(?:link\.jd\.com|click\.jd\.com|s\.click\.jd\.com|union-click\.jd\.com)$/i, params: ['url', 'to', 'target', 'link', 'redirect'] },
+                    { hosts: /(^|\.)(?:click\.meituan\.com|click\.dianping\.com)$/i, params: ['url', 'to', 'target', 'link', 'redirect'] },
+                    { hosts: /(^|\.)(?:click\.vip\.com|click\.suning\.com)$/i, params: ['url', 'to', 'target', 'link', 'redirect'] },
+                ];
+                const SHORT_LINK_BADGE_RULES = [
+                    [/^(?:m\.tb\.cn|e\.tb\.cn)$/i, '淘宝短链·点击后解析'],
+                    [/^(?:u\.jd\.com|3\.cn)$/i, '京东短链·点击后解析'],
+                    [/^(?:p\.pinduoduo\.com)$/i, '拼多多短链·点击后解析'],
+                    [/^(?:v\.douyin\.com)$/i, '抖音短链·点击后解析'],
+                    [/^(?:xhslink\.com)$/i, '小红书短链·点击后解析'],
+                    [/^(?:b23\.tv)$/i, 'B站短链·点击后解析'],
+                    [/^(?:t\.cn|url\.cn)$/i, '短链·点击后解析'],
+                    [/^(?:tinyurl\.com|bit\.ly|t\.co|dwz\.cn|s\.id)$/i, '短链·点击后解析'],
+                ];
+                const extractShoppingWrapTarget = (raw) => {
+                    let u;
+                    try { u = new URL(raw, location.href); } catch (eWrapUrl) { return ''; }
+                    const host = String(u.hostname || '').toLowerCase();
+                    for (let i = 0; i < HOVER_WRAP_RULES.length; i++) {
+                        const rule = HOVER_WRAP_RULES[i];
+                        if (!rule.hosts.test(host)) continue;
+                        for (let j = 0; j < rule.params.length; j++) {
+                            let v = '';
+                            try { v = u.searchParams.get(rule.params[j]) || ''; } catch (eParam) { v = ''; }
+                            let t = String(v || '').trim();
+                            if (!t) continue;
+                            try { if (t.indexOf('%') !== -1) t = decodeURIComponent(t); } catch (eDec) {}
+                            try {
+                                const n = new URL(t, location.href);
+                                if (!/^https?:$/i.test(n.protocol)) continue;
+                                if (n.hostname.toLowerCase() === host && n.pathname === u.pathname) continue;
+                                return n.href;
+                            } catch (eNext) {}
+                        }
+                    }
+                    return '';
+                };
+                const getShortLinkBadge = (hrefAbs) => {
+                    try {
+                        const host = new URL(hrefAbs, location.href).hostname.replace(/^www\./i, '').toLowerCase();
+                        for (let i = 0; i < SHORT_LINK_BADGE_RULES.length; i++) if (SHORT_LINK_BADGE_RULES[i][0].test(host)) return SHORT_LINK_BADGE_RULES[i][1];
+                    } catch (eShortLabel) {}
+                    return '';
+                };
+                const hasSmartRedirectHint = (raw) => {
+                    try {
+                        if (typeof SMART_REDIRECT_FAST_TOKENS !== 'undefined' && Array.isArray(SMART_REDIRECT_FAST_TOKENS)) {
+                            for (let i = 0; i < SMART_REDIRECT_FAST_TOKENS.length; i++) if (String(raw || '').indexOf(SMART_REDIRECT_FAST_TOKENS[i]) !== -1) return true;
+                        }
+                    } catch (eHint) {}
+                    return false;
+                };
                 const resolveRealHref = (hrefAbs, a) => {
                     const raw = String(hrefAbs || '').trim();
                     if (!raw) return '';
@@ -21490,7 +21967,12 @@ State.ghxiAutoLoginStop = () => { submitted = true; scope.release(); };
                         cacheSet(raw, quickBaidu);
                         return quickBaidu;
                     }
-                    const match = resolveSmartRedirectChainFromUrl(raw, ['link', 'both', 'redirectPage']);
+                    const wrapped = extractShoppingWrapTarget(raw);
+                    if (wrapped) {
+                        cacheSet(raw, wrapped);
+                        return wrapped;
+                    }
+                    const match = hasSmartRedirectHint(raw) ? resolveSmartRedirectChainFromUrl(raw, ['link', 'both', 'redirectPage']) : null;
                     let out = match && match.target ? String(match.target || '').trim() : '';
                     if (!out) out = raw;
                     const repaired = repairDoubleSchemeUrl(out);
@@ -21528,28 +22010,20 @@ State.ghxiAutoLoginStop = () => { submitted = true; scope.release(); };
                             if (real) return { kind: 'netdisk', badge: String(provider.provider || '网盘'), url: cleanUrlTrackingParams(real, { allow: settings.urlCleanAllowParams, deny: settings.urlCleanDenyParams }) };
                         }
                     }
-
-                    if (textLinkEnabled) {
-                        if (!/^https?:/i.test(hrefAbs)) return null;
-                        const realOut = resolveRealHref(hrefAbs, a) || hrefAbs;
-                        if (a.hasAttribute && a.hasAttribute('title')) {
-                            let t = '';
-                            try { t = String(a.getAttribute('title') || '').trim(); } catch (e) {
-                                t = '';
-                            }
-                            if (isProbablyHttpUrlText(t)) return null;
-                        }
-                        let badge = classifyHostBadge(realOut);
-                        if (realOut === hrefAbs) {
-                            try {
-                                const sh = new URL(realOut).hostname.replace(/^www\./i, '').toLowerCase();
-                                if (/^(?:b23\.tv|t\.cn|url\.cn|tinyurl\.com|bit\.ly|t\.co|xhslink\.com|v\.douyin\.com|dwz\.cn|s\.id)$/.test(sh)) badge = { kind: 'textlink', badge: '短链·点击后解析' };
-                            } catch (eShortBadge) {}
-                        }
-                        return { kind: badge.kind || 'textlink', badge: badge.badge || '链接', url: cleanUrlTrackingParams(realOut, { allow: settings.urlCleanAllowParams, deny: settings.urlCleanDenyParams }) };
+                    if (!textLinkEnabled && !netdiskEnabled) return null;
+                    if (!/^https?:/i.test(hrefAbs)) return null;
+                    if (a.hasAttribute && a.hasAttribute('title')) {
+                        let t = '';
+                        try { t = String(a.getAttribute('title') || '').trim(); } catch (e) { t = ''; }
+                        if (isProbablyHttpUrlText(t)) return null;
                     }
-
-                    return null;
+                    const realOut = resolveRealHref(hrefAbs, a) || hrefAbs;
+                    let badge = classifyHostBadge(realOut);
+                    if (realOut === hrefAbs) {
+                        const shortBadge = getShortLinkBadge(realOut);
+                        if (shortBadge) badge = { kind: 'textlink', badge: shortBadge };
+                    }
+                    return { kind: badge.kind || 'textlink', badge: badge.badge || '链接', url: cleanUrlTrackingParams(realOut, { allow: settings.urlCleanAllowParams, deny: settings.urlCleanDenyParams }) };
                 };
 
                 const activateOn = (a) => {
@@ -21577,18 +22051,36 @@ State.ghxiAutoLoginStop = () => { submitted = true; scope.release(); };
                     clearTimeout(hoverTimer);
                     clearTimeout(closeTimer);
                     pendingAnchor = a;
+                    const delay = activeAnchor && activeAnchor !== a ? SWITCH_DELAY : HOVER_DELAY;
                     hoverTimer = setTimeout(function () {
                         hoverTimer = null;
-                        if (pendingAnchor === a) {
-                            if (activeAnchor) hideHoverTip();
-                            if (activateOn(a)) activeAnchor = a;
-                            else activeAnchor = null;
-                            pendingAnchor = null;
+                        if (pendingAnchor !== a) return;
+                        if (!a || !a.isConnected) { pendingAnchor = null; return; }
+                        const info = computeHoverTip(a);
+                        pendingAnchor = null;
+                        if (!info) {
+                            if (activeAnchor && activeAnchor !== a) { hideHoverTip(); activeAnchor = null; }
+                            return;
                         }
-                    }, HOVER_DELAY);
+                        const previous = activeAnchor && activeAnchor !== a ? activeAnchor : null;
+                        suppressNativeTitleForHoverTip(a);
+                        const shown = showHoverTip(a, info.kind, info.badge, info.url);
+                        if (previous) restoreNativeTitleForHoverTip(previous);
+                        activeAnchor = shown ? a : null;
+                    }, delay);
                 };
 
                 const scheduleHide = function () {
+                    if (pendingAnchor && pendingAnchor !== activeAnchor) {
+                        clearTimeout(closeTimer);
+                        closeTimer = setTimeout(function () {
+                            closeTimer = null;
+                            if (pendingAnchor) return;
+                            hideHoverTip();
+                            activeAnchor = null;
+                        }, CLOSE_DELAY);
+                        return;
+                    }
                     clearTimeout(hoverTimer);
                     pendingAnchor = null;
                     closeTimer = setTimeout(function () {
@@ -21608,16 +22100,14 @@ State.ghxiAutoLoginStop = () => { submitted = true; scope.release(); };
                     if (!a) return;
                     if (activeAnchor && a === activeAnchor) {
                         clearTimeout(closeTimer);
+                        clearTimeout(hoverTimer);
+                        pendingAnchor = null;
                         return;
                     }
-                    if (activeAnchor && a !== activeAnchor) {
-                        hideHoverTip();
+                    if (pendingAnchor === a) {
                         clearTimeout(closeTimer);
-                        if (activateOn(a)) activeAnchor = a;
-                        else activeAnchor = null;
                         return;
                     }
-                    if (pendingAnchor === a) return;
                     scheduleShow(a);
                 };
 
@@ -21639,8 +22129,11 @@ State.ghxiAutoLoginStop = () => { submitted = true; scope.release(); };
                     if (!a || !(a instanceof Element)) return;
                     try { if (HoverTipState.tip && HoverTipState.tip.contains(a)) return; } catch (eInTip) {}
                     clearTimeout(hoverTimer); clearTimeout(closeTimer);
-                    if (activeAnchor && activeAnchor !== a) hideHoverTip();
-                    activeAnchor = activateOn(a) ? a : null;
+                    pendingAnchor = null;
+                    const previous = activeAnchor && activeAnchor !== a ? activeAnchor : null;
+                    const ok = activateOn(a);
+                    if (previous) restoreNativeTitleForHoverTip(previous);
+                    activeAnchor = ok ? a : null;
                 };
                 const onFocusOut = (e) => {
                     const a = findAnchor(e); let inTip = false;
@@ -21659,8 +22152,18 @@ State.ghxiAutoLoginStop = () => { submitted = true; scope.release(); };
                     if (e && e.key === 'Escape') hideHoverTip();
                 };
                 document.addEventListener('keydown', onKey, true);
-                const onViewportChange = function () {
+                const onViewportChange = function (ev) {
                     if (!activeAnchor && !pendingAnchor && !HoverTipState.visible) return;
+                    if (ev && ev.type === 'scroll') {
+                        const t = ev.target;
+                        const isRootScroll = !t || t === window || t === document || t === document.documentElement || t === document.body;
+                        if (!isRootScroll && t && t.nodeType === 1) {
+                            if (activeAnchor && activeAnchor.isConnected && HoverTipState.visible) {
+                                try { placeHoverTipNearAnchor(activeAnchor); } catch (eNestedScroll) {}
+                            }
+                            return;
+                        }
+                    }
                     clearTimeout(hoverTimer);
                     clearTimeout(closeTimer);
                     hideHoverTip();
@@ -21671,7 +22174,15 @@ State.ghxiAutoLoginStop = () => { submitted = true; scope.release(); };
                 window.addEventListener('resize', onViewportChange, true);
                 const checkActiveAnchorAlive = function () {
                     if (!activeAnchor) return;
-                    try { const rect = activeAnchor.getBoundingClientRect(); if (activeAnchor.isConnected && (rect.width || rect.height)) return; } catch (eAlive) {}
+                    if (!activeAnchor.isConnected) {
+                        hoverAliveZeroTicks = 0;
+                        clearTimeout(hoverTimer); clearTimeout(closeTimer); hideHoverTip(); activeAnchor = null; pendingAnchor = null;
+                        return;
+                    }
+                    try { const rect = activeAnchor.getBoundingClientRect(); if (rect.width || rect.height) { hoverAliveZeroTicks = 0; return; } } catch (eAlive) {}
+                    hoverAliveZeroTicks++;
+                    if (hoverAliveZeroTicks < 2) return;
+                    hoverAliveZeroTicks = 0;
                     clearTimeout(hoverTimer); clearTimeout(closeTimer); hideHoverTip(); activeAnchor = null; pendingAnchor = null;
                 };
                 anchorAliveTimer = setInterval(checkActiveAnchorAlive, 600);
@@ -22306,11 +22817,14 @@ State.ghxiAutoLoginStop = () => { submitted = true; scope.release(); };
                     const mod = list[i];
                     if (!mod || !mod.name) continue;
                     const name = String(mod.name);
+                    let moduleId = '';
+                    try { const mm = String(mod.apply || '').match(/ModuleRegistry\.apply\(['"]([^'"]+)/); moduleId = mm ? mm[1] : ''; } catch (eMid) {}
                     let enabled = false;
                     const tCheck = Date.now();
                     try { enabled = Boolean(mod.shouldEnable ? mod.shouldEnable(ctx) : true); } catch (e) {
                         incMetric('modulesRunnerErr', 1);
                         enabled = false;
+                        try { RunLogger.add('ERROR', name, 'check', 'fail', { moduleId, reason: 'exception', message: String(e && e.message || e), detail: { name: e && e.name, message: e && e.message, stack: String(e && e.stack || '').slice(0, 500) } }); } catch (eLog) {}
                     }
                     incMetric(`modules_${name}_checkMs`, Date.now() - tCheck);
                     if (enabled) {
@@ -22319,20 +22833,23 @@ State.ghxiAutoLoginStop = () => { submitted = true; scope.release(); };
                         try {
                             if (mod.apply) mod.apply(ctx);
                             incMetric(`modules_${name}_apply`, 1);
+                            try { RunLogger.add('INFO', name, 'apply', 'ok', { moduleId }); } catch (eLog2) {}
                         } catch (e) {
                             incMetric(`modules_${name}_err`, 1);
+                            try { RunLogger.add('ERROR', name, 'apply', 'fail', { moduleId, reason: 'exception', message: String(e && e.message || e), detail: { name: e && e.name, message: e && e.message, stack: String(e && e.stack || '').slice(0, 500) } }); } catch (eLog3) {}
                         }
                         incMetric(`modules_${name}_applyMs`, Date.now() - tApply);
                     } else {
                         try {
                             if (mod.stop) mod.stop(ctx);
                             incMetric(`modules_${name}_stop`, 1);
+                            try { RunLogger.add('INFO', name, 'apply', 'skip', { moduleId, reason: 'notEnabled' }); } catch (eLog4) {}
                         } catch (e) {
                             incMetric(`modules_${name}_err`, 1);
+                            try { RunLogger.add('ERROR', name, 'stop', 'fail', { moduleId, reason: 'exception', message: String(e && e.message || e) }); } catch (eLog5) {}
                         }
                     }
                 }
-
             }
 
             function applyRuntimeSettings() {
