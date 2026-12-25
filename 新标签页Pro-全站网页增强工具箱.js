@@ -3,7 +3,7 @@
 // @namespace    https://github.com/snacks-yummy/Greasy-Fork
 // @supportURL   https://github.com/snacks-yummy/Greasy-Fork/issues
 // @homepageURL  https://github.com/snacks-yummy/Greasy-Fork
-// @version      1.13.161
+// @version      1.13.162
 // @author       零食怎么吃都不胖
 // @description  全站网页增强：新标签页打开/去重定向/短链还原/文本裸链转链接/网盘工具（提取码识别/有效性检测/助手面板）/已访问变色统计/自动展开/阅读增强（进度条/专注排版）/通用登录遮挡/通用复制解锁/百度搜索增强（净化/布局/AI）/CSDN增强/广告与弹窗清理/登录辅助/云盘下载防护（蓝奏云直链/P2P拦截）/悬浮提示/置顶置底/外观主题/设置面板与备份/运行日志中心（默认开启）/URL参数标签化
 // @note         引用与致谢（参考脚本与原作者清单，按项目《参考脚本与原作者索引》更新）：
@@ -737,6 +737,7 @@
                 baiduFloatButtonEnabled: true,
                 baiduStyleOptimizeEnabled: true,
                 baiduCleanAdsEnabled: true,
+                baiduRemovePredictionEnabled: true,
                 baiduBlockThirdPartyDownloadEnabled: true,
                 baiduBlockSelfPromoEnabled: true,
                 baiduKeepRecommendList: false,
@@ -1072,6 +1073,7 @@ const READING_GROUP = {
                     ],
                     ['toggle', 'baiduStyleOptimizeEnabled', '居中布局与样式优化（参考脚本）', '使用参考脚本的居中/单双列布局与卡片样式；关闭后只保留净化类开关。', { icon: '🎛' }],
                     ['toggle', 'baiduCleanAdsEnabled', '去广告/净化', '隐藏常见推广、品牌广告与干扰模块（尽量只做样式隐藏）。', { icon: '🧼' }],
+                    ['toggle', 'baiduRemovePredictionEnabled', '移除百度预测', '按参考脚本设置百度预测偏好 Cookie；关闭此开关或停用百度模块时恢复原有偏好。', { icon: '🚫' }],
                     ['toggle', 'baiduBlockThirdPartyDownloadEnabled', '屏蔽第三方下载站', '隐藏百度搜索中的第三方软件下载站（如360软件宝库等 pc-soft-accurate 卡片）。', { iconOn: '🚫', iconOff: '⬇️' }],
                     ['toggle', 'baiduBlockSelfPromoEnabled', '屏蔽百度自营推广', '隐藏百度搜索中的百家号和手机助手下载卡片。', { iconOn: '🚫', iconOff: '📰' }],
                     ['toggle', 'baiduKeepRecommendList', '保留「大家还在搜」', '开启后保留百度搜索中的「大家还在搜」相关推荐模块，不随去广告清理。', { icon: '🔍' }],
@@ -1496,8 +1498,9 @@ let settingsPanelOpeningAt = 0;
             let settingsPanelSectionsCacheV2 = { key: '', html: '' };
             let settingsPanelLastOpenAt = 0;
             let smartRedirectAutoJumpDone = false;
+            let lastSmartRedirectAutoJumpAttempt = null;
             const SCRIPT_LABEL = '新标签页Pro·全站网页增强工具箱';
-const SCRIPT_VERSION = '1.13.161';
+const SCRIPT_VERSION = '1.13.162';
             const SCRIPT_INSTALL_URL = 'https://update.greasyfork.org/scripts/563215/%E6%96%B0%E6%A0%87%E7%AD%BE%E9%A1%B5Pro-%E5%85%A8%E7%AB%99%E7%BD%91%E9%A1%B5%E5%A2%9E%E5%BC%BA%E5%B7%A5%E5%85%B7%E7%AE%B1.user.js';
             const SCRIPT_INFO_URL = 'https://greasyfork.org/zh-CN/scripts/563215-%E6%96%B0%E6%A0%87%E7%AD%BE%E9%A1%B5pro-%E5%85%A8%E7%AB%99%E7%BD%91%E9%A1%B5%E5%A2%9E%E5%BC%BA%E5%B7%A5%E5%85%B7%E7%AE%B1';
             const SCRIPT_FEEDBACK_URL = 'https://github.com/snacks-yummy/Greasy-Fork/issues';
@@ -3859,6 +3862,39 @@ const SCRIPT_VERSION = '1.13.161';
                         resolveSmartRedirectChain: (href) => {
                             try { return resolveSmartRedirectChainFromUrl(String(href || ''), ['link', 'both']); } catch (e) { return null; }
                         },
+                        resolveSmartRedirectDom: () => {
+                            try { return resolveSmartRedirectDomMatchFromUrl(location.href, ['both']); } catch (e) { return null; }
+                        },
+                        getSmartRedirectDiagnostics: () => {
+                            try {
+                                const tokens = new Set(SMART_REDIRECT_FAST_TOKENS);
+                                let domRuleCount = 0;
+                                const missingTokenRules = [];
+                                for (let i = 0; i < SMART_REDIRECT_RULES.length; i++) {
+                                    const rule = SMART_REDIRECT_RULES[i];
+                                    if (rule.runAt === 'dom') domRuleCount++;
+                                    const hosts = Array.isArray(rule.hosts) ? rule.hosts : [];
+                                    let covered = hosts.length > 0;
+                                    for (let j = 0; j < hosts.length; j++) {
+                                        const h = String(hosts[j] || '').toLowerCase();
+                                        if (!h) continue;
+                                        const hostCovered = h[0] === '.'
+                                            ? tokens.has(`://${h.slice(1)}`) || tokens.has(h)
+                                            : tokens.has(`://${h}`);
+                                        if (!hostCovered) covered = false;
+                                    }
+                                    if (!covered) missingTokenRules.push(rule.name || `#${i}`);
+                                }
+                                return {
+                                    ruleCount: SMART_REDIRECT_RULES.length,
+                                    immediateRuleCount: SMART_REDIRECT_RULES.length - domRuleCount,
+                                    domRuleCount,
+                                    fastTokenCount: SMART_REDIRECT_FAST_TOKENS.length,
+                                    missingTokenRules,
+                                };
+                            } catch (e) { return null; }
+                        },
+                        getLastSmartRedirectAutoJumpAttempt: () => lastSmartRedirectAutoJumpAttempt ? Object.assign({}, lastSmartRedirectAutoJumpAttempt) : null,
                         getLinkClickRouterInfo: () => {
                             try { return LinkClickRouter.getInfo(); } catch (e) { return null; }
                         },
@@ -5489,7 +5525,7 @@ settingsPanelOpeningAt = Date.now();
                                 `</div>`;
                         }
                         case 'search':
-                            return `<div class="nsp-detailsBody" data-baidu-group="core" style="grid-column:1/-1;"><div class="nsp-subHead" style="grid-column:1/-1;"><div class="nsp-subTitle">${panelIconV2('🧹')} 基础与净化</div></div>${renderRowsV2('baiduSearchEnhanceEnabled baiduCleanAdsEnabled baiduBlockThirdPartyDownloadEnabled baiduBlockSelfPromoEnabled baiduKeepRecommendList')}</div>` +
+                            return `<div class="nsp-detailsBody" data-baidu-group="core" style="grid-column:1/-1;"><div class="nsp-subHead" style="grid-column:1/-1;"><div class="nsp-subTitle">${panelIconV2('🧹')} 基础与净化</div></div>${renderRowsV2('baiduSearchEnhanceEnabled baiduCleanAdsEnabled baiduRemovePredictionEnabled baiduBlockThirdPartyDownloadEnabled baiduBlockSelfPromoEnabled baiduKeepRecommendList')}</div>` +
                                 `<div class="nsp-detailsBody" data-baidu-group="layout" style="grid-column:1/-1;"><div class="nsp-subHead" style="grid-column:1/-1;"><div class="nsp-subTitle">${panelIconV2('🔍')} 搜索页显示与布局</div></div>${renderRowsV2('baiduHideHotSearch baiduHideRightContent baiduStyleOptimizeEnabled baiduLayoutMode baiduFloatButtonEnabled')}</div>` +
                                 `<div class="nsp-detailsBody" data-baidu-group="ai" style="grid-column:1/-1;"><div class="nsp-subHead" style="grid-column:1/-1;"><div class="nsp-subTitle">${panelIconV2('🤖')} AI 与增强</div></div>${renderRowsV2('baiduHideAiAnswerEnabled baiduAiAutoExpandEnabled baiduPinOfficialEnabled baiduAutoPageEnabled')}</div>` + `<div class="nsp-subCard" data-role="baiduFloatResetCard"><div class="nsp-subHead"><div><div class="nsp-subTitle">${panelIconV2('🧲')} 百度悬浮按钮位置</div><div class="nsp-subDesc">拖动悬浮按钮后可在此恢复默认位置（清除已记忆的位置）。</div></div><div class="nsp-toolbar" style="margin-top:0;"><button class="nsp-btn nsp-btnTiny" type="button" data-action="resetBaiduFloatPos">恢复默认位置</button></div></div></div>`;
                         case 'csdn':
@@ -13059,7 +13095,7 @@ if (h === 'pan.quark.cn' && s.quarkShareAdBlockEnabled) css += '.next-box.share-
 if ((h === 'pan.xunlei.com' || h === 'www.pan.xunlei.com') && s.quarkShareAdBlockEnabled) css += '[class*="bottomActionBox"] [class*="newUserBannerSlot"],[class*="bottomActionBox"] [class*="restoreVipEntry"]{display:none!important;}';
 if (h === 'www.423down.com' && s.fc423downBlockEnabled) css += '.fc-message-root,.fc-dialog-overlay,.google-anno-skip,.google-anno,.google-auto-placed,#google-anno-sa,ins.adsbygoogle,._423insp-ad-card,#google_esf{display:none!important;}';
 if (h === 'www.ghxi.com' && s.ghxiDialogCloseEnabled) css += '.wwads-cn,._423insp-ad-card,.widget_html_ad,.wpcom_ad_wrap,#gh-container.gh-show,.gh-dialog--mask,.gh-dialog--overlay,.gh-dialog--backdrop{display:none!important;}';
-if ((h === 'greasyfork.org' || h.endsWith('.greasyfork.org')) && s.greasyForkAdBlockEnabled) css += '.ad,.ad-entry,.ad-ga,.ad-ea,.ethical-ads,[data-ea-publisher="greasyfork"],ins.adsbygoogle,.adsbygoogle-noablate,.google-auto-placed{display:none!important;}';
+if ((h === 'greasyfork.org' || h.endsWith('.greasyfork.org')) && s.greasyForkAdBlockEnabled) css += '.ad,.ad-entry,.ad-ga,.ad-ea,.ethical-ads,[data-ea-publisher="greasyfork"],ins.adsbygoogle,.adsbygoogle-noablate,.google-auto-placed,iframe[id^=aswift_],iframe[id^=google_ads_iframe_],[name^=google_ads_iframe_],iframe[src*=doubleclick],iframe[src*=googlesyndication],[id^=google_vignette],[class*=google-vignette]{display:none!important}';
 return css;
 }
 function syncEarlyAdblockCss() {
@@ -13213,7 +13249,58 @@ for (let i = removed.length - 1; i >= 0; i--) { const it = removed[i]; try { if 
 removed.length = 0;
 };
 }
+            const BAIDU_PREDICTION_BACKUP_KEY = '__ntp_baidu_prediction_preference_backup_v1';
+            let baiduPredictionMemoryBackup = null;
+            function readBaiduPredictionBackup() {
+                try { const raw = localStorage.getItem(BAIDU_PREDICTION_BACKUP_KEY), parsed = raw ? JSON.parse(raw) : null; if (parsed && parsed.version === 1 && parsed.cookies && typeof parsed.cookies === 'object') return parsed; } catch (e) {}
+                return baiduPredictionMemoryBackup;
+            }
+            function saveBaiduPredictionBackup(backup) {
+                baiduPredictionMemoryBackup = backup;
+                try { if (backup) localStorage.setItem(BAIDU_PREDICTION_BACKUP_KEY, JSON.stringify(backup)); else localStorage.removeItem(BAIDU_PREDICTION_BACKUP_KEY); } catch (e) {}
+            }
+            function writeBaiduPreferenceCookie(name, value, domain) {
+                const expires = new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toUTCString();
+                document.cookie = String(name) + '=' + String(value) + '; expires=' + expires + '; path=/' + (domain ? '; domain=' + domain : '') + '; SameSite=None; Secure';
+            }
+            function clearBaiduPreferenceCookie(name, domain) {
+                document.cookie = String(name) + '=; expires=Thu, 01 Jan 1970 00:00:00 GMT; max-age=0; path=/' + (domain ? '; domain=' + domain : '');
+            }
+            function restoreBaiduPredictionCookies() {
+                try {
+                    const host = String(location.hostname || '').toLowerCase(), backup = readBaiduPredictionBackup();
+                    if ((host !== 'www.baidu.com' && host !== 'm.baidu.com') || !backup || !backup.cookies) return;
+                    const domain = host === 'www.baidu.com' ? 'www.baidu.com' : '';
+                    for (const name of ['ORIGIN', 'ISSW']) {
+                        clearBaiduPreferenceCookie(name, domain); clearBaiduPreferenceCookie(name, '');
+                        if (Object.prototype.hasOwnProperty.call(backup.cookies, name) && backup.cookies[name] != null) {
+                            writeBaiduPreferenceCookie(name, backup.cookies[name], ''); if (domain) writeBaiduPreferenceCookie(name, backup.cookies[name], domain);
+                        }
+                    }
+                    saveBaiduPredictionBackup(null);
+                } catch (e) { DebugLogger.silentError('restoreBaiduPredictionCookies', e); }
+            }
+            function applyBaiduPredictionPreference(active) {
+                try {
+                    const host = String(location.hostname || '').toLowerCase(), domain = host === 'www.baidu.com' ? 'www.baidu.com' : '';
+                    if (host !== 'www.baidu.com' && host !== 'm.baidu.com') return;
+                    if (!active) { restoreBaiduPredictionCookies(); return; }
+                    let backup = readBaiduPredictionBackup();
+                    if (!backup) {
+                        const cookies = {};
+                        for (const part of String(document.cookie || '').split(';')) {
+                            const index = part.indexOf('='), name = index > 0 ? part.slice(0, index).trim() : '';
+                            if ((name === 'ORIGIN' || name === 'ISSW') && !Object.prototype.hasOwnProperty.call(cookies, name)) cookies[name] = part.slice(index + 1).trim();
+                        }
+                        backup = { version: 1, createdAt: Date.now(), cookies: cookies }; saveBaiduPredictionBackup(backup);
+                    }
+                    for (const [name, value] of [['ORIGIN', '2'], ['ISSW', '1']]) {
+                        writeBaiduPreferenceCookie(name, value, ''); if (domain) writeBaiduPreferenceCookie(name, value, domain);
+                    }
+                } catch (e) { DebugLogger.silentError('applyBaiduPredictionPreference', e); }
+            }
             function stopBaiduSearchEnhance() {
+                restoreBaiduPredictionCookies();
                 if (!State.baiduSearchEnhanceStop) return;
                 try { State.baiduSearchEnhanceStop(); } catch (e) { DebugLogger.silentError('stopBaiduSearchEnhance', e); }
                 State.baiduSearchEnhanceStop = null;
@@ -13982,6 +14069,13 @@ upsertStyleText('newtab-pro-baidu-ai-expanded-style',
                     '  <div class="ntp-baidu-separator"></div>' +
                     '  <div class="ntp-baidu-item">' +
                     '    <div class="ntp-baidu-label">' +
+                    '      <span class="ntp-baidu-icon">🚫</span><span>移除百度预测</span>' +
+                    '    </div>' +
+                    '    <div class="ntp-baidu-toggle" data-role="removePrediction"></div>' +
+                    '  </div>' +
+                    '  <div class="ntp-baidu-separator"></div>' +
+                    '  <div class="ntp-baidu-item">' +
+                    '    <div class="ntp-baidu-label">' +
                     '      <span class="ntp-baidu-icon">🤖</span><span>屏蔽AI回答</span>' +
                     '    </div>' +
                     '    <div class="ntp-baidu-toggle" data-role="ai"></div>' +
@@ -14066,6 +14160,7 @@ upsertStyleText('newtab-pro-baidu-ai-expanded-style',
                 const autoExpandToggle = panel && panel.querySelector('.ntp-baidu-toggle[data-role="autoExpand"]');
                 const styleOptimizeToggle = panel && panel.querySelector('.ntp-baidu-toggle[data-role="styleOptimize"]');
                 const cleanAdsToggle = panel && panel.querySelector('.ntp-baidu-toggle[data-role="cleanAds"]');
+                const removePredictionToggle = panel && panel.querySelector('.ntp-baidu-toggle[data-role="removePrediction"]');
                 const autoPageToggle = panel && panel.querySelector('.ntp-baidu-toggle[data-role="autoPage"]');
                 let dragArmed = false;
                 let dragging = false;
@@ -14490,6 +14585,21 @@ upsertStyleText('newtab-pro-baidu-ai-expanded-style',
                         try { showPassiveTip(next ? '🧼 去广告：已开启' : '🧼 去广告：已关闭'); } catch (_e) {}
                     });
                 }
+                if (removePredictionToggle) {
+                    addLocal(removePredictionToggle, 'click', (event) => {
+                        try { if (event && event.stopPropagation) event.stopPropagation(); } catch (e0) {}
+                        const before = settings.baiduRemovePredictionEnabled !== false;
+                        const next = !before;
+                        logFloat('toggle.removePrediction', { before, next });
+                        settings.baiduRemovePredictionEnabled = next;
+                        try { setValue('baiduRemovePredictionEnabled', next); } catch (e1) { DebugLogger.silentError('setValue', e1); }
+                        try {
+                            applyBaiduPredictionPreference(next);
+                            removePredictionToggle.classList.toggle('ntp-on', next);
+                            showPassiveTip(next ? '🚫 移除百度预测：已开启' : '🚫 移除百度预测：已关闭');
+                        } catch (e2) { DebugLogger.silentError('toggle.removePrediction', e2); }
+                    });
+                }
                 if (autoPageToggle) {
                     addLocal(autoPageToggle, 'click', (event) => {
                         try { if (event && event.stopPropagation) event.stopPropagation(); } catch (e) {}
@@ -14633,6 +14743,7 @@ upsertStyleText('newtab-pro-baidu-ai-expanded-style',
                 try {
                     if (styleOptimizeToggle) styleOptimizeToggle.classList.toggle('ntp-on', Boolean(settings.baiduStyleOptimizeEnabled));
                     if (cleanAdsToggle) cleanAdsToggle.classList.toggle('ntp-on', Boolean(settings.baiduCleanAdsEnabled));
+                    if (removePredictionToggle) removePredictionToggle.classList.toggle('ntp-on', settings.baiduRemovePredictionEnabled !== false);
                     if (autoPageToggle) autoPageToggle.classList.toggle('ntp-on', Boolean(settings.baiduAutoPageEnabled));
                 } catch (e) {}
                 State.baiduFloatControlsStop = () => {
@@ -15360,6 +15471,7 @@ applyBaiduBlockThirdPartyDownload(Boolean(settings.baiduCleanAdsEnabled && setti
 } catch (e4_new) { DebugLogger.silentError('applyBaiduBlockThirdPartyDownload', e4_new); }
 try { applyBaiduBlockSelfPromo(Boolean(settings.baiduCleanAdsEnabled && settings.baiduBlockSelfPromoEnabled)); } catch (e4_self) { DebugLogger.silentError('applyBaiduBlockSelfPromo', e4_self); }
 try { applyBaiduCompactResultsRuntime(Boolean(settings.baiduCleanAdsEnabled || settings.baiduStyleOptimizeEnabled)); } catch (e4) { DebugLogger.silentError('applyBaiduCompactResultsRuntim', e4); }
+try { applyBaiduPredictionPreference(Boolean(settings.baiduSearchEnhanceEnabled && settings.baiduRemovePredictionEnabled !== false) && !isHostIgnored(IGNORE_SITE_ENHANCE_KEY, location.hostname)); } catch (e4_pred) { DebugLogger.silentError('applyBaiduPredictionPreference', e4_pred); }
 
 var baiduOverlayObserver = null;
 var baiduOverlayTimers = [];
@@ -15967,6 +16079,7 @@ try { if (document.documentElement) document.documentElement.classList.remove('n
                     (isSearchPage || isHomePage);
                 if (!shouldEnable) return stopBaiduSearchEnhance();
                 if (host && isHostIgnored(IGNORE_SITE_ENHANCE_KEY, host)) return stopBaiduSearchEnhance();
+                applyBaiduPredictionPreference(settings.baiduRemovePredictionEnabled !== false);
                 applyBaiduBlockThirdPartyDownload(Boolean(settings.baiduCleanAdsEnabled && settings.baiduBlockThirdPartyDownloadEnabled));
                 applyBaiduBlockSelfPromo(Boolean(settings.baiduCleanAdsEnabled && settings.baiduBlockSelfPromoEnabled));
                 startBaiduSearchEnhance();
@@ -21955,8 +22068,9 @@ State.ghxiAutoLoginStop = () => { submitted = true; scope.release(); };
                 };
                 const hasSmartRedirectHint = (raw) => {
                     try {
+                        const lowerRaw = String(raw || '').toLowerCase();
                         if (typeof SMART_REDIRECT_FAST_TOKENS !== 'undefined' && Array.isArray(SMART_REDIRECT_FAST_TOKENS)) {
-                            for (let i = 0; i < SMART_REDIRECT_FAST_TOKENS.length; i++) if (String(raw || '').indexOf(SMART_REDIRECT_FAST_TOKENS[i]) !== -1) return true;
+                            for (let i = 0; i < SMART_REDIRECT_FAST_TOKENS.length; i++) if (lowerRaw.indexOf(SMART_REDIRECT_FAST_TOKENS[i]) !== -1) return true;
                         }
                     } catch (eHint) {}
                     return false;
@@ -22547,9 +22661,13 @@ State.ghxiAutoLoginStop = () => { submitted = true; scope.release(); };
                     const from = location.href;
                     const match = resolveSmartRedirectChainFromUrl(location.href, ['redirectPage', 'both']);
                     const target = match && match.target ? match.target : null;
-                    if (!target || target === location.href) return;
+                    if (!target || target === location.href) {
+                        scheduleSmartRedirectDomForPage(from, currentSettings);
+                        return;
+                    }
                     stashSmartRedirectTip(buildSmartRedirectTip(match, 'autoJump'));
                     DebugLogger.info('autoJumpRedirectPage', { from: location.href, to: target, host: getCurrentHost(), provider: match && match.provider ? match.provider : null }, 'lifecycle');
+                    lastSmartRedirectAutoJumpAttempt = { from, target, provider: match && match.provider ? match.provider : null, scene: 'redirectPage' };
                     try { location.replace(target); } catch (e) {
                         try { location.href = target; } catch (e2) { DebugLogger.silentError('applySmartRedirectForPage', e2); }
                     }
@@ -22953,7 +23071,7 @@ State.ghxiAutoLoginStop = () => { submitted = true; scope.release(); };
                 ModuleRegistry.define({
                     id: 'baidu',
                     name: '百度搜索增强',
-                    settingKeys: ['baiduSearchEnhanceEnabled', 'baiduHideHotSearch', 'baiduHideRightContent', 'baiduLayoutMode', 'baiduFloatButtonEnabled', 'baiduStyleOptimizeEnabled', 'baiduCleanAdsEnabled', 'baiduBlockThirdPartyDownloadEnabled', 'baiduBlockSelfPromoEnabled', 'baiduKeepRecommendList', 'baiduHideAiAnswerEnabled', 'baiduAiAutoExpandEnabled', 'baiduPinOfficialEnabled', 'baiduAutoPageEnabled'],
+                    settingKeys: ['baiduSearchEnhanceEnabled', 'baiduHideHotSearch', 'baiduHideRightContent', 'baiduLayoutMode', 'baiduFloatButtonEnabled', 'baiduStyleOptimizeEnabled', 'baiduCleanAdsEnabled', 'baiduRemovePredictionEnabled', 'baiduBlockThirdPartyDownloadEnabled', 'baiduBlockSelfPromoEnabled', 'baiduKeepRecommendList', 'baiduHideAiAnswerEnabled', 'baiduAiAutoExpandEnabled', 'baiduPinOfficialEnabled', 'baiduAutoPageEnabled'],
                     ignoreKey: IGNORE_SITE_ENHANCE_KEY,
                     apply: (ctx) => applyBaiduSearchEnhance(Boolean(ctx && ctx.runtimeShouldActive)),
                     stop: () => stopBaiduSearchEnhance(),
@@ -23485,19 +23603,25 @@ ModuleRegistry.define({ id: '423down-auto-login', name: '423down 自动登录', 
 
             function applyCleanRedirectToAnchor(anchor, currentSettings) {
                 const policy = getLinkPolicyForHost(getCurrentHost(), currentSettings);
-                if (!policy.redirect) {
+                if (!policy.redirect || !currentSettings.smartRedirectEnabled || !currentSettings.smartRedirectCleanLink) {
                     try { const orig = anchor.getAttribute('data-npt-original-href'); if (orig != null && anchor.getAttribute('href') !== orig) anchor.setAttribute('href', orig); if (orig != null) anchor.removeAttribute('data-npt-redirect-done'); } catch (eRestore) {}
                     return;
                 }
-                if (!currentSettings.smartRedirectEnabled || !currentSettings.smartRedirectCleanLink) return;
                 try {
                     const hrefAttr = anchor.getAttribute('href');
                     const hrefRaw = hrefAttr == null ? '' : String(hrefAttr).trim();
                     if (!hrefRaw) return;
                     const hrefAbs = resolveAbsoluteHref(hrefRaw, anchor);
                     if (!hrefAbs) return;
-                    const match = resolveSmartRedirectChainFromUrl(hrefAbs, ['link', 'both']);
-                    const cleaned = match && match.target ? match.target : null;
+                    const baiduSearchPage = isBaiduSearchRedirectPage();
+                    const baiduInfo = baiduSearchPage ? getBaiduRedirectUrlInfo(hrefAbs) : null;
+                    const baiduTarget = baiduInfo ? resolveBaiduRedirectTargetFromAnchor(baiduInfo.href, anchor) : '';
+                    let match = baiduTarget ? { name: '百度搜索跳转', type: 'searchResult', provider: '百度搜索跳转', target: baiduTarget, source: hrefAbs } : null;
+                    let cleaned = baiduTarget || null;
+                    if (!cleaned) {
+                        match = resolveSmartRedirectChainFromUrl(hrefAbs, ['link', 'both']);
+                        cleaned = match && match.target ? match.target : null;
+                    }
                     try {
                         if (cleaned) {
                             const destHost = new URL(cleaned).hostname.toLowerCase();
@@ -23509,6 +23633,8 @@ ModuleRegistry.define({ id: '423down-auto-login', name: '423down 自动登录', 
                         try { if (!anchor.hasAttribute('data-npt-original-href')) anchor.setAttribute('data-npt-original-href', hrefRaw); } catch (eSaveOrig) {}
                         anchor.setAttribute('href', cleaned);
                         anchor.setAttribute('data-npt-redirect-done', '1');
+                    } else if (baiduInfo) {
+                        scheduleBaiduRedirectResolutionForAnchor(anchor, hrefRaw, baiduInfo.href, currentSettings);
                     }
                 } catch (e) { DebugLogger.silentError('applyCleanRedirectToAnchor', e); }
             }
@@ -23662,6 +23788,145 @@ ModuleRegistry.define({ id: '423down-auto-login', name: '423down 自动登录', 
                 return '';
             }
 
+            function getBaiduRedirectUrlInfo(href) {
+                try {
+                    const u = new URL(String(href || ''), location.href), host = u.hostname.toLowerCase(), path = u.pathname || '';
+                    const matched = (host === 'www.baidu.com' && path === '/link') || (host === 'm.baidu.com' && (path === '/link' || path.indexOf('/from') === 0));
+                    return (u.protocol === 'http:' || u.protocol === 'https:') && matched ? { href: u.href, host } : null;
+                } catch (e) { return null; }
+            }
+            function isBaiduSearchRedirectPage() {
+                try { const host = String(location.hostname || '').toLowerCase(); return (host === 'www.baidu.com' || host === 'm.baidu.com') && location.pathname === '/s'; } catch (e) { return false; }
+            }
+            function normalizeBaiduRestoredUrl(value, sourceHref) {
+                let raw = String(value == null ? '' : value).trim();
+                if (!raw || raw.length > 8192) return '';
+                if (raw.indexOf('//') === 0) raw = 'https:' + raw;
+                raw = raw.replace(/\\\//g, '/');
+                if (!/^https?:\/\//i.test(raw)) return '';
+                try {
+                    const u = new URL(raw), destHost = u.hostname.toLowerCase();
+                    if (getBaiduRedirectUrlInfo(u.href) || destHost === 'nourl.ubs.baidu.com' || destHost === 'wappass.baidu.com' || destHost === 'bioc-static.com' || destHost.endsWith('.bioc-static.com')) return '';
+                    if (destHost.endsWith('.baidu.com') && (/captcha|seccaptcha/i.test(u.pathname) || /^\/search\/error(?:\/|$)/i.test(u.pathname))) return '';
+                    if (sourceHref) { const source = getBaiduRedirectUrlInfo(sourceHref); if (source && source.href === u.href) return ''; }
+                    return u.href;
+                } catch (e) { return ''; }
+            }
+            function readBaiduRedirectMetadataFromNode(node, sourceHref) {
+                if (!node || !node.getAttribute) return null;
+                for (const name of ['mu', 'data-mu', 'data-url', 'data-target', 'data-href', 'data-link']) {
+                    const value = normalizeBaiduRestoredUrl(node.getAttribute(name), sourceHref);
+                    if (value) return { url: value, score: 0 };
+                }
+                const scores = { mu: 0, realurl: 0, destination: 1, targeturl: 1, desturl: 1, dest: 1, url: 10, href: 15, target: 20, link: 20 };
+                let best = null;
+                const walk = (value, depth) => {
+                    if (value == null || depth > 4) return;
+                    if (typeof value === 'string') {
+                        const text = value.trim();
+                        if ((text[0] === '{' || text[0] === '[') && text.length > 1 && text.length < 32768) { try { walk(JSON.parse(text), depth + 1); } catch (e) {} }
+                        return;
+                    }
+                    if (Array.isArray(value)) { for (const item of value) walk(item, depth + 1); return; }
+                    if (typeof value !== 'object') return;
+                    for (const key of Object.keys(value)) {
+                        const lower = key.toLowerCase(), item = value[key];
+                        if (typeof item === 'string' && Object.prototype.hasOwnProperty.call(scores, lower)) {
+                            const url = normalizeBaiduRestoredUrl(item, sourceHref), score = scores[lower];
+                            if (url && (!best || score < best.score)) best = { url, score };
+                        } else if (item && typeof item === 'object') walk(item, depth + 1);
+                        else if (typeof item === 'string' && (item.trim()[0] === '{' || item.trim()[0] === '[')) walk(item, depth + 1);
+                    }
+                };
+                for (const name of ['data-click', 'data-log', 'data-op', 'data-tools']) {
+                    const raw = String(node.getAttribute(name) || '').trim();
+                    if (!raw || (raw[0] !== '{' && raw[0] !== '[')) continue;
+                    try { walk(JSON.parse(raw), 0); }
+                    catch (e) {
+                        try { walk(JSON.parse(raw.replace(/'/g, '"')), 0); } catch (e2) {}
+                        const loose = raw.match(/["']?(?:mu|realurl|targeturl|desturl|destination)["']?\s*:\s*["'](https?:\/\/[^"']+)["']/i);
+                        const target = loose && normalizeBaiduRestoredUrl(loose[1], sourceHref);
+                        if (target && (!best || best.score > 0)) best = { url: target, score: 0 };
+                    }
+                }
+                return best;
+            }
+            function baiduRedirectNodeContainsOnlySource(node, sourceHref) {
+                let matched = false;
+                const check = (anchor) => {
+                    if (!anchor || !anchor.getAttribute) return true;
+                    let info = null;
+                    for (const raw of [anchor.getAttribute('href'), anchor.getAttribute('data-npt-original-href')]) {
+                        if (!info && raw) info = getBaiduRedirectUrlInfo(raw);
+                    }
+                    if (!info) return true;
+                    if (info.href !== sourceHref) return false;
+                    matched = true;
+                    return true;
+                };
+                if (node.tagName === 'A' && !check(node)) return false;
+                if (node.querySelectorAll) for (const anchor of node.querySelectorAll('a[href]')) if (!check(anchor)) return false;
+                return matched;
+            }
+            function resolveBaiduRedirectTargetFromAnchor(href, anchor) {
+                const info = getBaiduRedirectUrlInfo(href);
+                if (!info || !anchor) return '';
+                for (let depth = 0, node = anchor; node && node.nodeType === 1 && depth < 12; depth++, node = node.parentElement) {
+                    const found = readBaiduRedirectMetadataFromNode(node, info.href);
+                    if (!found || (depth > 0 && found.score > 1)) continue;
+                    if (node === anchor || baiduRedirectNodeContainsOnlySource(node, info.href)) return found.url;
+                }
+                return '';
+            }
+            function shouldBypassBaiduRestoredDestination(target, currentSettings) {
+                try { const destHost = new URL(target).hostname.toLowerCase(), compatList = String(currentSettings.newTabCompatHosts || ''); return Boolean((compatList && matchHostList(destHost, compatList)) || isHostIgnored(IGNORE_REDIRECT_KEY, destHost)); } catch (e) { return true; }
+            }
+            function resolveBaiduRedirectTargetFromNetwork(href, callback) {
+                const info = getBaiduRedirectUrlInfo(href);
+                if (!info) { callback(null, { status: 'invalid' }); return; }
+                if (typeof GM_xmlhttpRequest !== 'function') { callback(null, { status: 'noGM' }); return; }
+                try {
+                    resolveSmartShortLinkTarget(info.href, { name: '百度搜索跳转', host: info.host }, (target, detail) => {
+                        const checked = normalizeBaiduRestoredUrl(target, info.href), result = Object.assign({}, detail || {});
+                        if (!checked) result.status = result.status && result.status !== 'ok' ? result.status : 'unresolved';
+                        callback(checked || null, result);
+                    }, {
+                        requestUrl: info.href.replace(/^http:/i, 'https:'),
+                        headers: { Referer: String(location.href || '') },
+                        extractTarget: (resp) => {
+                            if (!resp) return '';
+                            const bodyMatch = String(resp.responseText || '').match(/URL\s*[:=]\s*['"]([^'"]+)['"]/);
+                            const headerMatch = String(resp.responseHeaders || '').match(/tm-finalurl\w*\s*:\s*([^\s\r\n]+)/i);
+                            return normalizeBaiduRestoredUrl(resp.finalUrl, info.href) || (bodyMatch && normalizeBaiduRestoredUrl(bodyMatch[1], info.href)) || (headerMatch && normalizeBaiduRestoredUrl(headerMatch[1], info.href)) || '';
+                        },
+                    });
+                } catch (e) {
+                    DebugLogger.silentError('resolveBaiduRedirectTargetFromNetwork', e);
+                    callback(null, { status: 'error' });
+                }
+            }
+            const baiduRedirectPendingAnchors = new WeakMap();
+            function scheduleBaiduRedirectResolutionForAnchor(anchor, originalAttr, sourceHref, currentSettings) {
+                if (!anchor || !anchor.isConnected || !isBaiduSearchRedirectPage() || typeof GM_xmlhttpRequest !== 'function') return;
+                const existing = baiduRedirectPendingAnchors.get(anchor);
+                if (existing && existing.href === sourceHref) return;
+                const token = { href: sourceHref };
+                baiduRedirectPendingAnchors.set(anchor, token);
+                resolveBaiduRedirectTargetFromNetwork(sourceHref, (target, detail) => {
+                    if (baiduRedirectPendingAnchors.get(anchor) !== token) return;
+                    baiduRedirectPendingAnchors.delete(anchor);
+                    if (!target) return;
+                    const latest = settings;
+                    if (!latest || !latest.smartRedirectEnabled || !latest.smartRedirectCleanLink || !getLinkPolicyForHost(getCurrentHost(), latest).redirect || shouldBypassBaiduRestoredDestination(target, latest)) return;
+                    try {
+                        if (anchor.getAttribute('href') !== originalAttr) return;
+                        if (!anchor.hasAttribute('data-npt-original-href')) anchor.setAttribute('data-npt-original-href', originalAttr);
+                        anchor.setAttribute('href', target);
+                        anchor.setAttribute('data-npt-redirect-done', '1');
+                        DebugLogger.debug('baiduRedirectResolved', () => ({ from: sourceHref, to: target, method: 'metadata', status: detail && detail.status }), 'lifecycle');
+                    } catch (e) { DebugLogger.silentError('applyBaiduRedirectResolution', e); }
+                });
+            }
             const SMART_REDIRECT_RULES = [
                 {
                     name: 'Microsoft Store 链接',
@@ -23756,7 +24021,7 @@ ModuleRegistry.define({ id: '423down-auto-login', name: '423down 自动登录', 
                     type: 'both',
                     hosts: ['steamcommunity.com', 'store.steampowered.com', 'help.steampowered.com'],
                     pathPrefix: '/linkfilter/',
-                    queryParams: ['url'],
+                    queryParams: ['url', 'u'],
                     hashParams: [],
                 },
                 {
@@ -23873,6 +24138,17 @@ ModuleRegistry.define({ id: '423down-auto-login', name: '423down 自动登录', 
                     pathPrefix: null,
                     queryParams: ['u', 'url'],
                     hashParams: [],
+                    resolve: ({ searchParams, hashParams }) => {
+                        const names = ['u', 'toasturl', 'url'];
+                        for (let i = 0; i < names.length; i++) {
+                            let value = searchParams.get(names[i]);
+                            if (!value && hashParams) value = hashParams.get(names[i]);
+                            if (!value) continue;
+                            const target = normalizeSmartRedirectTargetValue(value);
+                            if (target) return stripContinueFlagFromSmartRedirectTarget(target);
+                        }
+                        return null;
+                    },
                 },
                 {
                     name: '简书外链',
@@ -23945,7 +24221,7 @@ ModuleRegistry.define({ id: '423down-auto-login', name: '423down 自动登录', 
                     type: 'both',
                     hosts: ['docs.qq.com'],
                     pathPrefix: '/scenario/link.html',
-                    queryParams: ['url'],
+                    queryParams: ['url', 'u'],
                     hashParams: [],
                 },
                 {
@@ -24021,28 +24297,19 @@ ModuleRegistry.define({ id: '423down-auto-login', name: '423down 自动登录', 
                     hashParams: [],
                 },
                 {
-                    name: 'QQPC 新版 PC 外链',
+                    name: 'QQPC 新版外链',
                     type: 'both',
                     hosts: ['c.pc.qq.com'],
-                    pathPrefix: '/pc.html',
-                    queryParams: ['url', 'pfurl'],
+                    pathPrefix: null,
+                    queryParams: [],
                     hashParams: [],
-                },
-                {
-                    name: 'QQPC 新版 iOS 外链',
-                    type: 'both',
-                    hosts: ['c.pc.qq.com'],
-                    pathPrefix: '/ios.html',
-                    queryParams: ['url', 'pfurl'],
-                    hashParams: [],
-                },
-                {
-                    name: 'QQPC 新版 Android 外链',
-                    type: 'both',
-                    hosts: ['c.pc.qq.com'],
-                    pathPrefix: '/android.html',
-                    queryParams: ['url', 'pfurl'],
-                    hashParams: [],
+                    resolve: ({ url, path, searchParams }) => {
+                        if (!/^\/(ios|pc|android)\.html$/.test(String(path || ''))) return null;
+                        const rawMatch = String(url && url.search ? url.search : '').match(/(?:^\?|&)url=(.*)$/);
+                        const raw = rawMatch ? rawMatch[1] : '';
+                        if (raw && /^https?:\/\//i.test(raw)) return normalizeSmartRedirectTargetValue(raw + String(url.hash || ''));
+                        return normalizeSmartRedirectTargetValue(searchParams.get('url') || '') || normalizeSmartRedirectTargetValue(searchParams.get('pfurl') || '');
+                    },
                 },
                 {
                     name: 'YouTube 重定向外链',
@@ -24156,7 +24423,7 @@ ModuleRegistry.define({ id: '423down-auto-login', name: '423down 自动登录', 
                     queryParams: [],
                     hashParams: [],
                     resolve: ({ path, searchParams }) => {
-                        if (!path || !/^\/products\/\d+\/link-jump$/.test(path)) return null;
+                        if (!path || !/^\/products?\/\d+\/link-jump$/.test(path)) return null;
                         return normalizeSmartRedirectTargetValue(searchParams.get('jump') || '');
                     },
                 },
@@ -24205,8 +24472,16 @@ ModuleRegistry.define({ id: '423down-auto-login', name: '423down 自动登录', 
                     type: 'both',
                     hosts: ['ref.gamer.com.tw'],
                     pathPrefix: '/redir.php',
-                    queryParams: ['url'],
+                    queryParams: [],
                     hashParams: [],
+                    resolve: ({ url, path, searchParams }) => {
+                        if (path === '/redir.php') return normalizeSmartRedirectTargetValue(searchParams.get('url') || '');
+                        if (!String(path || '').startsWith('/redir.php/url=')) return null;
+                        let raw;
+                        try { raw = String(url && url.href ? url.href : '').split('/redir.php/url=')[1]; } catch (e) { return null; }
+                        if (raw === undefined) return null;
+                        try { return normalizeSmartRedirectTargetValue(decodeURIComponent(raw)); } catch (e) { return null; }
+                    },
                 },
                 {
                     name: '阿里云帮助中心外链',
@@ -24220,7 +24495,7 @@ ModuleRegistry.define({ id: '423down-auto-login', name: '423down 自动登录', 
                     name: 'Bilibili 新版站内中转',
                     type: 'both',
                     hosts: ['www.bilibili.com'],
-                    pathPrefix: '/york/link-middle-page/pc',
+                    pathPrefix: '/york/link-middle-page',
                     queryParams: ['url', 'redirect_url'],
                     hashParams: [],
                 },
@@ -24233,55 +24508,448 @@ ModuleRegistry.define({ id: '423down-auto-login', name: '423down 自动登录', 
                     hashParams: [],
                     resolve: ({ url }) => normalizeSmartRedirectTargetValue(String(url && url.search ? url.search : '').replace(/^\?/, '')),
                 },
+                {
+                    name: '爱企查官网安全提示外链',
+                    type: 'both',
+                    hosts: ['www.aiqicha.com'],
+                    pathPrefix: '/safetip',
+                    queryParams: ['target'],
+                    hashParams: [],
+                },
+                {
+                    name: '爱发电外链',
+                    type: 'both',
+                    hosts: ['afdian.net', 'afdian.com'],
+                    pathPrefix: '/link',
+                    queryParams: ['target'],
+                    hashParams: [],
+                },
+                {
+                    name: 'AtCoder 外链',
+                    type: 'both',
+                    hosts: ['atcoder.jp'],
+                    pathPrefix: '/jump',
+                    queryParams: ['url'],
+                    hashParams: [],
+                },
+                {
+                    name: '百科外链',
+                    type: 'both',
+                    hosts: ['www.baike.com'],
+                    pathPrefix: '/redirect_link',
+                    queryParams: ['url'],
+                    hashParams: [],
+                },
+                {
+                    name: 'cnb.cool 外链',
+                    type: 'both',
+                    hosts: ['cnb.cool'],
+                    pathPrefix: '/goto',
+                    queryParams: ['url'],
+                    hashParams: [],
+                },
+                {
+                    name: 'cnb.cool 外链 110',
+                    type: 'both',
+                    hosts: ['cnb.cool'],
+                    pathPrefix: '/110',
+                    queryParams: ['url'],
+                    hashParams: [],
+                },
+                {
+                    name: '蓝点网外链',
+                    type: 'both',
+                    hosts: ['link.ld246.com'],
+                    pathPrefix: '/forward',
+                    queryParams: ['goto'],
+                    hashParams: [],
+                },
+                {
+                    name: '阿里云开发者外链',
+                    type: 'both',
+                    hosts: ['developer.aliyun.com'],
+                    pathPrefix: '/redirect',
+                    queryParams: ['target'],
+                    hashParams: [],
+                },
+                {
+                    name: '360doc 外链',
+                    type: 'both',
+                    hosts: ['www.360doc.cn'],
+                    pathPrefix: '/outlink.html',
+                    queryParams: ['url'],
+                    hashParams: [],
+                },
+                {
+                    name: '豆瓣外链',
+                    type: 'both',
+                    hosts: ['www.douban.com'],
+                    pathPrefix: '/link2/',
+                    queryParams: ['url'],
+                    hashParams: [],
+                },
+                {
+                    name: 'GameBanana 外链',
+                    type: 'both',
+                    hosts: ['gamebanana.com'],
+                    pathPrefix: '/linkfilter',
+                    queryParams: ['url'],
+                    hashParams: [],
+                },
+                {
+                    name: '机核外链',
+                    type: 'both',
+                    hosts: ['www.gcores.com'],
+                    pathPrefix: '/link',
+                    queryParams: ['target'],
+                    hashParams: [],
+                },
+                {
+                    name: 'GitCode 外链',
+                    type: 'both',
+                    hosts: ['link.gitcode.com'],
+                    pathPrefix: '/',
+                    queryParams: ['target'],
+                    hashParams: [],
+                },
+                {
+                    name: 'Gitee 外链',
+                    type: 'both',
+                    hosts: ['gitee.com'],
+                    pathPrefix: '/link',
+                    queryParams: ['target'],
+                    hashParams: [],
+                },
+                {
+                    name: 'HIMC 论坛外链',
+                    type: 'both',
+                    hosts: ['api.himcbbs.com'],
+                    pathPrefix: '/refer/',
+                    queryParams: ['url'],
+                    hashParams: [],
+                },
+                {
+                    name: 'InfoQ 外链',
+                    type: 'both',
+                    hosts: ['xie.infoq.cn', 'www.infoq.cn'],
+                    pathPrefix: '/link',
+                    queryParams: ['target'],
+                    hashParams: [],
+                },
+                {
+                    name: 'Instagram 外链',
+                    type: 'both',
+                    hosts: ['www.instagram.com'],
+                    pathPrefix: '/linkshim/',
+                    queryParams: ['u'],
+                    hashParams: [],
+                },
+                {
+                    name: '金山文档查询外链',
+                    type: 'both',
+                    hosts: ['www.kdocs.cn'],
+                    pathPrefix: '/etapps/query/link',
+                    queryParams: ['target'],
+                    hashParams: [],
+                },
+                {
+                    name: 'KOOK 外链',
+                    type: 'both',
+                    hosts: ['www.kookapp.cn'],
+                    pathPrefix: '/go-wild.html',
+                    queryParams: ['url'],
+                    hashParams: [],
+                },
+                {
+                    name: 'LaTeX Studio 外链',
+                    type: 'both',
+                    hosts: ['ask.latexstudio.net'],
+                    pathPrefix: '/go/index',
+                    queryParams: ['url'],
+                    hashParams: [],
+                },
+                {
+                    name: 'LinkedIn 安全跳转',
+                    type: 'both',
+                    hosts: ['www.linkedin.com'],
+                    pathPrefix: '/safety/go',
+                    queryParams: ['url'],
+                    hashParams: [],
+                },
+                {
+                    name: 'Logonews 外链',
+                    type: 'both',
+                    hosts: ['link.logonews.cn'],
+                    pathPrefix: '/',
+                    queryParams: ['url'],
+                    hashParams: [],
+                },
+                {
+                    name: 'MCZWLT 外链',
+                    type: 'both',
+                    hosts: ['www.mczwlt.net'],
+                    pathPrefix: '/go-external',
+                    queryParams: ['url'],
+                    hashParams: [],
+                },
+                {
+                    name: 'MCZWLT 论坛外链',
+                    type: 'both',
+                    hosts: ['forum.mczwlt.net'],
+                    pathPrefix: '/outgoing',
+                    queryParams: ['url'],
+                    hashParams: [],
+                },
+                {
+                    name: 'OSCHINA 外链',
+                    type: 'both',
+                    hosts: ['www.oschina.net'],
+                    pathPrefix: '/action/GoToLink',
+                    queryParams: ['url'],
+                    hashParams: [],
+                },
+                {
+                    name: '森空岛外链',
+                    type: 'both',
+                    hosts: ['www.skland.com'],
+                    pathPrefix: '/third-link',
+                    queryParams: ['target'],
+                    hashParams: [],
+                },
+                {
+                    name: '石墨文档灰名单外链',
+                    type: 'both',
+                    hosts: ['shimo.im'],
+                    pathPrefix: '/outlink/gray',
+                    queryParams: ['url'],
+                    hashParams: [],
+                },
+                {
+                    name: 'Telegram 外链',
+                    type: 'both',
+                    hosts: ['t.me'],
+                    pathPrefix: '/iv',
+                    queryParams: ['url'],
+                    hashParams: [],
+                },
+                {
+                    name: '贴吧安全页外链',
+                    type: 'both',
+                    hosts: ['tieba.baidu.com'],
+                    pathPrefix: '/mo/q/checkurl',
+                    queryParams: ['url'],
+                    hashParams: [],
+                },
+                {
+                    name: '多玩安全提示外链',
+                    type: 'both',
+                    hosts: ['redir.yy.duowan.com'],
+                    pathPrefix: '/warning.php',
+                    queryParams: ['url'],
+                    hashParams: [],
+                },
+                {
+                    name: 'CurseForge 外链',
+                    type: 'both',
+                    hosts: ['www.curseforge.com'],
+                    pathPrefix: '/linkout',
+                    queryParams: ['remoteUrl'],
+                    hashParams: [],
+                },
+                {
+                    name: 'XGW4 外链',
+                    type: 'both',
+                    hosts: ['www.xgw4.com'],
+                    pathPrefix: '/qqdl.html',
+                    queryParams: [],
+                    hashParams: [],
+                    resolve: ({ searchParams }) => normalizeSmartRedirectTargetValue(decodeUrlSafeBase64ToString(searchParams.get('url') || '')),
+                },
+                {
+                    name: 'ZAKER 外链',
+                    type: 'both',
+                    hosts: ['iphone.myzaker.com'],
+                    pathPrefix: '/zaker/link.php',
+                    queryParams: [],
+                    hashParams: [],
+                    resolve: ({ searchParams }) => normalizeSmartRedirectTargetValue(decodeUrlSafeBase64ToString(searchParams.get('url') || '')),
+                },
+                {
+                    name: 'MCMod 外链',
+                    type: 'both',
+                    hosts: ['link.mcmod.cn'],
+                    pathPrefix: '/target/',
+                    queryParams: [],
+                    hashParams: [],
+                    resolve: ({ path }) => {
+                        let encoded = String(path || '').slice('/target/'.length);
+                        if (!encoded) return null;
+                        try { encoded = decodeURIComponent(encoded); } catch (e) {}
+                        return normalizeSmartRedirectTargetValue(decodeUrlSafeBase64ToString(encoded));
+                    },
+                },
+                {
+                    name: 'Pixiv 外链',
+                    type: 'both',
+                    hosts: ['www.pixiv.net'],
+                    pathPrefix: '/jump.php',
+                    queryParams: [],
+                    hashParams: [],
+                    resolve: ({ url, path, searchParams }) => {
+                        if (path !== '/jump.php') return null;
+                        const direct = normalizeSmartRedirectTargetValue(searchParams.get('url') || '');
+                        if (direct) return direct;
+                        const search = String(url && url.search ? url.search : '');
+                        if (!search || search === '?') return null;
+                        let raw = search.slice(1).replace(/=$/, '');
+                        if (!raw) return null;
+                        try { raw = decodeURIComponent(raw); } catch (e) { return null; }
+                        return normalizeSmartRedirectTargetValue(raw);
+                    },
+                },
+                {
+                    name: 'TechLife 外链',
+                    type: 'both',
+                    hosts: ['t.techlife.app'],
+                    pathPrefix: null,
+                    queryParams: [],
+                    hashParams: [],
+                    resolve: ({ url, path }) => {
+                        if (path !== '/') return null;
+                        const hash = String(url && url.hash ? url.hash : '');
+                        if (!hash.startsWith('#/')) return null;
+                        return normalizeSmartRedirectTargetValue(decodeUrlSafeBase64ToString(hash.slice(2)));
+                    },
+                },
+                {
+                    name: 'Unsafelink 外链',
+                    type: 'both',
+                    hosts: ['unsafelink.com'],
+                    pathPrefix: '/',
+                    queryParams: [],
+                    hashParams: [],
+                    resolve: ({ url }) => {
+                        try { return normalizeSmartRedirectTargetValue(String(url.href).slice(url.origin.length + 1)); } catch (e) { return null; }
+                    },
+                },
+                {
+                    name: 'QQPC 中间页 B',
+                    type: 'both',
+                    hosts: ['c.pc.qq.com'],
+                    pathPrefix: '/middleb.html',
+                    queryParams: ['url', 'pfurl'],
+                    hashParams: [],
+                },
+                {
+                    name: 'QQPC 中间页 index',
+                    type: 'both',
+                    hosts: ['c.pc.qq.com'],
+                    pathPrefix: '/index.html',
+                    queryParams: ['url', 'pfurl'],
+                    hashParams: [],
+                },
+                {
+                    name: 'Blzxteam 外链',
+                    type: 'both',
+                    runAt: 'dom',
+                    hosts: ['blzxteam.com'],
+                    pathPattern: /^\/gowild\.htm$/,
+                    resolve: ({ document: doc }) => normalizeSmartRedirectTargetValue(doc.querySelector('div._2VEbEOHfDtVWiQAJxSIrVi_0')?.getAttribute('title') || ''),
+                },
+                {
+                    name: 'BookmarkEarth 外链',
+                    type: 'both',
+                    runAt: 'dom',
+                    hosts: ['www.bookmarkearth.com'],
+                    pathPattern: /^\/view\//,
+                    resolve: ({ document: doc }) => normalizeSmartRedirectTargetValue(doc.querySelector('p.link')?.textContent?.trim() || ''),
+                },
+                {
+                    name: 'iPlaySoft 外链',
+                    type: 'both',
+                    runAt: 'dom',
+                    hosts: ['www.iplaysoft.com'],
+                    pathPattern: /^\/link\/$/,
+                    resolve: ({ document: doc }) => normalizeSmartRedirectTargetValue(doc.querySelector('#targetUrl a')?.getAttribute('href') || ''),
+                },
+                {
+                    name: '洛谷外链',
+                    type: 'both',
+                    runAt: 'dom',
+                    hosts: ['www.luogu.com.cn'],
+                    pathPattern: /^\/(paste|discuss|article)\//,
+                    resolve: ({ document: doc }) => normalizeSmartRedirectTargetValue(doc.querySelector('#url')?.textContent?.trim() || ''),
+                },
+                {
+                    name: '百度贴吧安全页外链',
+                    type: 'both',
+                    runAt: 'dom',
+                    hosts: ['jump2.bdimg.com'],
+                    pathPattern: /^\/safecheck\/index$/,
+                    resolve: ({ document: doc }) => normalizeSmartRedirectTargetValue(doc.querySelector('.btn')?.getAttribute('href') || ''),
+                },
+                {
+                    name: '微博短链落地页外链',
+                    type: 'both',
+                    runAt: 'dom',
+                    hosts: ['t.cn'],
+                    pathPattern: /^\//,
+                    resolve: ({ url, document: doc }) => resolveWeiboRedirectFromPage(url, doc),
+                },
+                {
+                    name: '微博 sinaurl 外链',
+                    type: 'both',
+                    runAt: 'dom',
+                    hosts: ['weibo.cn'],
+                    pathPattern: /^\/sinaurl$/,
+                    resolve: ({ url, document: doc }) => resolveWeiboRedirectFromPage(url, doc),
+                },
+                {
+                    name: '微信外链安全提示页',
+                    type: 'both',
+                    runAt: 'dom',
+                    hosts: ['weixin110.qq.com'],
+                    pathPattern: /^\/cgi-bin\/mmspamsupport-bin\/newredirectconfirmcgi$/,
+                    resolve: ({ document: doc }) => normalizeSmartRedirectTargetValue(doc.querySelector('.weui-msg__desc')?.textContent?.trim() || ''),
+                },
+                {
+                    name: '微信访问提醒页外链',
+                    type: 'both',
+                    runAt: 'dom',
+                    hosts: ['mp.weixin.qq.com'],
+                    pathPattern: /^\/s$/,
+                    resolve: ({ document: doc }) => normalizeSmartRedirectTargetValue(doc.querySelector('#js_access_msg')?.getAttribute('href') || ''),
+                },
             ];
 
-            const SMART_REDIRECT_FAST_TOKENS = [
-                '://www.microsoft.com/store/',
-                '://www.microsoft.com/p/',
-                '://apps.microsoft.com/store/detail/',
-                '://chrome.google.com/webstore/detail/',
-                '://microsoftedge.microsoft.com/addons/detail/',
-                'addons.mozilla.org/firefox/addon/',
-                '://www.bing.com/ck/',
-                '://cn.bing.com/ck/',
-                '://steamcommunity.com/linkfilter/',
-                '://store.steampowered.com/linkfilter/',
-                '://help.steampowered.com/linkfilter/',
-                '://l.facebook.com/l.php',
-                '://lm.facebook.com/l.php',
-                '://l.messenger.com/l.php',
-                '://out.reddit.com/',
-                '://link.zhihu.com',
-                '://www.zhihu.com/redirect',
-                '://link.juejin.cn',
-                '://link.csdn.net',
-                '://www.itsk.com/link?',
-                '://itsk.com/link?',
-                '://www.423down.com/go.php?url=',
-                '://423down.com/go.php?url=',
-                '://www.baidu.com/link',
-                '://www.coolapk.com/link',
-                '://www.google.com/url',
-                '://www.google.com.hk/url',
-                '://weibo.cn/',
-                '://weibo.com/',
-                '://www.jianshu.com/go-wild',
-                '://c.pc.qq.com/middlem.html',
-                '://c.pc.qq.com/middlect.html',
-                '://mail.qq.com/cgi-bin/readtemplate',
-                '://wx.mail.qq.com/cgi-bin/readtemplate',
-                '://exmail.qq.com/cgi-bin/readtemplate',
-                '://www.chinaz.com/go.shtml',
-                '://developers.weixin.qq.com/community/middlepage/href',
-                '://docs.qq.com/scenario/link.html',
-                '://www.tianyancha.com/security',
-                'yuque.com/r/goto',
-                '://www.kdocs.cn/office/link',
-                '://sspai.com/link',
-                '://niu.sspai.com/link',
-                '://game.bilibili.com/linkfilter/',
-                '://www.bilibili.com/link',
-            ];
+            // 快速预筛 token 必须由同一份规则表派生，避免新增/改名站点后漏写白名单把整条规则短路。
+            const SMART_REDIRECT_FAST_TOKENS = (() => {
+                const tokens = [];
+                const seen = new Set();
+                const add = (value) => {
+                    const token = String(value || '').toLowerCase();
+                    if (!token || seen.has(token)) return;
+                    seen.add(token);
+                    tokens.push(token);
+                };
+                for (let i = 0; i < SMART_REDIRECT_RULES.length; i++) {
+                    const rule = SMART_REDIRECT_RULES[i];
+                    const hosts = Array.isArray(rule && rule.hosts) ? rule.hosts : [];
+                    for (let j = 0; j < hosts.length; j++) {
+                        const host = String(hosts[j] || '').toLowerCase();
+                        if (!host) continue;
+                        if (host[0] === '.') {
+                            add(`://${host.slice(1)}`);
+                            add(host);
+                        } else {
+                            add(`://${host}`);
+                        }
+                    }
+                    const extraTokens = Array.isArray(rule && rule.fastTokens) ? rule.fastTokens : [];
+                    for (let k = 0; k < extraTokens.length; k++) add(extraTokens[k]);
+                }
+                return tokens;
+            })();
 
             const SMART_SHORTLINK_PROVIDERS = [
                 { name: '微博短链', hosts: ['t.cn'] },
@@ -24337,7 +25005,7 @@ ModuleRegistry.define({ id: '423down-auto-login', name: '423down 自动登录', 
                 }
             }
 
-            function resolveSmartShortLinkTarget(href, provider, callback) {
+            function resolveSmartShortLinkTarget(href, provider, callback, requestOptions) {
                 if (typeof callback !== 'function') return;
                 const url = String(href || '').trim();
                 if (!url) {
@@ -24452,9 +25120,15 @@ ModuleRegistry.define({ id: '423down-auto-login', name: '423down 自动登录', 
                         return;
                     }
                     releaseSlot = release;
-                    gmGet(url, { Accept: 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8' }, 8000)
+                    const requestUrl = requestOptions && requestOptions.requestUrl ? String(requestOptions.requestUrl) : url;
+                    const requestHeaders = Object.assign({ Accept: 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8' }, requestOptions && requestOptions.headers ? requestOptions.headers : {});
+                    gmGet(requestUrl, requestHeaders, 8000)
                         .then((resp) => {
-                            const finalUrlRaw = resp && resp.finalUrl ? String(resp.finalUrl) : url;
+                            let extracted = '';
+                            if (requestOptions && typeof requestOptions.extractTarget === 'function') {
+                                try { extracted = requestOptions.extractTarget(resp) || ''; } catch (eExtract) { extracted = ''; }
+                            }
+                            const finalUrlRaw = extracted || (resp && resp.finalUrl ? String(resp.finalUrl) : requestUrl);
                             const target = normalizeSmartRedirectTargetValue(finalUrlRaw) || finalUrlRaw;
                             const code = resp && typeof resp.status === 'number' ? resp.status : 0;
                             finalize(target, { status: 'ok', code, via: 'onload', provider: providerName }, true);
@@ -24580,6 +25254,18 @@ ModuleRegistry.define({ id: '423down-auto-login', name: '423down 自动登录', 
                 return url.href;
             }
 
+            function stripContinueFlagFromSmartRedirectTarget(target) {
+                if (!target) return null;
+                try {
+                    const destination = new URL(target);
+                    if (!destination.searchParams.has('continueFlag')) return destination.href;
+                    destination.searchParams.delete('continueFlag');
+                    return destination.href;
+                } catch (e) {
+                    return target;
+                }
+            }
+
             function buildSmartRedirectTip(match, scene) {
                 const provider = match && match.provider ? String(match.provider || '') : '';
                 if (scene === 'autoJump') {
@@ -24593,9 +25279,10 @@ ModuleRegistry.define({ id: '423down-auto-login', name: '423down 自动登录', 
             function resolveSmartRedirectMatchFromUrl(href, allowedTypes) {
                 if (!href) return null;
                 const rawHref = String(href || '');
+                const rawHrefLower = rawHref.toLowerCase();
                 let fastHit = false;
                 for (let i = 0; i < SMART_REDIRECT_FAST_TOKENS.length; i++) {
-                    if (rawHref.indexOf(SMART_REDIRECT_FAST_TOKENS[i]) !== -1) {
+                    if (rawHrefLower.indexOf(SMART_REDIRECT_FAST_TOKENS[i]) !== -1) {
                         fastHit = true;
                         break;
                     }
@@ -24625,6 +25312,7 @@ ModuleRegistry.define({ id: '423down-auto-login', name: '423down 自动登录', 
                 };
                 for (let i = 0; i < SMART_REDIRECT_RULES.length; i++) {
                     const rule = SMART_REDIRECT_RULES[i];
+                    if (rule.runAt === 'dom') continue;
                     const ruleType = String(rule.type || 'both');
                     if (types && types.indexOf(ruleType) === -1) continue;
                     const hosts = Array.isArray(rule.hosts) ? rule.hosts : [];
@@ -24701,6 +25389,130 @@ ModuleRegistry.define({ id: '423down-auto-login', name: '423down 自动登录', 
                 };
             }
 
+            function resolveWeiboRedirectFromPage(url, doc) {
+                let target = null;
+                try {
+                    target = normalizeSmartRedirectTargetValue(url.searchParams.get('u') || '') ||
+                        normalizeSmartRedirectTargetValue(url.searchParams.get('toasturl') || '');
+                } catch (eParams) { target = null; }
+                if (!target && doc && doc.querySelector) {
+                    const textSelectors = ['#textline', '.wrap .link'];
+                    for (let i = 0; i < textSelectors.length && !target; i++) {
+                        try {
+                            const el = doc.querySelector(textSelectors[i]);
+                            if (el && el.textContent) target = normalizeSmartRedirectTargetValue(el.textContent.trim());
+                        } catch (eText) {}
+                    }
+                    if (!target) {
+                        try {
+                            const anchor = doc.querySelector('.open-url a');
+                            if (anchor && anchor.href) target = normalizeSmartRedirectTargetValue(anchor.href);
+                        } catch (eAnchor) {}
+                    }
+                }
+                return target ? stripContinueFlagFromSmartRedirectTarget(target) : null;
+            }
+
+            function getMatchingSmartRedirectDomRules(href, allowedTypes) {
+                let url;
+                try { url = new URL(String(href || '')); } catch (e) { return null; }
+                const host = String(url.hostname || '').toLowerCase();
+                const path = String(url.pathname || '');
+                const types = Array.isArray(allowedTypes) && allowedTypes.length ? allowedTypes : null;
+                const matched = [];
+                for (let i = 0; i < SMART_REDIRECT_RULES.length; i++) {
+                    const rule = SMART_REDIRECT_RULES[i];
+                    if (!rule || rule.runAt !== 'dom') continue;
+                    const ruleType = String(rule.type || 'both');
+                    if (types && types.indexOf(ruleType) === -1) continue;
+                    const hosts = Array.isArray(rule.hosts) ? rule.hosts : [];
+                    let hostMatched = false;
+                    for (let j = 0; j < hosts.length; j++) {
+                        const h = String(hosts[j] || '').toLowerCase();
+                        if (!h) continue;
+                        if (h[0] === '.') {
+                            if (host === h.slice(1) || host.endsWith(h)) { hostMatched = true; break; }
+                        } else if (host === h) { hostMatched = true; break; }
+                    }
+                    if (!hostMatched) continue;
+                    if (rule.pathPrefix && !path.startsWith(rule.pathPrefix)) continue;
+                    if (rule.pathPattern && !rule.pathPattern.test(path)) continue;
+                    matched.push(rule);
+                }
+                if (!matched.length) return null;
+                const searchParams = url.searchParams;
+                const hashRaw = url.hash ? url.hash.replace(/^#/, '') : '';
+                const hashParams = hashRaw && hashRaw.indexOf('=') !== -1 ? new URLSearchParams(hashRaw) : null;
+                return { url, host, path, searchParams, hashParams, rules: matched };
+            }
+
+            function resolveSmartRedirectDomMatchFromUrl(href, allowedTypes) {
+                const candidates = getMatchingSmartRedirectDomRules(href, allowedTypes);
+                if (!candidates) return null;
+                const rawHref = String(href || '');
+                for (let i = 0; i < candidates.rules.length; i++) {
+                    const rule = candidates.rules[i];
+                    if (typeof rule.resolve !== 'function') continue;
+                    let target = null;
+                    try {
+                        target = rule.resolve({
+                            url: candidates.url,
+                            href: rawHref,
+                            host: candidates.host,
+                            path: candidates.path,
+                            searchParams: candidates.searchParams,
+                            hashParams: candidates.hashParams,
+                            document,
+                            window,
+                        });
+                    } catch (eResolve) {
+                        DebugLogger.silentError('smartRedirectDomResolve', eResolve);
+                        target = null;
+                    }
+                    if (typeof target === 'string' && target.trim()) {
+                        const normalized = target.trim();
+                        DebugLogger.debug('smartRedirectDomMatch', { href, target: normalized, provider: rule.name || null, type: rule.type || 'both', host: candidates.host }, 'lifecycle');
+                        return { target: normalized, provider: rule.name || null, type: rule.type || 'both', host: candidates.host };
+                    }
+                }
+                return null;
+            }
+
+            function scheduleSmartRedirectDomForPage(fromHref, currentSettings) {
+                try {
+                    if (!getMatchingSmartRedirectDomRules(fromHref, ['both'])) return;
+                } catch (eMatch) { return; }
+                let fired = false;
+                const run = () => {
+                    if (fired) return;
+                    fired = true;
+                    try {
+                        const s = currentSettings || settings;
+                        const host = getCurrentHost();
+                        if (!s || !s.smartRedirectEnabled || !s.smartRedirectAutoJump) return;
+                        if (host && isHostIgnored(IGNORE_REDIRECT_KEY, host)) return;
+                        const policy = getLinkPolicyForHost(host, s);
+                        if (!policy || !policy.autoJump) return;
+                        const match = resolveSmartRedirectDomMatchFromUrl(location.href, ['both']);
+                        const target = match && match.target ? match.target : null;
+                        if (!target || target === location.href) return;
+                        stashSmartRedirectTip(buildSmartRedirectTip(match, 'autoJump'));
+                        DebugLogger.info('autoJumpRedirectDomPage', { from: location.href, to: target, host, provider: match.provider || null }, 'lifecycle');
+                        lastSmartRedirectAutoJumpAttempt = { from: location.href, target, provider: match.provider || null, scene: 'dom' };
+                        try { location.replace(target); } catch (e) {
+                            try { location.href = target; } catch (e2) { DebugLogger.silentError('scheduleSmartRedirectDomForPage', e2); }
+                        }
+                    } catch (eRun) { DebugLogger.silentError('scheduleSmartRedirectDomForPage', eRun); }
+                };
+                const arm = () => {
+                    try { setTimeout(run, 0); } catch (eArm) { run(); }
+                };
+                try {
+                    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', arm, { once: true });
+                    else arm();
+                } catch (eArmOuter) { try { run(); } catch (eRunOuter) { DebugLogger.silentError('scheduleSmartRedirectDomForPage', eRunOuter); } }
+            }
+
             function collectClickAnchorFromEvent(e) {
                 if (!e) return null;
                 let a = null;
@@ -24772,17 +25584,26 @@ ModuleRegistry.define({ id: '423down-auto-login', name: '423down 自动登录', 
             function resolveClickRedirectCleaning(currentSettings, anchor, href) {
                 let redirectMatch = null;
                 let cleaned = null;
+                let baiduPendingHref = null;
                 if (currentSettings && currentSettings.smartRedirectCleanLink) {
                     if (!anchor.getAttribute('data-npt-redirect-done')) {
-                        redirectMatch = resolveSmartRedirectChainFromUrl(href, ['link', 'both']);
-                        cleaned = redirectMatch && redirectMatch.target ? redirectMatch.target : null;
+                        const baiduInfo = isBaiduSearchRedirectPage() ? getBaiduRedirectUrlInfo(href) : null;
+                        const baiduTarget = baiduInfo ? resolveBaiduRedirectTargetFromAnchor(baiduInfo.href, anchor) : '';
+                        if (baiduTarget) {
+                            redirectMatch = { name: '百度搜索跳转', type: 'searchResult', provider: '百度搜索跳转', target: baiduTarget, source: href };
+                            cleaned = baiduTarget;
+                        } else {
+                            redirectMatch = resolveSmartRedirectChainFromUrl(href, ['link', 'both']);
+                            cleaned = redirectMatch && redirectMatch.target ? redirectMatch.target : null;
+                            if (!cleaned && baiduInfo) baiduPendingHref = baiduInfo.href;
+                        }
                     } else cleaned = href;
                 }
                 if (cleaned) {
                     const repairedCleaned = repairDoubleSchemeUrl(cleaned);
                     if (repairedCleaned && repairedCleaned !== cleaned) cleaned = repairedCleaned;
                 }
-                return { redirectMatch: redirectMatch, cleaned: cleaned };
+                return { redirectMatch: redirectMatch, cleaned: cleaned, baiduPendingHref: baiduPendingHref };
             }
 
             function preventClickEvent(e) {
@@ -25212,7 +26033,20 @@ ModuleRegistry.define({ id: '423down-auto-login', name: '423down 自动登录', 
                     if (!route) return;
                     if (route.action === 'suppress') { preventClickEvent(e); return; }
                     if (!newTabStrategyEnabled) {
-                        if (route.action !== 'shortLinkCurrentTab') return;
+                        if (route.action !== 'shortLinkCurrentTab') {
+                            if (route.action === 'pass' && smartRedirectCleanLink && (!route.reason || route.reason.indexOf('keepSelf:') !== 0)) {
+                                const stayRedirectInfo = resolveClickRedirectCleaning(currentSettings, a, route.href);
+                                if (stayRedirectInfo.baiduPendingHref) {
+                                    const originalHref = route.href;
+                                    preventClickEvent(e);
+                                    resolveBaiduRedirectTargetFromNetwork(stayRedirectInfo.baiduPendingHref, (target, detail) => {
+                                        const finalHref = target || originalHref;
+                                        navigateCurrentTab(finalHref);
+                                    });
+                                }
+                            }
+                            return;
+                        }
                         const slProvider = route.providerInfo;
                         if (!slProvider) return;
                         const slHref = route.href;
@@ -25338,6 +26172,16 @@ ModuleRegistry.define({ id: '423down-auto-login', name: '423down 自动登录', 
                             DebugLogger.info('openRecovered', () => ({ href: targetHref }), 'lifecycle');
                         }
                     };
+                    const pendingBaiduHref = route.redirectInfo && route.redirectInfo.baiduPendingHref;
+                    if (pendingBaiduHref) {
+                        const originalHref = route.href || repairedHref || pendingBaiduHref;
+                        preventClickEvent(e);
+                        resolveBaiduRedirectTargetFromNetwork(pendingBaiduHref, (target, detail) => {
+                            const finalHref = target || originalHref;
+                            openWithFinalHref(finalHref, { shortLink: Boolean(target), status: (detail && detail.status) || 'fallback', provider: target ? '百度搜索跳转' : null });
+                        });
+                        return;
+                    }
                     if (route.action === 'shortLinkNewTab') {
                         const provider = route.providerInfo || detectSmartShortLinkProvider(route.href);
                         if (provider) {
@@ -25680,6 +26524,70 @@ ModuleRegistry.define({ id: '423down-auto-login', name: '423down 自动登录', 
                 return isTextLinkifyAllowedForHost(getCurrentHost(), currentSettings);
             }
 
+            function startWechatArticleImageRestore() {
+                const host = String(getCurrentHost() || '').toLowerCase();
+                const path = String((location && location.pathname) || '');
+                if (host !== 'mp.weixin.qq.com' || !/^\/s\//.test(path)) return null;
+                let disposed = false;
+                const changedImages = [];
+                const removedPlaceholders = [];
+                const apply = () => {
+                    if (disposed || !document || typeof document.querySelectorAll !== 'function') return;
+                    const images = document.querySelectorAll('img[data-src]');
+                    for (let i = 0; i < images.length; i++) {
+                        const image = images[i];
+                        const dataSrc = String(image && image.dataset ? image.dataset.src || '' : '');
+                        if (!dataSrc) continue;
+                        changedImages.push({ image, srcAttr: image.getAttribute('src'), styleAttr: image.getAttribute('style') });
+                        image.src = dataSrc;
+                        image.style.cssText = 'width: 100% !important; height: auto !important; display: initial; visibility: visible !important;';
+                    }
+                    const placeholders = document.querySelectorAll('span.js_img_placeholder');
+                    for (let i = 0; i < placeholders.length; i++) {
+                        const placeholder = placeholders[i];
+                        const parent = placeholder && placeholder.parentNode;
+                        if (!parent) continue;
+                        removedPlaceholders.push({ node: placeholder, parent, nextSibling: placeholder.nextSibling });
+                        parent.removeChild(placeholder);
+                    }
+                };
+                const onReady = () => {
+                    if (disposed) return;
+                    try { setTimeout(apply, 0); } catch (e) { apply(); }
+                };
+                try {
+                    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', onReady, { once: true });
+                    else onReady();
+                } catch (e) {
+                    DebugLogger.silentError('startWechatArticleImageRestore', e);
+                }
+                return () => {
+                    if (disposed) return;
+                    disposed = true;
+                    try { document.removeEventListener('DOMContentLoaded', onReady, { once: true }); } catch (eRemove) {}
+                    for (let i = changedImages.length - 1; i >= 0; i--) {
+                        const item = changedImages[i];
+                        if (!item || !item.image) continue;
+                        try {
+                            if (item.srcAttr === null) item.image.removeAttribute('src');
+                            else item.image.setAttribute('src', item.srcAttr);
+                            if (item.styleAttr === null) item.image.removeAttribute('style');
+                            else item.image.setAttribute('style', item.styleAttr);
+                        } catch (eRestore) {}
+                    }
+                    for (let i = removedPlaceholders.length - 1; i >= 0; i--) {
+                        const item = removedPlaceholders[i];
+                        if (!item || !item.node || item.node.parentNode) continue;
+                        try {
+                            if (item.parent && item.parent.nodeType === 1) {
+                                const before = item.nextSibling && item.nextSibling.parentNode === item.parent ? item.nextSibling : null;
+                                item.parent.insertBefore(item.node, before);
+                            }
+                        } catch (eInsert) {}
+                    }
+                };
+            }
+
             function startTextLinkify() {
                 if (State.textLinkifyStop) return;
                 ensureTextLinkifyStyle();
@@ -25687,6 +26595,8 @@ ModuleRegistry.define({ id: '423down-auto-login', name: '423down 自动登录', 
                     const stopText = textLinkify(settings);
                     const scope = createLifecycleScope();
                     if (typeof stopText === 'function') scope.add(stopText);
+                    const stopWechatImages = startWechatArticleImageRestore();
+                    if (typeof stopWechatImages === 'function') scope.add(stopWechatImages);
                     State.textLinkifyStop = () => scope.release();
                     DebugLogger.info('textLinkifyStart', { ok: true }, 'lifecycle');
                 } catch (e) {
@@ -25743,6 +26653,8 @@ ModuleRegistry.define({ id: '423down-auto-login', name: '423down 自动登录', 
                 const pageHost = getCurrentHost();
                 const ignoredTags = new Set(['A', 'SCRIPT', 'STYLE', 'TEXTAREA', 'INPUT', 'BUTTON', 'SELECT', 'OPTION', 'CODE', 'PRE', 'HEAD', 'TITLE']);
                 const host = String(pageHost || '');
+                const pagePath = String(location && location.pathname ? location.pathname : '');
+                const isWechatArticlePage = host === 'mp.weixin.qq.com' && /^\/s\//.test(pagePath);
                 if (host === 'update.greasyfork.org' || host.endsWith('.update.greasyfork.org')) {
                     const path = String(location && location.pathname ? location.pathname : '');
                     const ct = String(document.contentType || '').toLowerCase();
@@ -25880,6 +26792,7 @@ ModuleRegistry.define({ id: '423down-auto-login', name: '423down 自动登录', 
                         if (el.isContentEditable) return true;
                         if (el.namespaceURI && el.namespaceURI !== 'http://www.w3.org/1999/xhtml') return true;
                         if (ignoredTags.has(el.tagName)) return true;
+                        if (isWechatArticlePage && el.classList && el.classList.contains('code-snippet__js')) return true;
                         cur = el.parentElement;
                     }
                     return false;
@@ -25951,15 +26864,27 @@ ModuleRegistry.define({ id: '423down-auto-login', name: '423down 自动登录', 
                         const rawText = match[0];
                         const markdownUrl = match[1];
                         const s = sanitizeMatchedUrl(rawText, markdownUrl);
+                        let keepWechatLocalLiteral = false;
+                        if (isWechatArticlePage) {
+                            try {
+                                const parsedTarget = new URL(s.realUrl);
+                                const targetHost = String(parsedTarget.hostname || '').toLowerCase();
+                                keepWechatLocalLiteral = targetHost === 'localhost' || targetHost === '127.0.0.1';
+                            } catch (eLocalTarget) { keepWechatLocalLiteral = false; }
+                        }
 
                         if (matchStart > lastIndex) {
                             frag.appendChild(document.createTextNode(text.slice(lastIndex, matchStart)));
                         }
-                        frag.appendChild(createLinkElement(s.realUrl, s.displayText));
-                        incMetric('tlLinks', 1);
-                        if (!tipShown) {
-                            tipShown = true;
-                            showPassiveTip('文本链接：已转换为可点击链接');
+                        if (keepWechatLocalLiteral) {
+                            frag.appendChild(document.createTextNode(rawText));
+                        } else {
+                            frag.appendChild(createLinkElement(s.realUrl, s.displayText));
+                            incMetric('tlLinks', 1);
+                            if (!tipShown) {
+                                tipShown = true;
+                                showPassiveTip('文本链接：已转换为可点击链接');
+                            }
                         }
                         if (s.overflowText) frag.appendChild(document.createTextNode(s.overflowText));
 
