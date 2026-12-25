@@ -3,7 +3,7 @@
 // @namespace    https://github.com/snacks-yummy/Greasy-Fork
 // @supportURL   https://github.com/snacks-yummy/Greasy-Fork/issues
 // @homepageURL  https://github.com/snacks-yummy/Greasy-Fork
-// @version      1.13.160
+// @version      1.13.161
 // @author       零食怎么吃都不胖
 // @description  全站网页增强：新标签页打开/去重定向/短链还原/文本裸链转链接/网盘工具（提取码识别/有效性检测/助手面板）/已访问变色统计/自动展开/阅读增强（进度条/专注排版）/通用登录遮挡/通用复制解锁/百度搜索增强（净化/布局/AI）/CSDN增强/广告与弹窗清理/登录辅助/云盘下载防护（蓝奏云直链/P2P拦截）/悬浮提示/置顶置底/外观主题/设置面板与备份/运行日志中心（默认开启）/URL参数标签化
 // @note         引用与致谢（参考脚本与原作者清单，按项目《参考脚本与原作者索引》更新）：
@@ -765,6 +765,7 @@
                 baiduPanAdBlockEnabled: true,
                 fc423downBlockEnabled: true,
                 baiduBaikeAdBlockEnabled: true,
+                greasyForkAdBlockEnabled: true,
                 loginAssistAutoCheckEnabled: true,
                 ghxiLoginRememberEnabled: true,
                 ghxiAutoLoginEnabled: true,
@@ -1122,6 +1123,7 @@ const READING_GROUP = {
                                                 ['toggle', 'baiduPanAdBlockEnabled', '百度网盘分享页屏蔽广告', '屏蔽 pan.baidu.com 分享页右侧商业广告、看视频领空间弹窗等。', { icon: '🛡️' }],
                                                 ['toggle', 'fc423downBlockEnabled', '423down 解锁更多内容弹窗', '屏蔽 423down.com 的"解锁更多内容"弹窗（Google Funding Choices），恢复页面滚动。', { icon: '🔓' }],
                                                 ['toggle', 'baiduBaikeAdBlockEnabled', '百度百科去广告', '屏蔽百度百科页面的底部推荐、联盟广告等推广内容。', { icon: '📖' }],
+                                                ['toggle', 'greasyForkAdBlockEnabled', 'GreasyFork 去广告（EthicalAds / Google）', '隐藏 GreasyFork 脚本页与列表页的赞助广告位，支持 EthicalAds 与 Google AdSense（仅 GreasyFork 域名生效）。', { icon: '🧈' }],
                                             ]),
                                         };
                                         const CLOUD_GUARD_GROUP = {
@@ -1460,12 +1462,10 @@ const READING_GROUP = {
                 panCodeAssistStop: null,
                 itskCloudQueryAutoJumpStop: null,
                 baiduSearchEnhanceStop: null,
-                baiduSearchEnhanceCssSig: '',
                 baiduPinOfficialStop: null,
                 baiduAiOddTopStop: null,
                 baiduAutoPageCleanup: null,
                 baiduAiAutoExpandStop: null,
-                baiduPaginationPatchStop: null,
                 baiduRecommendListCleanupStop: null,
                 baiduAdsCleanupStop: null,
                 baiduThirdPartyDownloadStop: null,
@@ -1497,7 +1497,7 @@ let settingsPanelOpeningAt = 0;
             let settingsPanelLastOpenAt = 0;
             let smartRedirectAutoJumpDone = false;
             const SCRIPT_LABEL = '新标签页Pro·全站网页增强工具箱';
-const SCRIPT_VERSION = '1.13.160';
+const SCRIPT_VERSION = '1.13.161';
             const SCRIPT_INSTALL_URL = 'https://update.greasyfork.org/scripts/563215/%E6%96%B0%E6%A0%87%E7%AD%BE%E9%A1%B5Pro-%E5%85%A8%E7%AB%99%E7%BD%91%E9%A1%B5%E5%A2%9E%E5%BC%BA%E5%B7%A5%E5%85%B7%E7%AE%B1.user.js';
             const SCRIPT_INFO_URL = 'https://greasyfork.org/zh-CN/scripts/563215-%E6%96%B0%E6%A0%87%E7%AD%BE%E9%A1%B5pro-%E5%85%A8%E7%AB%99%E7%BD%91%E9%A1%B5%E5%A2%9E%E5%BC%BA%E5%B7%A5%E5%85%B7%E7%AE%B1';
             const SCRIPT_FEEDBACK_URL = 'https://github.com/snacks-yummy/Greasy-Fork/issues';
@@ -5496,7 +5496,7 @@ settingsPanelOpeningAt = Date.now();
                             return renderRowFromSchemaV2('csdnStrongCopyEnabled') + renderRowFromSchemaV2('csdnCleanPageEnabled') + renderRowFromSchemaV2('csdnCenterContentEnabled') +
                                 renderDetailsV2('csdnAdvanced', '⚙ CSDN 高级设置（净化子项 / 评论区 / 底部推荐 / 滚动锁 / 中转秒跳）', renderRowsV2('csdnCleanHideTopToolbar csdnCleanHideSideToolbar csdnCleanHideLoginPopup csdnCleanHideRecommend csdnCleanHideRightAside csdnCleanHideAds csdnCommentEnabled csdnBottomArticleEnabled csdnUnfreezeScrollEnabled csdnRedirectFastJumpEnabled'), true);
                         case 'adblock':
-                            return renderRowsV2('qqMailCleanVipBubbleEnabled ghxiDialogCloseEnabled quarkLoginDialogCloseEnabled quarkShareAdBlockEnabled') +
+                            return renderRowsV2('qqMailCleanVipBubbleEnabled ghxiDialogCloseEnabled quarkLoginDialogCloseEnabled quarkShareAdBlockEnabled greasyForkAdBlockEnabled') +
                                 renderDetailsV2('adblockAdvanced', '⚙ 高级广告与弹窗清理（百度网盘 / 423down / 百度百科）', renderRowsV2('baiduPanAdBlockEnabled fc423downBlockEnabled baiduBaikeAdBlockEnabled'), true);
                         case 'cloudGuard':
                             return renderRowsV2('lanzouGuardEnabled lanzouGuardAutoExtract lanzouGuardDirectAction') +
@@ -13059,6 +13059,7 @@ if (h === 'pan.quark.cn' && s.quarkShareAdBlockEnabled) css += '.next-box.share-
 if ((h === 'pan.xunlei.com' || h === 'www.pan.xunlei.com') && s.quarkShareAdBlockEnabled) css += '[class*="bottomActionBox"] [class*="newUserBannerSlot"],[class*="bottomActionBox"] [class*="restoreVipEntry"]{display:none!important;}';
 if (h === 'www.423down.com' && s.fc423downBlockEnabled) css += '.fc-message-root,.fc-dialog-overlay,.google-anno-skip,.google-anno,.google-auto-placed,#google-anno-sa,ins.adsbygoogle,._423insp-ad-card,#google_esf{display:none!important;}';
 if (h === 'www.ghxi.com' && s.ghxiDialogCloseEnabled) css += '.wwads-cn,._423insp-ad-card,.widget_html_ad,.wpcom_ad_wrap,#gh-container.gh-show,.gh-dialog--mask,.gh-dialog--overlay,.gh-dialog--backdrop{display:none!important;}';
+if ((h === 'greasyfork.org' || h.endsWith('.greasyfork.org')) && s.greasyForkAdBlockEnabled) css += '.ad,.ad-entry,.ad-ga,.ad-ea,.ethical-ads,[data-ea-publisher="greasyfork"],ins.adsbygoogle,.adsbygoogle-noablate,.google-auto-placed{display:none!important;}';
 return css;
 }
 function syncEarlyAdblockCss() {
@@ -13135,6 +13136,7 @@ push(Boolean(s.csdnCleanHideAds), [
 '.ad-box,.ad-wrap,.advertisement,.advert,.slide-ads,[id^="kp_box"],[id^="dmp_ad"],#asideAd,.blog-ad-box,.blog-footer-bottom,#copyright-box,#csdn-copyright-footer,.csdn-common-logo-ad,.top_banner,#floatButton,[id="floatButton"],[class*="float-button"],.nav-bottom-wrap.fixed .feedback,.nav-bottom-wrap.fixed .action.report,.top-bar,a.carousel-img[href*="mall.csdn.net/vip"],.vip-coupon,.tip-check,.upload-sidebar,.grow-task,.user-info,.user-tip,.center-task,a.marketing-entry,.latest-file-card,.feedback.mt-10,.runner-box.box2,.blog_extension_card,.blog-post-banner,.inscode-related,.ecommend-item-box.recommend-recommend-box,.login-mark,.opt-box.text-center,.leftPop,#csdn-shop-window,.toolbar-advert,.recommend-card-box,#csdn-toolbar-profile-nologin,.guide-rr-first,#recommend-item-box-tow,div.csdn-toolbar-creative-mp,#toolBarBox div.write-guide-buttom-box,ul.toolbox-list div.tool-active-list,div.csdn-side-toolbar .activity-swiper-box,.sidetool-writeguide-box .tip-box,.csdn-reapck-select,.csdn-side-toolbar .sidecolumn-vip,#recommendAdBox,#csdn-plugin-vip,#csdn-toolbar .toolbar-btn>a[href*="mall.csdn.net/vip"],#csdn-toolbar a.toolbar-btn[href*="mall.csdn.net/vip"],#csdn-toolbar .toolbar-btn a[href*="mall.csdn.net/vip"]>img[src],#sidecolumn-deepseek,.csdn-side-toolbar .option-box[data-type="app"],body > .ins-code-runner-btn,#csdn-toolbar .csdn-new-user-gift-bubble-anchor,#mainBox .simple-ad-slot,#csdn-main-father-root #mainBox .simple-ad-slot,.add-firstAd,.blind_box,#csdn-redpack,.page-container .top-bar,.page-container .fix-bottom-bar,.page-container .blind_box,.page-container .btn .ml-12,.ads,.fix-bottom-bar,#treeSkill,#articleSearchTip,a.has-card[href*="gitcode.com"],.t2-card-container{display:none!important;}',
 ].join('\n'));
 push(Boolean(s.csdnCleanHideAds), '[class*="Container_"]:has([class^="chatMain"]){display:none!important;}');
+push(Boolean(s.csdnCleanHideAds), '.ny27-ad,.simple-ad-bg{display:none!important;}');
 push(Boolean(s.csdnCleanHideAds), 'html body #content_views .opt-box .btn-code-notes.btn-code-notes,html body #content_views .opt-box [data-report-click*="trae"],html body #content_views .opt-box [data-report-view*="trae"],html body #content_views .opt-box a[href*="trae.com.cn"],html body #content_views .opt-box a[href*="trae.cn"],html body .opt-box .btn-code-notes.btn-code-notes.btn-code-notes,html body button.btn-code-notes.btn-code-notes.btn-code-notes{display:none!important;}');
 push(Boolean(s.csdnCleanHideAds), 'html body #content_views .opt-box .hljs-button{margin-left:auto!important;}');
 const csdnArticleCanvas = (() => { try { return /\/article\/details\//i.test(location.pathname) || !!document.getElementById('content_views') || !!document.querySelector('.blog-content-box.simple-article-box'); } catch (e) { return false; } })();
@@ -13215,7 +13217,6 @@ removed.length = 0;
                 if (!State.baiduSearchEnhanceStop) return;
                 try { State.baiduSearchEnhanceStop(); } catch (e) { DebugLogger.silentError('stopBaiduSearchEnhance', e); }
                 State.baiduSearchEnhanceStop = null;
-                State.baiduSearchEnhanceCssSig = '';
                 if (State.baiduPinOfficialStop) {
                     try { State.baiduPinOfficialStop(); } catch (e2) { DebugLogger.silentError('stopBaiduSearchEnhance', e2); }
                     State.baiduPinOfficialStop = null;
@@ -13228,10 +13229,6 @@ removed.length = 0;
                 if (State.baiduAiAutoExpandStop) {
                     try { State.baiduAiAutoExpandStop(); } catch (e3) { DebugLogger.silentError('stopBaiduSearchEnhance', e3); }
                     State.baiduAiAutoExpandStop = null;
-                }
-                if (State.baiduPaginationPatchStop) {
-                    try { State.baiduPaginationPatchStop(); } catch (e4) { DebugLogger.silentError('stopBaiduSearchEnhance', e4); }
-                    State.baiduPaginationPatchStop = null;
                 }
                 if (State.baiduRecommendListCleanupStop) {
                     try { State.baiduRecommendListCleanupStop(); } catch (e5) { DebugLogger.silentError('baiduRecommendListCleanupStop', e5); }
@@ -13257,32 +13254,6 @@ removed.length = 0;
                     State.baiduHeadPatched = false;
                     State.baiduOriginalHeadHtml = '';
                 }
-            }
-            function applyBaiduPaginationRuntime() {
-                const host = getCurrentHost();
-                const isSearchPage = host === 'www.baidu.com' && location && String(location.pathname || '') === '/s';
-                let isDouble = false;
-                try { isDouble = Boolean(document.body && document.body.classList && document.body.classList.contains('double-column')); } catch (e0) { DebugLogger.silentError('applyBaiduPaginationRuntime', e0); }
-                const restore = () => {
-                    const page = document.getElementById('page');
-                    if (!page) return;
-                    const spans = page.querySelectorAll('a.n .n-word_1TXWP[data-ntp-orig-text]');
-                    if (!spans || !spans.length) return;
-                    for (let i = 0; i < spans.length; i++) {
-                        const el = spans[i];
-                        if (!(el instanceof Element)) continue;
-                        const orig = el.getAttribute('data-ntp-orig-text');
-                        if (orig == null) continue;
-                        try { el.textContent = String(orig); } catch (e1) { DebugLogger.silentError('restore', e1); }
-                        try { el.removeAttribute('data-ntp-orig-text'); } catch (e2) { DebugLogger.silentError('restore', e2); }
-                    }
-                };
-                if (State.baiduPaginationPatchStop) {
-                    try { State.baiduPaginationPatchStop(); } catch (e3) { DebugLogger.silentError('restore', e3); }
-                    State.baiduPaginationPatchStop = null;
-                }
-                try { restore(); } catch (e4) { DebugLogger.silentError('restore', e4); }
-                return;
             }
             const BAIDU_AI_TPLS = ['new_baikan_index', 'ai_index', 'wenda_generate', 'ai_ask'];
             const BAIDU_AI_DESC_SEL =
@@ -13959,7 +13930,6 @@ upsertStyleText('newtab-pro-baidu-ai-expanded-style',
                         if (styleToggle) styleToggle.classList.toggle('ntp-on', Boolean(settings.baiduStyleOptimizeEnabled));
                     }
                 } catch (e3) { DebugLogger.silentError('tick', e3); }
-                try { applyBaiduPaginationRuntime(); } catch (e4) { DebugLogger.silentError('tick', e4); }
             }
             function removeBaiduFloatControls() {
                 try {
@@ -14685,11 +14655,9 @@ if (State._baiduSearchEnhanceRunning) return;
 if (!isTopWindow()) return;
 const host = getCurrentHost();
 if (host !== 'www.baidu.com' && host !== 'm.baidu.com') return;
-try { State._baiduContentLeft = document.getElementById('content_left'); } catch (_e) {}
 try { State._baiduSearchParams = new URLSearchParams(location.search); } catch (_e2) {}
 const foucStyleId = 'newtab-pro-baidu-fouc-style';
 const baiduDark = Boolean(getValue(BAIDU_FLOAT_DARK_KEY, false));
-const baiduDouble = String(settings.baiduLayoutMode || '').toLowerCase() === 'double';
 const baiduHideAi = Boolean(settings.baiduHideAiAnswerEnabled);
 var baiduFoucRevealed = false;
 var revealBaiduBody = function () {
@@ -15344,7 +15312,6 @@ const root = document.documentElement;
 if (root && root.classList) root.classList.remove('single-column', 'double-column');
 if (document.body && document.body.classList) document.body.classList.remove('single-column', 'double-column');
 } catch (e4) { DebugLogger.silentError('remove', e4); }
-try { applyBaiduPaginationRuntime(); } catch (e5) { DebugLogger.silentError('applyBaiduPaginationRuntime', e5); }
 try { if (baiduOverlayObserver) baiduOverlayObserver.disconnect(); } catch (e6) { DebugLogger.silentError('catch', e6); }
 try { baiduOverlayTimers.forEach(function (t) { clearTimeout(t); }); } catch (e7) { DebugLogger.silentError('disconnect', e7); }
 try { removeElementById('newtab-pro-baidu-ads-style'); } catch (eAdS) {}
@@ -15361,7 +15328,6 @@ try { if (baiduOverlayLoadHandler) window.removeEventListener('load', baiduOverl
 try { baiduOverlayTimers.forEach(function (t) { clearTimeout(t); }); baiduOverlayTimers.length = 0; } catch (eTimS) {}
 State._baiduSearchEnhanceRunning = false;
 };
-State.baiduSearchEnhanceCssSig = css;
 try { scheduleReveal(); } catch (e) { DebugLogger.silentError('catch', e); }
 
 if (host === 'www.baidu.com' || host === 'm.baidu.com') {
@@ -15387,10 +15353,6 @@ else removeBaiduFloatControls();
 }
 applyBaiduHideAiRuntime(Boolean(settings.baiduHideAiAnswerEnabled));
 applyBaiduAiAutoExpandRuntime(Boolean(settings.baiduAiAutoExpandEnabled));
-try {
-
-} catch (e0) { DebugLogger.silentError('tick', e0); }
-try { applyBaiduPaginationRuntime(); } catch (e1) { DebugLogger.silentError('applyBaiduPaginationRuntime', e1); }
 try { applyBaiduRecommendListCleanupRuntime(Boolean(settings.baiduCleanAdsEnabled)); } catch (e2) { DebugLogger.silentError('applyBaiduRecommendListCleanup', e2); }
 try { applyBaiduAdsCleanupRuntime(Boolean(settings.baiduCleanAdsEnabled)); } catch (e3) { DebugLogger.silentError('applyBaiduAdsCleanupRuntime', e3); }
 try {
@@ -15724,7 +15686,6 @@ const root = document.getElementById('content_left');
 if (!root) return false;
 let scheduled = 0;
 const AI_TOP_ODD_CLASS = 'ntp-baidu-ai-top-odd';
-var RE_CLEARFIX = /^(?:clear|clearfix)$/;
 var RE_EC_RESULT = /(^|\s)(EC_result|ec_result)(\s|$)/;
 var RE_NUMERIC_ID = /^\d+$/;
 const isVisible = (el) => {
@@ -15942,9 +15903,8 @@ DebugLogger.debug('baiduAiOddTop', () => ({ cards: results.length, hasAi: Boolea
 }
 } catch (e5) { DebugLogger.silentError('String', e5); }
 };
-const schedule = (reason) => {
+const schedule = () => {
 if (scheduled) return;
-try { State.baiduAiOddTopLastReason = String(reason || ''); } catch (e0) { DebugLogger.silentError('schedule', e0); }
 scheduled = TimerRegistry.setTimeout(() => {
 scheduled = 0;
 try { compute(); } catch (e) { DebugLogger.silentError('schedule', e); }
@@ -15973,7 +15933,6 @@ t1 = 0;
 t2 = 0;
 try { if (obs) obs.disconnect(); } catch (e2) { DebugLogger.silentError('if', e2); }
 try { delete State.baiduAiOddTopSchedule; } catch (e0) { try { State.baiduAiOddTopSchedule = null; } catch (e1) { DebugLogger.silentError('disconnect', e1); } }
-try { delete State.baiduAiOddTopLastReason; } catch (e2) { try { State.baiduAiOddTopLastReason = ''; } catch (e3) { DebugLogger.silentError('disconnect', e3); } }
 try { if (document.body) document.body.classList.remove(AI_TOP_ODD_CLASS); } catch (e3) { DebugLogger.silentError('disconnect', e3); }
 try { if (document.documentElement) document.documentElement.classList.remove(AI_TOP_ODD_CLASS); } catch (e4) { DebugLogger.silentError('remove', e4); }
 try { delete State.baiduAiOddTopObserver; } catch (_e5) { try { State.baiduAiOddTopObserver = null; } catch (_e6) {} }
